@@ -119,15 +119,15 @@ export function answerForOverlay(mine: SoundBubble[], answer: SoundBubble[]): So
 }
 
 /**
- * "Keep Working for More Points" can win back at most this share of the points still missing
- * at the first Submit. E.g. 75% at Submit can rise to at most 75 + 0.66 × 25 ≈ 91%.
+ * After the first Submit, changes count at this share: 75% of whatever was gained (or lost)
+ * by keeping working. E.g. 75% at Submit, 95% at Finalize → 75 + 0.75 × 20 = 90%.
  */
-export const KEEP_WORKING_SHARE = 0.66;
+export const KEEP_WORKING_SHARE = 0.75;
 
 /** The score that counts when finalizing, given the first Submit's score (if any). */
 export function finalScore(now: number, firstCheck?: number): number {
-  if (firstCheck === undefined || now <= firstCheck) return now;
-  return Math.min(now, Math.round(firstCheck + KEEP_WORKING_SHARE * (100 - firstCheck)));
+  if (firstCheck === undefined) return now;
+  return Math.round(firstCheck + KEEP_WORKING_SHARE * (now - firstCheck));
 }
 
 export function matchSong(mine: SoundBubble[], answer: SoundBubble[]) {
