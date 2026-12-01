@@ -298,10 +298,16 @@ export interface GridLine {
   y2: number;
   o: number;
   w: number;
+  /** How far back the line is: 0 = front opening … 1 = back wall. Used to fade and blur. */
+  d: number;
+  /** Part of the front opening: the edge of the canvas, drawn bright. */
+  frame?: boolean;
 }
 export interface GridPoly {
   points: string;
   o: number;
+  /** Fog over the back wall: drawn in the background color, not the line color. */
+  fog?: boolean;
 }
 export interface GridLabel {
   x: number;
@@ -318,13 +324,24 @@ export function roomGrid(cam: Camera, view: ViewMode, HR: number) {
   const polys: GridPoly[] = [];
   const labels: GridLabel[] = [];
   const P = cam.project;
-  const L = (a: Vec3, b: Vec3, o: number, w = 1) => {
-    const A = P(a);
-    const B = P(b);
-    lines.push({ x1: A.x, y1: A.y, x2: B.x, y2: B.y, o, w });
+  // Lines fade as they head toward the back wall, so the front reads as the front.
+  // (Bird's-eye looks straight down, so nothing there is "further away".)
+  const fadeBy = view === 'front' ? 0.72 : view === '3d' ? 0.45 : 0;
+  const L = (a: Vec3, b: Vec3, o: number, w = 1, frame = false) => {
+    // A line that runs front-to-back is cut into pieces so each piece fades by its own depth.
+    const pieces = fadeBy && Math.abs(a[2] - b[2]) > 0.01 ? 6 : 1;
+    for (let i = 0; i < pieces; i++) {
+      const t0 = i / pieces;
+      const t1 = (i + 1) / pieces;
+      const at = (t: number): Vec3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+      const A = P(at(t0));
+      const B = P(at(t1));
+      const d = Math.max(0, Math.min(1, (a[2] + (b[2] - a[2]) * ((t0 + t1) / 2)) / DR));
+      lines.push({ x1: A.x, y1: A.y, x2: B.x, y2: B.y, o: o * (1 - fadeBy * d), w, d: fadeBy ? d : 0, frame });
+    }
   };
-  const poly = (pts: Vec3[], o: number) =>
-    polys.push({ points: pts.map((p) => { const q = P(p); return `${q.x.toFixed(1)},${q.y.toFixed(1)}`; }).join(' '), o });
+  const poly = (pts: Vec3[], o: number, fog = false) =>
+    polys.push({ points: pts.map((p) => { const q = P(p); return `${q.x.toFixed(1)},${q.y.toFixed(1)}`; }).join(' '), o, fog });
   const lab = (x: number, y: number, text: string, o = 0.8, size = 11.5, weight = 600, anchor: GridLabel['anchor'] = 'middle') =>
     labels.push({ x, y, text, o, size, weight, anchor });
   const center = (pts: Vec3[]) => pts.map(P).reduce((a, q) => ({ x: a.x + q.x / pts.length, y: a.y + q.y / pts.length }), { x: 0, y: 0 });
@@ -369,10 +386,11 @@ export function roomGrid(cam: Camera, view: ViewMode, HR: number) {
   xs.forEach((x) => L([x, 0, 0], [x, 0, DR], x === 0 ? 0.32 : Math.abs(x) === 1 ? 0.6 : 0.2, Math.abs(x) === 1 && view === 'top' ? 1.2 : 1));
   zs.forEach((z) => L([-1, 0, z], [1, 0, z], z === 0 || z === DR ? 0.6 : 0.2, z === 0 || z === DR ? 1.2 : 1));
   if (view === 'top') return topLabels();
-  // back wall
-  xs.forEach((x) => L([x, 0, DR], [x, HR, DR], Math.abs(x) === 1 ? 0.6 : 0.12, Math.abs(x) === 1 ? 1.2 : 1));
-  bandY.forEach((y, i) => L([-1, y, DR], [1, y, DR], i === 0 ? 0.6 : 0.14));
-  L([-1, HR, DR], [1, HR, DR], 0.6, 1.2);
+  // back wall, under a little fog so it sits behind everything
+  poly([[-1, 0, DR], [1, 0, DR], [1, HR, DR], [-1, HR, DR]], view === 'front' ? 0.45 : 0.25, true);
+  xs.forEach((x) => L([x, 0, DR], [x, HR, DR], Math.abs(x) === 1 ? 0.5 : 0.12, 1));
+  bandY.forEach((y, i) => L([-1, y, DR], [1, y, DR], i === 0 ? 0.5 : 0.14));
+  L([-1, HR, DR], [1, HR, DR], 0.5, 1);
   // side walls
   walls.forEach((x) => {
     bandY.forEach((y) => L([x, y, 0], [x, y, DR], 0.14));
@@ -383,6 +401,11 @@ export function roomGrid(cam: Camera, view: ViewMode, HR: number) {
     xs.forEach((x) => L([x, HR, 0], [x, HR, DR], 0.07));
     zs.forEach((z) => L([-1, HR, z], [1, HR, z], 0.08));
   }
+  // The front opening: the edge of the canvas, where the loudest sounds sit.
+  L([-1, 0, 0], [1, 0, 0], 0.95, 2, true);
+  L([-1, HR, 0], [1, HR, 0], 0.95, 2, true);
+  L([-1, 0, 0], [-1, HR, 0], 0.95, 2, true);
+  L([1, 0, 0], [1, HR, 0], 0.95, 2, true);
 
   {
     // (Bird's-Eye returned above.) Each frequency band gets its own box (name + Hz) and, opposite, what it sounds like.

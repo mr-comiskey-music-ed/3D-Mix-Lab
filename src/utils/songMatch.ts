@@ -61,12 +61,50 @@ export function matchInstrument(mine: SoundBubble, answer: SoundBubble): Instrum
   };
 }
 
-export function matchSong(mine: SoundBubble[], answer: SoundBubble[]) {
+function permutations<T>(list: T[]): T[][] {
+  if (list.length <= 1) return [list];
+  return list.flatMap((x, i) => permutations([...list.slice(0, i), ...list.slice(i + 1)]).map((rest) => [x, ...rest]));
+}
+
+/**
+ * Pair each answer instrument with the student's placement of it. Instruments that share a
+ * name (say two "Backing Vocals", one left and one right) are interchangeable, so they're
+ * paired up whichever way scores best: swapping them is not a mistake.
+ */
+function pairUp(mine: SoundBubble[], answer: SoundBubble[]): Map<string, SoundBubble> {
   const byId = new Map(mine.map((b) => [b.id, b]));
+  const groups = new Map<string, SoundBubble[]>();
+  answer.forEach((a) => {
+    const key = a.name.trim().toLowerCase();
+    groups.set(key, [...(groups.get(key) || []), a]);
+  });
+  const pairs = new Map<string, SoundBubble>();
+  for (const group of groups.values()) {
+    const placed = group.map((a) => byId.get(a.id));
+    if (group.length < 2 || group.length > 5 || placed.some((m) => !m)) {
+      group.forEach((a, i) => placed[i] && pairs.set(a.id, placed[i]!));
+      continue;
+    }
+    let best = placed as SoundBubble[];
+    let bestScore = -1;
+    for (const order of permutations(placed as SoundBubble[])) {
+      const score = order.reduce((sum, m, i) => sum + matchInstrument(m, group[i]).overall, 0);
+      if (score > bestScore) {
+        bestScore = score;
+        best = order;
+      }
+    }
+    group.forEach((a, i) => pairs.set(a.id, best[i]));
+  }
+  return pairs;
+}
+
+export function matchSong(mine: SoundBubble[], answer: SoundBubble[]) {
+  const pairs = pairUp(mine, answer);
   const instruments = answer
     .map((a) => {
-      const m = byId.get(a.id);
-      return m ? matchInstrument(m, a) : null;
+      const m = pairs.get(a.id);
+      return m ? { ...matchInstrument(m, a), id: m.id } : null;
     })
     .filter((x): x is InstrumentMatch => !!x);
   const overall = instruments.length
@@ -82,12 +120,13 @@ export function matchSong(mine: SoundBubble[], answer: SoundBubble[]) {
  * go with the song.
  */
 export function startingDiagram(answer: SoundBubble[]): SoundBubble[] {
-  // Two staggered rows so names don't overlap: even ones a little low, odd ones a little high.
+  // Staggered rows so names don't overlap: two rows for most songs, three for big ones.
   const n = answer.length;
+  const rowsY = n > 9 ? [30, 52, 74] : n > 4 ? [38, 62] : [50];
   return answer.map((a, i) => ({
     ...a,
     x: n > 1 ? Math.round(-52 + (104 * i) / (n - 1)) : 0,
-    y: n > 4 ? (i % 2 ? 62 : 38) : 50,
+    y: rowsY[i % rowsY.length],
     volume: 60,
     z: 40,
     width: 80,

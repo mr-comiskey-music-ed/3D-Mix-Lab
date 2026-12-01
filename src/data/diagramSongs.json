@@ -4,7 +4,330 @@
     "youtubeId": "7f_mlKlOLMo",
     "title": "So Easy (To Fall in Love)",
     "artist": "Olivia Dean",
-    "bubbles": []
+    "bubbles": [
+      {
+        "id": "key-1-horn-section",
+        "name": "Horn Section",
+        "category": "orchestral",
+        "color": "#10b981",
+        "x": -15,
+        "y": 60,
+        "z": 44,
+        "width": 243,
+        "height": 100,
+        "volume": 56,
+        "saturation": 0,
+        "reverb": 59,
+        "compression": 0,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-1-horn-section-r0",
+            "start": 0,
+            "end": 169
+          }
+        ]
+      },
+      {
+        "id": "key-2-a-guit-rhythm-",
+        "name": "A Guit (Rhythm)",
+        "category": "guitars",
+        "color": "#ca8a04",
+        "x": 31,
+        "y": 50,
+        "z": 30,
+        "width": 211,
+        "height": 169,
+        "volume": 70,
+        "saturation": 0,
+        "reverb": 42,
+        "compression": 0,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-2-a-guit-rhythm--r0",
+            "start": 0,
+            "end": 169
+          }
+        ]
+      },
+      {
+        "id": "key-3-e-guit-rhythm-",
+        "name": "E Guit (Rhythm)",
+        "category": "guitars",
+        "color": "#d97706",
+        "x": -34,
+        "y": 38,
+        "z": 28,
+        "width": 225,
+        "height": 184,
+        "volume": 72,
+        "saturation": 42,
+        "reverb": 22,
+        "compression": 38,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-3-e-guit-rhythm--r0",
+            "start": 0,
+            "end": 169
+          }
+        ]
+      },
+      {
+        "id": "key-4-lead-vocal",
+        "name": "Lead Vocal",
+        "category": "vocals",
+        "color": "#ec4899",
+        "x": 0,
+        "y": 50,
+        "z": 10,
+        "width": 204,
+        "height": 172,
+        "volume": 90,
+        "saturation": 0,
+        "reverb": 24,
+        "compression": 69,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-4-lead-vocal-r0",
+            "start": 0,
+            "end": 169
+          }
+        ]
+      },
+      {
+        "id": "key-5-bass-guitar",
+        "name": "Bass Guitar",
+        "category": "bass",
+        "color": "#7c3aed",
+        "x": 0,
+        "y": 18,
+        "z": 16,
+        "width": 293,
+        "height": 120,
+        "volume": 84,
+        "saturation": 0,
+        "reverb": 0,
+        "compression": 0,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-5-bass-guitar-r0",
+            "start": 0,
+            "end": 169
+          }
+        ]
+      },
+      {
+        "id": "key-6-piano",
+        "name": "Piano",
+        "category": "keys_synth",
+        "color": "#06b6d4",
+        "x": 0,
+        "y": 34,
+        "z": 24,
+        "width": 304,
+        "height": 184,
+        "volume": 76,
+        "saturation": 0,
+        "reverb": 0,
+        "compression": 0,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-6-piano-r0",
+            "start": 0,
+            "end": 169
+          }
+        ]
+      },
+      {
+        "id": "key-7-kick",
+        "name": "Kick",
+        "category": "drums",
+        "color": "#ef4444",
+        "x": 0,
+        "y": 3,
+        "z": 15,
+        "width": 215,
+        "height": 106,
+        "volume": 85,
+        "saturation": 0,
+        "reverb": 0,
+        "compression": 0,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-7-kick-r0",
+            "start": 0,
+            "end": 169
+          }
+        ]
+      },
+      {
+        "id": "key-8-hi-hats",
+        "name": "Hi-Hats",
+        "category": "drums",
+        "color": "#fbbf24",
+        "x": -4,
+        "y": 96,
+        "z": 32,
+        "width": 189,
+        "height": 100,
+        "volume": 68,
+        "saturation": 0,
+        "reverb": 0,
+        "compression": 0,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-8-hi-hats-r0",
+            "start": 0,
+            "end": 169
+          }
+        ]
+      },
+      {
+        "id": "key-9-shaker",
+        "name": "Shaker",
+        "category": "drums",
+        "color": "#f59e0b",
+        "x": -35,
+        "y": 93,
+        "z": 47,
+        "width": 115,
+        "height": 100,
+        "volume": 53,
+        "saturation": 0,
+        "reverb": 0,
+        "compression": 0,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-9-shaker-r0",
+            "start": 0,
+            "end": 169
+          }
+        ]
+      },
+      {
+        "id": "key-10-triangle",
+        "name": "Triangle",
+        "category": "drums",
+        "color": "#fef08a",
+        "x": 30,
+        "y": 90,
+        "z": 42,
+        "width": 120,
+        "height": 100,
+        "volume": 58,
+        "saturation": 0,
+        "reverb": 0,
+        "compression": 0,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-10-triangle-r0",
+            "start": 0,
+            "end": 169
+          }
+        ]
+      },
+      {
+        "id": "key-11-backing-vocals",
+        "name": "Backing Vocals",
+        "category": "vocals",
+        "color": "#f43f5e",
+        "x": 42,
+        "y": 64,
+        "z": 49,
+        "width": 98,
+        "height": 100,
+        "volume": 51,
+        "saturation": 0,
+        "reverb": 52,
+        "compression": 0,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-11-backing-vocals-r0",
+            "start": 0,
+            "end": 169
+          }
+        ]
+      },
+      {
+        "id": "key-12-tambourine",
+        "name": "Tambourine",
+        "category": "drums",
+        "color": "#eab308",
+        "x": 12,
+        "y": 85,
+        "z": 48,
+        "width": 120,
+        "height": 100,
+        "volume": 52,
+        "saturation": 0,
+        "reverb": 0,
+        "compression": 0,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-12-tambourine-r0",
+            "start": 0,
+            "end": 169
+          }
+        ]
+      },
+      {
+        "id": "key-13-crash-ride",
+        "name": "Crash/Ride",
+        "category": "drums",
+        "color": "#fcd34d",
+        "x": -4,
+        "y": 91,
+        "z": 28,
+        "width": 166,
+        "height": 100,
+        "volume": 72,
+        "saturation": 0,
+        "reverb": 0,
+        "compression": 0,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-13-crash-ride-r0",
+            "start": 0,
+            "end": 169
+          }
+        ]
+      },
+      {
+        "id": "key-14-backing-vocals",
+        "name": "Backing Vocals",
+        "category": "vocals",
+        "color": "#f43f5e",
+        "x": -37,
+        "y": 65,
+        "z": 49,
+        "width": 98,
+        "height": 100,
+        "volume": 51,
+        "saturation": 0,
+        "reverb": 52,
+        "compression": 0,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-14-backing-vocals-r0",
+            "start": 0,
+            "end": 169
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "song-2",

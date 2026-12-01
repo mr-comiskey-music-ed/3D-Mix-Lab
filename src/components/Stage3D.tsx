@@ -52,6 +52,9 @@ const THEMES = {
     bgInner: '#0f1830',
     bgOuter: '#04060d',
     line: '#4fb4ff',
+    /** The front opening (edge of the canvas) and the haze over the back wall. */
+    frame: '#9be0ff',
+    fog: '#04060d',
     label: '#9fd2ff',
     text: '#f6f8fc',
     halo: 'rgba(4,6,14,0.85)',
@@ -64,6 +67,8 @@ const THEMES = {
     bgInner: '#f8fafd',
     bgOuter: '#dde5f1',
     line: '#2b5cb8',
+    frame: '#1d4ed8',
+    fog: '#f8fafd',
     label: '#1e3a8a',
     text: '#0f172a',
     halo: 'rgba(255,255,255,0.92)',
@@ -692,6 +697,12 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
         style={{ fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}
       >
         <defs>
+          <filter id={`${uid}-blur1`} x="-5%" y="-5%" width="110%" height="110%">
+            <feGaussianBlur stdDeviation={0.8} />
+          </filter>
+          <filter id={`${uid}-blur2`} x="-5%" y="-5%" width="110%" height="110%">
+            <feGaussianBlur stdDeviation={1.8} />
+          </filter>
           <radialGradient id={`${uid}-glint`}>
             <stop offset="0%" stopColor="#fff" stopOpacity={0.75} />
             <stop offset="100%" stopColor="#fff" stopOpacity={0} />
@@ -745,15 +756,37 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
         {/* The room */}
         <g pointerEvents="none">
           {grid.polys.map((p, i) => (
-            <polygon key={i} points={p.points} fill={T.line} opacity={p.o} />
+            <polygon key={i} points={p.points} fill={p.fog ? T.fog : T.line} opacity={p.o} />
           ))}
-          {T.glowLines &&
-            grid.lines.map((l, i) => (
-              <line key={`g${i}`} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} stroke={T.line} strokeOpacity={l.o * 0.22} strokeWidth={l.w * 4} />
+          {/* Further back = softer: the room's lines go out of focus toward the back wall. */}
+          {[
+            { from: 0, to: 0.4, blur: 0 },
+            { from: 0.4, to: 0.75, blur: 0.8 },
+            { from: 0.75, to: 1.01, blur: 1.8 },
+          ].map((layer, li) => {
+            const inLayer = grid.lines.filter((l) => !l.frame && l.d >= layer.from && l.d < layer.to);
+            if (!inLayer.length) return null;
+            return (
+              <g key={li} filter={layer.blur ? `url(#${uid}-blur${li})` : undefined}>
+                {T.glowLines &&
+                  inLayer.map((l, i) => (
+                    <line key={`g${i}`} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} stroke={T.line} strokeOpacity={l.o * 0.22} strokeWidth={l.w * 4} />
+                  ))}
+                {inLayer.map((l, i) => (
+                  <line key={i} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} stroke={T.line} strokeOpacity={l.o} strokeWidth={l.w} />
+                ))}
+              </g>
+            );
+          })}
+          {/* The front opening: the edge of the canvas */}
+          {grid.lines
+            .filter((l) => l.frame)
+            .map((l, i) => (
+              <React.Fragment key={`f${i}`}>
+                <line x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} stroke={T.frame} strokeOpacity={0.25} strokeWidth={l.w * 4} strokeLinecap="round" />
+                <line x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} stroke={T.frame} strokeOpacity={l.o} strokeWidth={l.w} strokeLinecap="round" />
+              </React.Fragment>
             ))}
-          {grid.lines.map((l, i) => (
-            <line key={i} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} stroke={T.line} strokeOpacity={l.o} strokeWidth={l.w} />
-          ))}
           {grid.labels.map((l, i) => (
             <text key={i} x={l.x} y={l.y} textAnchor={l.anchor} fontSize={l.size} fontWeight={l.weight} fill={T.label} fillOpacity={l.o}>
               {l.text}
