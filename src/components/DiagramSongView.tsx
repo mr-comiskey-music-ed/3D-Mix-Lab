@@ -1,12 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { DiagramSong, MySong, SoundBubble, ViewMode, ThemeMode } from '../types';
+import { DiagramSong, SoundBubble, ViewMode, ThemeMode } from '../types';
 import { DIAGRAM_SONGS } from '../data/diagramSongs';
 import { Stage3D } from './Stage3D';
 import { Inspector } from './Inspector';
-import { audioEngine, extractYouTubeId } from '../utils/audioEngine';
-import { loadJSON, saveJSON, removeKey, isAuthoringMode } from '../utils/storage';
+import { audioEngine } from '../utils/audioEngine';
+import { loadJSON, saveJSON } from '../utils/storage';
 import { matchSong, startingDiagram, broadFeedback, answerForOverlay, finalScore, SongResult } from '../utils/songMatch';
-import { guessSongInfo } from '../utils/songInfo';
 import {
   Headphones,
   Eye,
@@ -15,11 +14,6 @@ import {
   Music2,
   Youtube,
   CheckCircle2,
-  Wrench,
-  Plus,
-  Trash2,
-  Save,
-  Copy,
 } from 'lucide-react';
 
 interface DiagramSongViewProps {
@@ -30,12 +24,8 @@ interface DiagramSongViewProps {
   results: Record<string, SongResult>;
   /** Finalize: lock in the score (with the first "Submit" check's score, if there was one). */
   onReveal: (songId: string, match: number, placements: SongResult['placements'], firstCheck?: number) => void;
-  /** The teacher's own "My 3 Songs" diagrams, offered as answer keys in teacher tools. */
-  mySongs: MySong[];
-  /** YouTube video loaded in the player right now, and its title/channel once known. */
+  /** YouTube video loaded in the player right now. */
   loadedYouTubeId: string | null;
-  loadedVideoTitle?: string | null;
-  loadedVideoAuthor?: string | null;
 }
 
 const WORK_KEY = 'songWork:v1';
@@ -48,7 +38,6 @@ interface SongCheck {
   /** The diagram's own score when finalized (before the keep-working limit). */
   finalRaw?: number;
 }
-const TEACHER_DRAFT_KEY = 'diagramSongsDraft:v1';
 
 /** The student's diagram for a song, kept in step with the answer key's instruments. */
 function workFor(song: DiagramSong, saved: SoundBubble[] | undefined): SoundBubble[] {
@@ -71,24 +60,10 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
   currentTime,
   results,
   onReveal,
-  mySongs,
   loadedYouTubeId,
-  loadedVideoTitle,
-  loadedVideoAuthor,
 }) => {
-  // Teachers can edit the song list; their unsaved edits are kept in this browser.
-  const [songs, setSongs] = useState<DiagramSong[]>(() =>
-    isAuthoringMode ? loadJSON<DiagramSong[] | null>(TEACHER_DRAFT_KEY, null) ?? DIAGRAM_SONGS : DIAGRAM_SONGS
-  );
-  const [hasDraft, setHasDraft] = useState(() => isAuthoringMode && loadJSON(TEACHER_DRAFT_KEY, null) !== null);
-  const editSongs = (fn: (prev: DiagramSong[]) => DiagramSong[]) => {
-    setSongs((prev) => {
-      const next = fn(prev);
-      saveJSON(TEACHER_DRAFT_KEY, next);
-      return next;
-    });
-    setHasDraft(true);
-  };
+  // Teacher-chosen songs and their answer keys (src/data/diagramSongs.json).
+  const songs = DIAGRAM_SONGS;
 
   const [songIdx, setSongIdx] = useState(0);
   const song: DiagramSong | undefined = songs[Math.min(songIdx, songs.length - 1)];
@@ -114,7 +89,6 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
   useEffect(() => saveJSON(CHECKS_KEY, checks), [checks]);
   const [confirmReset, setConfirmReset] = useState(false);
   const [showAnswer, setShowAnswer] = useState(true);
-  const [teacherMsg, setTeacherMsg] = useState<string | null>(null);
 
   // The song plays in the player as soon as it's picked.
   useEffect(() => {
@@ -122,19 +96,6 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
       audioEngine.loadYouTubeVideo(song.youtubeId);
     }
   }, [song?.id, song?.youtubeId]);
-
-  // Teacher tools: a new song's title and artist fill in from the video.
-  useEffect(() => {
-    if (!isAuthoringMode || !song || !loadedVideoTitle || loadedYouTubeId !== song.youtubeId) return;
-    if (song.title.trim() && song.artist.trim()) return;
-    const guess = guessSongInfo(loadedVideoTitle, loadedVideoAuthor ?? null);
-    editSongs((prev) =>
-      prev.map((s) =>
-        s.id === song.id ? { ...s, title: s.title.trim() || guess.title, artist: s.artist.trim() || guess.artist } : s
-      )
-    );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [song?.id, loadedYouTubeId, loadedVideoTitle]);
 
   const result = song ? results[song.id] : undefined;
   const check = song ? checks[song.id] : undefined;
@@ -196,147 +157,11 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
     setShowAnswer(false);
   };
 
-  // ---------- Teacher tools ----------
-  const editCurrent = (patch: Partial<DiagramSong>) =>
-    editSongs((prev) => prev.map((s) => (s.id === song?.id ? { ...s, ...patch } : s)));
-
-  const addSong = () => {
-    const id = 'song-' + Date.now().toString(36);
-    editSongs((prev) => [...prev, { id, youtubeId: '', title: '', artist: '', bubbles: [] }]);
-    pickSong(songs.length);
-  };
-
-  const removeSong = () => {
-    if (!song) return;
-    editSongs((prev) => prev.filter((s) => s.id !== song.id));
-    pickSong(Math.max(0, songIdx - 1));
-  };
-
-  const useAsKey = (i: number) => {
-    const src = mySongs[i];
-    if (!src?.bubbles.length) return;
-    editCurrent({ bubbles: src.bubbles.map((b) => ({ ...b, solo: undefined, mute: undefined })) });
-    setTeacherMsg(`Answer key set from My Song ${i + 1} (${src.bubbles.length} instruments). Save to publish it.`);
-  };
-
-  const fileContent = () => JSON.stringify(songs, null, 2) + '\n';
-  const saveSongs = async () => {
-    const missing = songs.filter((s) => !s.youtubeId);
-    if (missing.length) {
-      setTeacherMsg('Every song needs a YouTube link before saving.');
-      return;
-    }
-    setTeacherMsg('Saving…');
-    try {
-      const res = await fetch('/api/save-diagram-songs', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ songs }),
-      });
-      if (!res.ok) throw new Error(`the server said ${res.status}`);
-      removeKey(TEACHER_DRAFT_KEY);
-      setHasDraft(false);
-      setTeacherMsg('Saved to src/data/diagramSongs.json. Commit that file to publish it to students.');
-    } catch (err) {
-      setTeacherMsg(
-        `Couldn't save automatically (${(err as Error).message}). Copy the songs instead and replace src/data/diagramSongs.json with them.`
-      );
-    }
-  };
-  const copySongs = async () => {
-    try {
-      await navigator.clipboard.writeText(fileContent());
-      setTeacherMsg('Copied. Paste it over src/data/diagramSongs.json.');
-    } catch {
-      setTeacherMsg("Couldn't copy to the clipboard.");
-    }
-  };
-  const discardDraft = () => {
-    removeKey(TEACHER_DRAFT_KEY);
-    setHasDraft(false);
-    setSongs(DIAGRAM_SONGS);
-    pickSong(0);
-    setTeacherMsg('Went back to the published songs.');
-  };
-
-  const teacherInput = `w-full h-8 px-2 rounded-md border text-xs outline-none ${
-    light ? 'bg-white border-slate-300 text-slate-900' : 'bg-slate-900 border-slate-700 text-slate-100'
-  }`;
-
-  const teacherTools = isAuthoringMode && (
-    <div className={`rounded-lg border p-3 space-y-2.5 ${light ? 'border-amber-300 bg-amber-50' : 'border-amber-600/50 bg-amber-950/20'}`}>
-      <div className="flex items-center gap-1.5 font-bold text-amber-400">
-        <Wrench className="w-3.5 h-3.5" /> Teacher tools
-        {hasDraft && <span className="ml-auto text-[10px] font-normal text-amber-300">unsaved changes</span>}
-      </div>
-      {song && (
-        <>
-          <input
-            className={teacherInput}
-            placeholder="YouTube link"
-            defaultValue={song.youtubeId ? `https://youtu.be/${song.youtubeId}` : ''}
-            key={`yt-${song.id}`}
-            onBlur={(e) => {
-              const id = extractYouTubeId(e.target.value);
-              if (id && id !== song.youtubeId) editCurrent({ youtubeId: id });
-              else if (e.target.value.trim() && !id) setTeacherMsg("That doesn't look like a YouTube link.");
-            }}
-          />
-          <input className={teacherInput} placeholder="Song title" value={song.title} onChange={(e) => editCurrent({ title: e.target.value })} />
-          <input className={teacherInput} placeholder="Artist" value={song.artist} onChange={(e) => editCurrent({ artist: e.target.value })} />
-          <div>
-            <p className="text-slate-400 mb-1">
-              Answer key ({song.bubbles.length} instruments). Build it in <b>My 3 Songs</b>, then copy it here:
-            </p>
-            <div className="flex gap-1">
-              {mySongs.map((s, i) => (
-                <button
-                  key={i}
-                  onClick={() => useAsKey(i)}
-                  disabled={!s.bubbles.length}
-                  title={s.bubbles.length ? `Use ${s.title || `My Song ${i + 1}`} (${s.bubbles.length} instruments)` : 'This song has no instruments yet'}
-                  className="flex-1 py-1 rounded-md border border-amber-600/50 hover:bg-amber-500/10 disabled:opacity-40 disabled:cursor-not-allowed font-semibold"
-                >
-                  Song {i + 1}
-                </button>
-              ))}
-            </div>
-          </div>
-        </>
-      )}
-      <div className="flex gap-1.5">
-        <button onClick={addSong} className="flex-1 py-1 rounded-md border border-amber-600/50 hover:bg-amber-500/10 flex items-center justify-center gap-1">
-          <Plus className="w-3.5 h-3.5" /> Add song
-        </button>
-        {song && (
-          <button onClick={removeSong} className="flex-1 py-1 rounded-md border border-rose-600/50 text-rose-400 hover:bg-rose-500/10 flex items-center justify-center gap-1">
-            <Trash2 className="w-3.5 h-3.5" /> Remove
-          </button>
-        )}
-      </div>
-      <div className="flex gap-1.5">
-        <button onClick={saveSongs} className="flex-1 py-1.5 rounded-md bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold flex items-center justify-center gap-1">
-          <Save className="w-3.5 h-3.5" /> Save songs
-        </button>
-        <button onClick={copySongs} title="Copy the song list (for diagramSongs.json)" className="px-2 rounded-md border border-amber-600/50 hover:bg-amber-500/10">
-          <Copy className="w-3.5 h-3.5" />
-        </button>
-      </div>
-      {hasDraft && (
-        <button onClick={discardDraft} className="text-slate-400 hover:text-slate-200 underline">
-          Discard changes
-        </button>
-      )}
-      {teacherMsg && <p className="text-amber-200/90">{teacherMsg}</p>}
-    </div>
-  );
-
   if (!song) {
     return (
       <div className="w-full h-full flex items-center justify-center p-6">
         <div className={`max-w-sm w-full space-y-4 text-xs ${light ? 'text-slate-600' : 'text-slate-400'}`}>
           <p className="text-sm text-center">No songs to diagram yet. Your teacher will add them here.</p>
-          {teacherTools}
         </div>
       </div>
     );
@@ -534,8 +359,6 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
               )}
             </>
           )}
-
-          {teacherTools}
 
           {hasKey && (
             <div className="mt-auto pt-2">

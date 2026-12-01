@@ -1136,10 +1136,7 @@ export default function App() {
             currentTime={currentTime}
             results={songResults}
             onReveal={handleSongReveal}
-            mySongs={mySongsLive}
             loadedYouTubeId={audioSource.youtubeId}
-            loadedVideoTitle={audioSource.videoTitle}
-            loadedVideoAuthor={audioSource.videoAuthor}
           />
         )}
 

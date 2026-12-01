@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
-import { Download, Pencil, AlertCircle } from 'lucide-react';
-import { DiagramSong, MySong } from '../types';
-import { DIAGRAM_SONGS } from '../data/diagramSongs';
-import { loadJSON, isAuthoringMode } from '../utils/storage';
+import { Download, AlertCircle } from 'lucide-react';
+import { MySong } from '../types';
 import { decodeStudentSubmission } from '../utils/serialization';
 
 interface TeacherToolsProps {
@@ -21,16 +19,10 @@ const songLabel = (s: { title: string; artist: string }) =>
   s.title.trim() ? `${s.title.trim()}${s.artist.trim() ? ` — ${s.artist.trim()}` : ''}` : '(no title)';
 
 /**
- * Teacher tools on the Turn In tab (teacher mode only):
- *  - open a Diagram a Song answer key in My 3 Songs to edit it
- *  - import any Turn In code's songs into My 3 Songs
+ * Teacher tools on the Turn In tab: import any Turn In code's songs into My 3 Songs (to edit
+ * a Diagram a Song answer key, import its code, change it, and send the new code).
  */
 export const TeacherTools: React.FC<TeacherToolsProps> = ({ mySongs, onLoadIntoMySong }) => {
-  // Diagram a Song: unsaved teacher edits (Diagram a Song → Teacher tools) win over the published list.
-  const [keys] = useState<DiagramSong[]>(() => loadJSON<DiagramSong[] | null>('diagramSongsDraft:v1', null) ?? DIAGRAM_SONGS);
-  const [keyIdx, setKeyIdx] = useState(0);
-  const [keySlot, setKeySlot] = useState(0);
-
   const [code, setCode] = useState('');
   const [imported, setImported] = useState<{ name: string; songs: MySong[]; slots: number[] } | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
@@ -74,48 +66,7 @@ export const TeacherTools: React.FC<TeacherToolsProps> = ({ mySongs, onLoadIntoM
   ));
 
   return (
-    <div className={`grid grid-cols-1 gap-6 ${isAuthoringMode ? 'lg:grid-cols-2' : ''}`}>
-      {/* Edit an answer key (teacher mode only: it shows the answers) */}
-      {isAuthoringMode && (
-      <div className={panel}>
-        <div className="flex items-center gap-2 text-amber-400">
-          <Pencil className="w-4 h-4" />
-          <h3 className="font-bold text-sm text-white">Edit a Diagram a Song answer key</h3>
-        </div>
-        <p className="text-xs text-slate-400">
-          Opens the song's current answer key in one of your My 3 Songs slots, with its YouTube video, so you can change it
-          with all the usual tools.
-        </p>
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <select aria-label="Diagram a Song song" className={select} value={keyIdx} onChange={(e) => setKeyIdx(Number(e.target.value))}>
-            {keys.map((k, i) => (
-              <option key={k.id} value={i}>
-                {songLabel(k)} ({k.bubbles.length ? `${k.bubbles.length} instruments` : 'no answer key yet'})
-              </option>
-            ))}
-          </select>
-          <span className="text-slate-500">into</span>
-          <select aria-label="My 3 Songs slot" className={select} value={keySlot} onChange={(e) => setKeySlot(Number(e.target.value))}>
-            {slotOptions}
-          </select>
-        </div>
-        <button
-          disabled={!keys[keyIdx]}
-          onClick={() => {
-            const k = keys[keyIdx];
-            load(keySlot, { youtubeId: k.youtubeId || null, title: k.title, artist: k.artist, bubbles: k.bubbles }, true);
-          }}
-          className="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs disabled:opacity-50"
-        >
-          Open in My Song {keySlot + 1}
-        </button>
-        <p className="text-[11px] text-slate-500">
-          When you're done: make a code here in Turn In and send it to be published, or use Diagram a Song → Teacher tools
-          → "Song {keySlot + 1}" to set it as the answer key.
-        </p>
-      </div>
-      )}
-
+    <div className="max-w-2xl mx-auto w-full">
       {/* Import a code */}
       <div className={panel}>
         <div className="flex items-center gap-2 text-sky-400">

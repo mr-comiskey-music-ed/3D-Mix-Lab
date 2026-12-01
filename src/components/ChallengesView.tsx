@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Challenge, SoundBubble, ViewMode, ThemeMode } from '../types';
 import { MIXING_CHALLENGES } from '../data/challenges';
-import { loadJSON, saveJSON, isAuthoringMode } from '../utils/storage';
+import { loadJSON, saveJSON } from '../utils/storage';
 import { challengePercent } from '../utils/progress';
 
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
@@ -235,64 +235,6 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
 
         {/* Right Action Tools */}
         <div className="flex items-center gap-2">
-          {/* Teacher authoring tools: only when running locally or opened with ?teacher */}
-          {isAuthoringMode && (<>
-          {/* Save Problem Diagram Button */}
-          <button
-            onClick={handleSaveToChallengesFile}
-            title="Save this starting diagram to src/data/challengeDiagrams.json"
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${
-              saveStatus === 'saved'
-                ? 'bg-emerald-700 text-white'
-                : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm'
-            }`}
-          >
-            {saveStatus === 'saving' ? (
-              <span className="animate-spin text-xs">⏳</span>
-            ) : saveStatus === 'saved' ? (
-              <Check className="w-3.5 h-3.5 text-emerald-200" />
-            ) : (
-              <Save className="w-3.5 h-3.5" />
-            )}
-            <span>
-              {saveStatus === 'saving'
-                ? 'Saving...'
-                : saveStatus === 'saved'
-                ? 'Saved!'
-                : 'Save problem diagram'}
-            </span>
-            {hasUnsavedChanges && (
-              <span className="w-2 h-2 rounded-full bg-amber-400 ring-2 ring-indigo-900" />
-            )}
-          </button>
-
-          {/* Copy and Download Tools */}
-          <div className="flex items-center gap-1">
-            <button
-              onClick={handleCopyCode}
-              title="Copy challengeDiagrams.json to the clipboard"
-              className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800"
-            >
-              {copiedCode ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-            </button>
-            <button
-              onClick={handleDownloadFile}
-              title="Download challengeDiagrams.json"
-              className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800"
-            >
-              <Download className="w-3.5 h-3.5" />
-            </button>
-            {hasUnsavedChanges && (
-              <button
-                onClick={handleRevertChanges}
-                title="Discard changes and revert to original challenge baseline"
-                className="p-1.5 rounded-lg bg-slate-900 hover:bg-rose-950/40 text-slate-400 hover:text-rose-400 border border-slate-800"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-          </>)}
 
           {/* A/B Compare Toggle */}
           <button
