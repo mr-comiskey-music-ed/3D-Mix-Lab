@@ -436,8 +436,46 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
   } | null>(null);
   const [snapDepth, setSnapDepth] = useState<number | null>(null);
 
-  const handleBubblePointerDown = (e: React.PointerEvent, b: SoundBubble) => {
+  // ---- Clicking through a pile of sounds ----
+  // When sounds sit on top of each other, clicking the pile again selects the one behind the
+  // selected one (then the next, wrapping around). Dragging still moves the selected sound.
+  const cycleRef = useRef<{ x: number; y: number; nextId: string } | null>(null);
+  /** The sounds under a screen point, nearest first. */
+  const stackAt = (clientX: number, clientY: number): SoundBubble[] => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect) return [];
+    const px = clientX - rect.left;
+    const py = clientY - rect.top;
+    return drawn
+      .filter((d) => {
+        const r = (d.rot * Math.PI) / 180;
+        const dx = px - d.cx;
+        const dy = py - d.cy;
+        const u = (dx * Math.cos(r) + dy * Math.sin(r)) / Math.max(10, d.rx);
+        const v = (-dx * Math.sin(r) + dy * Math.cos(r)) / Math.max(10, d.ry);
+        return u * u + v * v <= 1;
+      })
+      .reverse()
+      .map((d) => d.b);
+  };
+
+  const handleBubblePointerDown = (e: React.PointerEvent, hit: SoundBubble) => {
     e.stopPropagation();
+    let b = hit;
+    cycleRef.current = null;
+    if (!e.shiftKey && !e.altKey && currentSelectedIds.length === 1) {
+      const stack = stackAt(e.clientX, e.clientY);
+      const at = stack.findIndex((x) => x.id === currentSelectedIds[0]);
+      if (stack.length > 1 && at >= 0) {
+        const next = stack[(at + 1) % stack.length];
+        if (!canEdit) {
+          onSelectBubble(next.id, false);
+          return;
+        }
+        b = stack[at]; // a drag moves the selected sound; a plain click moves on to `next`
+        cycleRef.current = { x: e.clientX, y: e.clientY, nextId: next.id };
+      }
+    }
     if (!canEdit) {
       onSelectBubble(b.id, e.shiftKey);
       return;
@@ -554,7 +592,13 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
         }
       }
     };
-    const onUp = () => {
+    const onUp = (e: PointerEvent) => {
+      const cycle = cycleRef.current;
+      cycleRef.current = null;
+      if (cycle && Math.hypot(e.clientX - cycle.x, e.clientY - cycle.y) < 4) {
+        if (onSelectMultiple) onSelectMultiple([cycle.nextId]);
+        else onSelectBubble(cycle.nextId, false);
+      }
       if (marquee && Math.hypot(marquee.currentX - marquee.startX, marquee.currentY - marquee.startY) <= 5) {
         if (onSelectMultiple) onSelectMultiple([]);
         else onSelectBubble(null);
