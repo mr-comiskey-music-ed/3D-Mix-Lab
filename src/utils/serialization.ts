@@ -3,6 +3,7 @@ import { MIXING_CHALLENGES } from '../data/challenges';
 import { SongResult } from './songMatch';
 import { DIAGRAM_SONGS } from '../data/diagramSongs';
 import { TOTAL_CHECKS, checksIn, challengePercent } from './progress';
+import { flagCopies } from './similarity';
 
 /**
  * Student submission codes.
@@ -123,21 +124,24 @@ export interface SubmissionExtras {
 const diagramLength = (bubbles: SoundBubble[]) =>
   Math.round(Math.max(0, ...bubbles.flatMap((b) => (b.regions || []).map((r) => r.end)))) || 210;
 
-// [youtube id, title, artist, length, packed bubbles]
-type PackedSong = [string, string, string, number, PackedBubble[]];
+// [youtube id, title, artist, length, packed bubbles, imported (1, only when set)]
+type PackedSong = [string, string, string, number, PackedBubble[], number?];
 
 function packSong(s: MySong): PackedSong {
   const d = diagramLength(s.bubbles);
-  return [s.youtubeId || '', s.title.trim(), s.artist.trim(), d, s.bubbles.map((b) => packBubble(b, d))];
+  const row: PackedSong = [s.youtubeId || '', s.title.trim(), s.artist.trim(), d, s.bubbles.map((b) => packBubble(b, d))];
+  if (s.imported) row.push(1);
+  return row;
 }
 
 function unpackSong(row: PackedSong, i: number): MySong {
-  const [youtubeId, title, artist, d, bubbles] = row;
+  const [youtubeId, title, artist, d, bubbles, imported] = row;
   return {
     youtubeId: youtubeId || null,
     title: String(title || ''),
     artist: String(artist || ''),
     bubbles: (bubbles || []).map((b, j) => unpackBubble(b, j, Number(d) || 210, `song${i + 1}`)),
+    ...(imported === 1 ? { imported: true } : {}),
   };
 }
 
@@ -410,6 +414,7 @@ export async function parseBatchRoster(batchInput: string): Promise<RosterParseR
   const counts = new Map<string, number>();
   rows.forEach((r) => counts.set(key(r), (counts.get(key(r)) || 0) + 1));
   rows.forEach((r) => (r.hasMultipleSubmissions = (counts.get(key(r)) || 0) > 1));
+  flagCopies(rows);
 
   rows.sort((a, b) => a.studentName.localeCompare(b.studentName) || b.timestamp.localeCompare(a.timestamp));
   return { rows, unreadable, duplicatesRemoved };
@@ -424,7 +429,7 @@ export function generateRosterCSV(rows: RosterStudentRow[]): string {
   const songHeaders = DIAGRAM_SONGS.flatMap((t) => [`Diagram a Song: ${t.title} first check %`, `Diagram a Song: ${t.title} final %`]);
   const explainHeaders = MIXING_CHALLENGES.map((c) => `${c.title.split(':')[0].replace('Challenge ', 'Ch. ')} explanation`);
   const mySongHeaders = [1, 2, 3].flatMap((n) => [`My Song ${n} title`, `My Song ${n} artist`, `My Song ${n} link`, `My Song ${n} instruments`]);
-  const headers = ['Student Name', 'My Songs done', ...mySongHeaders, ...songHeaders, ...challengeHeaders, 'Checks Passed', 'Total Checks', 'Challenges %', 'Status', 'Submitted', ...explainHeaders];
+  const headers = ['Student Name', 'My Songs done', ...mySongHeaders, ...songHeaders, ...challengeHeaders, 'Checks Passed', 'Total Checks', 'Challenges %', 'Status', 'Submitted', 'Flags', ...explainHeaders];
   const isDone = (s?: MySong) => !!(s && s.youtubeId && s.title.trim() && s.bubbles.length);
   const lines = rows.map((r) =>
     [
@@ -446,6 +451,7 @@ export function generateRosterCSV(rows: RosterStudentRow[]): string {
       `${r.percentage}%`,
       r.status,
       new Date(r.timestamp).toLocaleString(),
+      (r.flags || []).join('; '),
       ...CHALLENGE_IDS.map((id) => r.submission.explanations?.[id] ?? ''),
     ]
       .map(esc)
