@@ -2,15 +2,22 @@
   {
     "id": "song-1",
     "youtubeId": "7f_mlKlOLMo",
-    "title": "Song 1",
-    "artist": "",
+    "title": "So Easy (To Fall in Love)",
+    "artist": "Olivia Dean",
     "bubbles": []
   },
   {
     "id": "song-2",
     "youtubeId": "adLGHcj_fmA",
-    "title": "Song 2",
-    "artist": "",
+    "title": "Leave the Door Open",
+    "artist": "Silk Sonic",
+    "bubbles": []
+  },
+  {
+    "id": "song-3",
+    "youtubeId": "xwTPvcPYaOo",
+    "title": "The Chain",
+    "artist": "Fleetwood Mac",
     "bubbles": []
   }
 ]
