@@ -14,7 +14,7 @@
         "y": 60,
         "z": 44,
         "width": 243,
-        "height": 100,
+        "height": 133,
         "volume": 56,
         "saturation": 0,
         "reverb": 59,
@@ -40,6 +40,11 @@
             "id": "key-1-horn-section-r3",
             "start": 152.5,
             "end": 169
+          },
+          {
+            "id": "key-1-horn-section-r4",
+            "start": 53,
+            "end": 58.9
           }
         ]
       },
@@ -48,12 +53,12 @@
         "name": "A Guit (Rhythm)",
         "category": "guitars",
         "color": "#ca8a04",
-        "x": 31,
+        "x": 35,
         "y": 50,
-        "z": 30,
-        "width": 211,
-        "height": 169,
-        "volume": 70,
+        "z": 31,
+        "width": 194,
+        "height": 200,
+        "volume": 69,
         "saturation": 0,
         "reverb": 42,
         "compression": 0,
@@ -71,12 +76,12 @@
         "name": "E Guit (Rhythm)",
         "category": "guitars",
         "color": "#d97706",
-        "x": -34,
-        "y": 38,
-        "z": 28,
+        "x": -40,
+        "y": 50,
+        "z": 38,
         "width": 225,
-        "height": 184,
-        "volume": 72,
+        "height": 210,
+        "volume": 62,
         "saturation": 42,
         "reverb": 22,
         "compression": 38,
@@ -85,7 +90,7 @@
           {
             "id": "key-3-e-guit-rhythm--r0",
             "start": 0,
-            "end": 139.9
+            "end": 139.7
           },
           {
             "id": "key-3-e-guit-rhythm--r1",
@@ -124,10 +129,10 @@
         "color": "#7c3aed",
         "x": 0,
         "y": 18,
-        "z": 16,
-        "width": 293,
-        "height": 120,
-        "volume": 84,
+        "z": 18,
+        "width": 326,
+        "height": 108,
+        "volume": 82,
         "saturation": 0,
         "reverb": 0,
         "compression": 0,
@@ -136,7 +141,7 @@
           {
             "id": "key-5-bass-guitar-r0",
             "start": 33.1,
-            "end": 139.8
+            "end": 139.3
           },
           {
             "id": "key-5-bass-guitar-r1",
@@ -151,20 +156,20 @@
         "category": "keys_synth",
         "color": "#06b6d4",
         "x": 0,
-        "y": 34,
-        "z": 24,
+        "y": 39,
+        "z": 17,
         "width": 304,
-        "height": 184,
-        "volume": 76,
+        "height": 219,
+        "volume": 83,
         "saturation": 0,
-        "reverb": 0,
+        "reverb": 22,
         "compression": 0,
         "notes": "",
         "regions": [
           {
             "id": "key-6-piano-r0",
             "start": 33.1,
-            "end": 63.1
+            "end": 61.5
           },
           {
             "id": "key-6-piano-r1",
@@ -181,7 +186,7 @@
         "x": 0,
         "y": 3,
         "z": 15,
-        "width": 215,
+        "width": 231,
         "height": 106,
         "volume": 85,
         "saturation": 0,
@@ -192,7 +197,7 @@
           {
             "id": "key-7-kick-r0",
             "start": 53.3,
-            "end": 139.8
+            "end": 139.6
           },
           {
             "id": "key-7-kick-r1",
@@ -296,7 +301,7 @@
         "category": "vocals",
         "color": "#f43f5e",
         "x": 42,
-        "y": 64,
+        "y": 68,
         "z": 49,
         "width": 98,
         "height": 100,
@@ -313,7 +318,7 @@
           },
           {
             "id": "key-11-backing-vocals-r1",
-            "start": 69,
+            "start": 69.1,
             "end": 138.5
           },
           {
@@ -328,8 +333,8 @@
         "name": "Tambourine",
         "category": "drums",
         "color": "#eab308",
-        "x": 12,
-        "y": 85,
+        "x": 14,
+        "y": 99,
         "z": 48,
         "width": 120,
         "height": 100,
@@ -354,8 +359,8 @@
         "x": -4,
         "y": 91,
         "z": 28,
-        "width": 166,
-        "height": 100,
+        "width": 184,
+        "height": 109,
         "volume": 72,
         "saturation": 0,
         "reverb": 0,
@@ -392,7 +397,7 @@
         "regions": [
           {
             "id": "key-14-backing-vocals-r0",
-            "start": 66.8,
+            "start": 68.9,
             "end": 138.8
           },
           {
@@ -420,12 +425,35 @@
         "regions": [
           {
             "id": "key-15-snare-r0",
-            "start": 54.6,
-            "end": 139
+            "start": 54.5,
+            "end": 138.7
           },
           {
             "id": "key-15-snare-r1",
             "start": 150.9,
+            "end": 169
+          }
+        ]
+      },
+      {
+        "id": "key-16-clap",
+        "name": "Clap",
+        "category": "drums",
+        "color": "#3b82f6",
+        "x": 0,
+        "y": 60,
+        "z": 20,
+        "width": 120,
+        "height": 100,
+        "volume": 80,
+        "saturation": 0,
+        "reverb": 0,
+        "compression": 0,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-16-clap-r0",
+            "start": 34.1,
             "end": 169
           }
         ]

@@ -783,7 +783,7 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
             .filter((l) => l.frame)
             .map((l, i) => (
               <React.Fragment key={`f${i}`}>
-                <line x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} stroke={T.frame} strokeOpacity={0.25} strokeWidth={l.w * 4} strokeLinecap="round" />
+                <line x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} stroke={T.frame} strokeOpacity={0.25 * l.o * l.o} strokeWidth={l.w * 4} strokeLinecap="round" />
                 <line x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} stroke={T.frame} strokeOpacity={l.o} strokeWidth={l.w} strokeLinecap="round" />
               </React.Fragment>
             ))}

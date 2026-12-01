@@ -402,10 +402,12 @@ export function roomGrid(cam: Camera, view: ViewMode, HR: number) {
     zs.forEach((z) => L([-1, HR, z], [1, HR, z], 0.08));
   }
   // The front opening: the edge of the canvas, where the loudest sounds sit.
-  L([-1, 0, 0], [1, 0, 0], 0.95, 2, true);
-  L([-1, HR, 0], [1, HR, 0], 0.95, 2, true);
-  L([-1, 0, 0], [-1, HR, 0], 0.95, 2, true);
-  L([1, 0, 0], [1, HR, 0], 0.95, 2, true);
+  // Bold head-on (Front view); quieter in 3D, where it's one edge of the room among others.
+  const [fo, fw] = view === 'front' ? [0.95, 2] : [0.5, 1.2];
+  L([-1, 0, 0], [1, 0, 0], fo, fw, true);
+  L([-1, HR, 0], [1, HR, 0], fo, fw, true);
+  L([-1, 0, 0], [-1, HR, 0], fo, fw, true);
+  L([1, 0, 0], [1, HR, 0], fo, fw, true);
 
   {
     // (Bird's-Eye returned above.) Each frequency band gets its own box (name + Hz) and, opposite, what it sounds like.
