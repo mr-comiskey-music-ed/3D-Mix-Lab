@@ -5,7 +5,7 @@ import { Stage3D } from './Stage3D';
 import { Inspector } from './Inspector';
 import { audioEngine, extractYouTubeId } from '../utils/audioEngine';
 import { loadJSON, saveJSON, removeKey, isAuthoringMode } from '../utils/storage';
-import { matchSong, startingDiagram, broadFeedback, SongResult } from '../utils/songMatch';
+import { matchSong, startingDiagram, broadFeedback, answerForOverlay, finalScore, SongResult } from '../utils/songMatch';
 import { guessSongInfo } from '../utils/songInfo';
 import {
   Headphones,
@@ -45,6 +45,8 @@ interface SongCheck {
   score: number;
   tips: string[];
   keepWorking?: boolean;
+  /** The diagram's own score when finalized (before the keep-working limit). */
+  finalRaw?: number;
 }
 const TEACHER_DRAFT_KEY = 'diagramSongsDraft:v1';
 
@@ -139,6 +141,7 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
   const revealed = !!result;
   const live = useMemo(() => (song ? matchSong(mine, song.bubbles) : { overall: 0, instruments: [] }), [mine, song]);
   const selected = mine.find((b) => b.id === selectedId) || null;
+  const overlay = useMemo(() => (song ? answerForOverlay(mine, song.bubbles) : []), [mine, song]);
 
   const light = theme === 'light';
   const panel = light ? 'bg-white border-slate-200 text-slate-700' : 'bg-slate-950/95 border-slate-800 text-slate-300';
@@ -173,9 +176,11 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
   const doReveal = () => {
     if (!song) return;
     const m = matchSong(mine, song.bubbles);
+    const first = checks[song.id]?.score;
+    setChecks((prev) => ({ ...prev, [song.id]: { score: first ?? m.overall, tips: [], ...prev[song.id], finalRaw: m.overall } }));
     onReveal(
       song.id,
-      m.overall,
+      finalScore(m.overall, first),
       mine.map((b) => [b.id, b.x, b.y, b.volume]),
       checks[song.id]?.score
     );
@@ -484,7 +489,7 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
                         <span className="font-bold text-slate-300">{result!.firstCheck}%</span>
                       </div>
                     )}
-                    {live.overall !== result!.match && (
+                    {live.overall !== (check?.finalRaw ?? result!.match) && (
                       <div className="flex items-baseline justify-between mt-1">
                         <span className="text-slate-400">Your diagram now</span>
                         <span className={`font-bold ${tone(live.overall)}`}>{live.overall}%</span>
@@ -563,7 +568,7 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
             viewMode={viewMode}
             theme={theme}
             currentTime={currentTime}
-            ghostBubbles={revealed && showAnswer ? song.bubbles : undefined}
+            ghostBubbles={revealed && showAnswer ? overlay : undefined}
             showGuidance={false}
           />
         </div>

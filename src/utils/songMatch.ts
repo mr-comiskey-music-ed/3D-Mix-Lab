@@ -108,6 +108,28 @@ function pairUp(mine: SoundBubble[], answer: SoundBubble[]): Map<string, SoundBu
   return pairs;
 }
 
+/**
+ * The answer key for the answer overlay, with each answer instrument tied to the placement it
+ * was scored against. So with two "Backing Vocals", each dotted line runs from a student's
+ * backing vocal to the nearest answer one, the same way it was scored.
+ */
+export function answerForOverlay(mine: SoundBubble[], answer: SoundBubble[]): SoundBubble[] {
+  const pairs = pairUp(mine, answer);
+  return answer.map((a) => ({ ...a, id: pairs.get(a.id)?.id ?? a.id }));
+}
+
+/**
+ * "Keep Working for More Points" can win back at most this share of the points still missing
+ * at the first Submit. E.g. 75% at Submit can rise to at most 75 + 0.66 × 25 ≈ 91%.
+ */
+export const KEEP_WORKING_SHARE = 0.66;
+
+/** The score that counts when finalizing, given the first Submit's score (if any). */
+export function finalScore(now: number, firstCheck?: number): number {
+  if (firstCheck === undefined || now <= firstCheck) return now;
+  return Math.min(now, Math.round(firstCheck + KEEP_WORKING_SHARE * (100 - firstCheck)));
+}
+
 export function matchSong(mine: SoundBubble[], answer: SoundBubble[]) {
   const pairs = pairUp(mine, answer);
   const instruments = answer
