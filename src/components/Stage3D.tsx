@@ -418,7 +418,7 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
   // where they cover one). A playing sound sitting just behind another playing sound — within
   // CLOSE_DEPTH — shows through: the front one turns a little see-through, and the hidden
   // one gets its outline and a tint of its color drawn on top.
-  const CLOSE_DEPTH = 15;
+  const CLOSE_DEPTH = 25;
   const paintOrder = [...drawn.filter((d) => isDimmed(d.b)), ...drawn.filter((d) => !isDimmed(d.b))];
   const covers = (front: Drawn, back: Drawn) =>
     Math.abs(back.cx - front.cx) <= front.bw * 0.9 && Math.abs(back.cy - front.cy) <= front.bh * 0.9;

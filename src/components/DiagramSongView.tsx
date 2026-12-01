@@ -3,6 +3,7 @@ import { DiagramSong, SoundBubble, ViewMode, ThemeMode } from '../types';
 import { DIAGRAM_SONGS } from '../data/diagramSongs';
 import { Stage3D } from './Stage3D';
 import { Inspector } from './Inspector';
+import { Timeline } from './Timeline';
 import { audioEngine } from '../utils/audioEngine';
 import { loadJSON, saveJSON } from '../utils/storage';
 import { matchSong, startingDiagram, broadFeedback, answerForOverlay, finalScore, SongResult } from '../utils/songMatch';
@@ -26,6 +27,8 @@ interface DiagramSongViewProps {
   onReveal: (songId: string, match: number, placements: SongResult['placements'], firstCheck?: number) => void;
   /** YouTube video loaded in the player right now. */
   loadedYouTubeId: string | null;
+  /** Length of the loaded song, for the (view-only) arrangement timeline. */
+  songDuration: number;
 }
 
 const WORK_KEY = 'songWork:v1';
@@ -61,6 +64,7 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
   results,
   onReveal,
   loadedYouTubeId,
+  songDuration,
 }) => {
   // Teacher-chosen songs and their answer keys (src/data/diagramSongs.json).
   const songs = DIAGRAM_SONGS;
@@ -84,6 +88,7 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [timelineOpen, setTimelineOpen] = useState(false);
   const [confirmReveal, setConfirmReveal] = useState(false);
   const [checks, setChecks] = useState<Record<string, SongCheck>>(() => loadJSON(CHECKS_KEY, {}));
   useEffect(() => saveJSON(CHECKS_KEY, checks), [checks]);
@@ -378,7 +383,8 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
           )}
         </div>
 
-        {/* Stage */}
+        {/* Stage, with the song's arrangement (view only) underneath */}
+        <div className="flex-1 min-w-0 flex flex-col">
         <div className="flex-1 relative">
           <Stage3D
             bubbles={mine}
@@ -393,6 +399,20 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
             currentTime={currentTime}
             ghostBubbles={revealed && showAnswer ? overlay : undefined}
             showGuidance={false}
+          />
+        </div>
+          <Timeline
+            bubbles={mine}
+            selectedId={selectedId}
+            onSelectBubble={(id) => setSelectedId(id)}
+            onUpdateBubble={() => {}}
+            currentTime={currentTime}
+            songDuration={songDuration}
+            onSeek={(t) => audioEngine.seek(t)}
+            isOpen={timelineOpen}
+            onToggleOpen={() => setTimelineOpen((v) => !v)}
+            theme={theme}
+            readOnly
           />
         </div>
 

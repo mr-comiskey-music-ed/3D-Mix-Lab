@@ -219,22 +219,24 @@ export default function App() {
     if (!review) history.redo();
   }, [review, history.redo]);
 
-  // When a song with a different length loads, regions that ran to the end of the old song
-  // keep running to the end of the new one (and nothing sticks out past the end).
-  // This is automatic, so it doesn't add an undo step.
+  // When a real song loads for the first time over the 3:30 placeholder (no song loaded yet),
+  // blocks that ran to the placeholder's end keep running to the end of the real song.
+  // Nothing else is touched: switching between real songs (or between My 3 Songs, each
+  // with its own video) never stretches or cuts blocks — the timeline just doesn't draw
+  // past the end. This is automatic, so it doesn't add an undo step.
+  const PLACEHOLDER_LENGTH = 210;
   const prevDurationRef = useRef(songDuration);
   useEffect(() => {
     const prev = prevDurationRef.current;
     prevDurationRef.current = songDuration;
-    if (!songDuration || Math.abs(prev - songDuration) < 0.5) return;
+    if (!songDuration || Math.abs(prev - PLACEHOLDER_LENGTH) > 0.01 || Math.abs(prev - songDuration) < 0.5) return;
     history.update((list) => {
       let changed = false;
       const next = list.map((b) => {
         const regions = (b.regions || []).map((r) => {
-          const end = r.end >= prev - 0.5 || r.end > songDuration ? songDuration : r.end;
-          if (end === r.end) return r;
+          if (Math.abs(r.end - PLACEHOLDER_LENGTH) > 0.5 || songDuration < r.end) return r;
           changed = true;
-          return { ...r, end: Math.max(end, Math.min(r.start + 1, songDuration)) };
+          return { ...r, end: songDuration };
         });
         return regions.some((r, i) => r !== b.regions[i]) ? { ...b, regions } : b;
       });
@@ -1137,6 +1139,7 @@ export default function App() {
             results={songResults}
             onReveal={handleSongReveal}
             loadedYouTubeId={audioSource.youtubeId}
+            songDuration={songDuration}
           />
         )}
 
