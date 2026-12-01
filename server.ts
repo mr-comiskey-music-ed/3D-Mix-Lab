@@ -49,6 +49,22 @@ async function startServer() {
     }
   });
 
+  // API endpoint to save the teacher's "Diagram a Song" songs and answer keys (src/data/diagramSongs.json).
+  app.post('/api/save-diagram-songs', (req, res) => {
+    try {
+      const { songs } = req.body;
+      if (!Array.isArray(songs) || songs.some((s: any) => !s || typeof s.id !== 'string' || typeof s.youtubeId !== 'string' || !Array.isArray(s.bubbles))) {
+        return res.status(400).json({ error: 'Invalid songs data' });
+      }
+      const filePath = path.resolve(process.cwd(), 'src/data/diagramSongs.json');
+      fs.writeFileSync(filePath, JSON.stringify(songs, null, 2) + '\n', 'utf-8');
+      res.json({ success: true });
+    } catch (err: any) {
+      console.error('Error saving diagram songs:', err);
+      res.status(500).json({ error: err.message });
+    }
+  });
+
   // Create Vite server in middleware mode
   const vite = await createViteServer({
     server: { middlewareMode: true },

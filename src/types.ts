@@ -96,8 +96,28 @@ export interface StudentSubmission {
   signature: string;
   /** "Explain your fix" text for each challenge, by challenge id. */
   explanations?: Record<string, string>;
-  /** "Diagram a Song" results, by example song id. */
+  /** "Diagram a Song" results, by teacher song id. */
   songResults?: Record<string, import('./utils/songMatch').SongResult>;
+  /** "My 3 Songs": the student's own songs, each with its own diagram. */
+  mySongs?: MySong[];
+}
+
+/** One of a student's own songs ("My 3 Songs"): which song it is, and their diagram of it. */
+export interface MySong {
+  youtubeId: string | null;
+  title: string;
+  artist: string;
+  bubbles: SoundBubble[];
+}
+
+/** A teacher-chosen "Diagram a Song" song: a YouTube video plus the answer-key diagram. */
+export interface DiagramSong {
+  id: string;
+  youtubeId: string;
+  title: string;
+  artist: string;
+  /** The answer key. Empty until the teacher builds it. */
+  bubbles: SoundBubble[];
 }
 
 export interface RosterStudentRow {

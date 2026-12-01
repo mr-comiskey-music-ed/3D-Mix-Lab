@@ -134,5 +134,18 @@ export function useMixHistory(initial: SoundBubble[]) {
     syncFlags();
   }, [endStreak]);
 
-  return { bubbles, bubblesRef: presentRef, commit, update, undo, redo, canUndo, canRedo };
+  /** Replace the whole mix and start a fresh history (e.g. switching to another song). */
+  const reset = useCallback(
+    (next: SoundBubble[]) => {
+      endStreak();
+      pastRef.current = [];
+      futureRef.current = [];
+      presentRef.current = next;
+      setBubbles(next);
+      syncFlags();
+    },
+    [endStreak]
+  );
+
+  return { bubbles, bubblesRef: presentRef, commit, update, undo, redo, reset, canUndo, canRedo };
 }

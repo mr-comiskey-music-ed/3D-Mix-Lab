@@ -34,6 +34,11 @@ export interface InstrumentMatch {
   depth: number;
   overall: number;
   hints: string[];
+  category: SoundBubble['category'];
+  /** Which way the student's placement is off: mine minus answer (depth: + = too far back). */
+  dPan: number;
+  dFreq: number;
+  dDepth: number;
 }
 
 export function matchInstrument(mine: SoundBubble, answer: SoundBubble): InstrumentMatch {
@@ -58,15 +63,79 @@ export function matchInstrument(mine: SoundBubble, answer: SoundBubble): Instrum
     depth,
     overall: Math.round((pan + freq + depth) / 3),
     hints,
+    category: answer.category,
+    dPan,
+    dFreq,
+    dDepth,
   };
 }
 
-export function matchSong(mine: SoundBubble[], answer: SoundBubble[]) {
+function permutations<T>(list: T[]): T[][] {
+  if (list.length <= 1) return [list];
+  return list.flatMap((x, i) => permutations([...list.slice(0, i), ...list.slice(i + 1)]).map((rest) => [x, ...rest]));
+}
+
+/**
+ * Pair each answer instrument with the student's placement of it. Instruments that share a
+ * name (say two "Backing Vocals", one left and one right) are interchangeable, so they're
+ * paired up whichever way scores best: swapping them is not a mistake.
+ */
+function pairUp(mine: SoundBubble[], answer: SoundBubble[]): Map<string, SoundBubble> {
   const byId = new Map(mine.map((b) => [b.id, b]));
+  const groups = new Map<string, SoundBubble[]>();
+  answer.forEach((a) => {
+    const key = a.name.trim().toLowerCase();
+    groups.set(key, [...(groups.get(key) || []), a]);
+  });
+  const pairs = new Map<string, SoundBubble>();
+  for (const group of groups.values()) {
+    const placed = group.map((a) => byId.get(a.id));
+    if (group.length < 2 || group.length > 5 || placed.some((m) => !m)) {
+      group.forEach((a, i) => placed[i] && pairs.set(a.id, placed[i]!));
+      continue;
+    }
+    let best = placed as SoundBubble[];
+    let bestScore = -1;
+    for (const order of permutations(placed as SoundBubble[])) {
+      const score = order.reduce((sum, m, i) => sum + matchInstrument(m, group[i]).overall, 0);
+      if (score > bestScore) {
+        bestScore = score;
+        best = order;
+      }
+    }
+    group.forEach((a, i) => pairs.set(a.id, best[i]));
+  }
+  return pairs;
+}
+
+/**
+ * The answer key for the answer overlay, with each answer instrument tied to the placement it
+ * was scored against. So with two "Backing Vocals", each dotted line runs from a student's
+ * backing vocal to the nearest answer one, the same way it was scored.
+ */
+export function answerForOverlay(mine: SoundBubble[], answer: SoundBubble[]): SoundBubble[] {
+  const pairs = pairUp(mine, answer);
+  return answer.map((a) => ({ ...a, id: pairs.get(a.id)?.id ?? a.id }));
+}
+
+/**
+ * After the first Submit, changes count at this share: 75% of whatever was gained (or lost)
+ * by keeping working. E.g. 75% at Submit, 95% at Finalize → 75 + 0.75 × 20 = 90%.
+ */
+export const KEEP_WORKING_SHARE = 0.75;
+
+/** The score that counts when finalizing, given the first Submit's score (if any). */
+export function finalScore(now: number, firstCheck?: number): number {
+  if (firstCheck === undefined) return now;
+  return Math.round(firstCheck + KEEP_WORKING_SHARE * (now - firstCheck));
+}
+
+export function matchSong(mine: SoundBubble[], answer: SoundBubble[]) {
+  const pairs = pairUp(mine, answer);
   const instruments = answer
     .map((a) => {
-      const m = byId.get(a.id);
-      return m ? matchInstrument(m, a) : null;
+      const m = pairs.get(a.id);
+      return m ? { ...matchInstrument(m, a), id: m.id } : null;
     })
     .filter((x): x is InstrumentMatch => !!x);
   const overall = instruments.length
@@ -82,12 +151,13 @@ export function matchSong(mine: SoundBubble[], answer: SoundBubble[]) {
  * go with the song.
  */
 export function startingDiagram(answer: SoundBubble[]): SoundBubble[] {
-  // Two staggered rows so names don't overlap: even ones a little low, odd ones a little high.
+  // Staggered rows so names don't overlap: two rows for most songs, three for big ones.
   const n = answer.length;
+  const rowsY = n > 9 ? [30, 52, 74] : n > 4 ? [38, 62] : [50];
   return answer.map((a, i) => ({
     ...a,
     x: n > 1 ? Math.round(-52 + (104 * i) / (n - 1)) : 0,
-    y: n > 4 ? (i % 2 ? 62 : 38) : 50,
+    y: rowsY[i % rowsY.length],
     volume: 60,
     z: 40,
     width: 80,
@@ -103,12 +173,80 @@ export function startingDiagram(answer: SoundBubble[]): SoundBubble[] {
 
 /** What gets saved and put into the submission code for each song. */
 export interface SongResult {
-  /** Match % at the student's first reveal (later tries don't change it). */
+  /** Final match %: the score when the student finalized (later changes don't count). */
   match: number;
+  /** Score at the student's first "Submit" check, before they kept working (if they did). */
+  firstCheck?: number;
   /** The student looked at this song's answer diagram (Examples tab) before revealing. */
   sawAnswerFirst?: boolean;
   /** When the student first revealed (ms since 1970). */
   revealedAt: number;
   /** Their placements at the first reveal: [id, pan, frequency, volume] per instrument. */
   placements: [string, number, number, number][];
+}
+
+// ---------- Broad feedback (after "Submit", before the answer is shown) ----------
+
+const FAMILY: Record<SoundBubble['category'], string> = {
+  vocals: 'vocals',
+  drums: 'percussion',
+  bass: 'bass',
+  guitars: 'guitars',
+  keys: 'keyboards',
+  synths: 'synths',
+  keys_synth: 'keyboards',
+  orchestral: 'orchestral instruments',
+  fx: 'effects',
+};
+
+/** Below this, a placement counts as a mistake on that dimension (same as the hints). */
+const OFF = 70;
+
+/**
+ * Up to two general tips about the student's biggest mistakes, by instrument family —
+ * e.g. "Some of your drums and percussion are too low." Enough to steer them, without
+ * saying which instrument goes where.
+ */
+export function broadFeedback(result: { instruments: InstrumentMatch[] }, answer: SoundBubble[]): string[] {
+  type Issue = { dim: 'pan' | 'freq' | 'depth'; dir: string; weight: number; families: Map<string, number> };
+  const issues = new Map<string, Issue>();
+  const add = (dim: Issue['dim'], dir: string, family: string, miss: number) => {
+    const key = `${dim}:${dir}`;
+    const issue = issues.get(key) ?? { dim, dir, weight: 0, families: new Map() };
+    issue.weight += miss;
+    issue.families.set(family, (issue.families.get(family) ?? 0) + 1);
+    issues.set(key, issue);
+  };
+  for (const m of result.instruments) {
+    const family = FAMILY[m.category] ?? 'sounds';
+    if (m.pan < OFF) add('pan', 'any', family, 100 - m.pan);
+    if (m.freq < OFF) add('freq', m.dFreq > 0 ? 'high' : 'low', family, 100 - m.freq);
+    if (m.depth < OFF) add('depth', m.dDepth > 0 ? 'back' : 'front', family, 100 - m.depth);
+  }
+  const familySize = (family: string) => answer.filter((a) => (FAMILY[a.category] ?? 'sounds') === family).length;
+
+  return [...issues.values()]
+    .sort((a, b) => b.weight - a.weight)
+    .slice(0, 2)
+    .map((issue) => {
+      const fams = [...issue.families.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2);
+      const names = fams.map(([f]) => f).join(' and ');
+      const all = fams.every(([f, n]) => n >= familySize(f));
+      const one = fams.length === 1 && familySize(fams[0][0]) === 1;
+      const who = `${all ? 'Your' : 'Some of your'} ${names}`;
+      const are = one ? 'is' : 'are';
+      const they = one ? 'it' : 'they';
+      switch (`${issue.dim}:${issue.dir}`) {
+        case 'pan:any':
+          return `${who} ${one ? "isn't" : "aren't"} panned correctly. Listen again for where ${they} sit${one ? 's' : ''} left to right.`;
+        case 'freq:low':
+          return `${who} ${are} too low. Listen for how bright ${they} sound${one ? 's' : ''}.`;
+        case 'freq:high':
+          return `${who} ${are} too high. Listen for how much low end ${they} ${one ? 'has' : 'have'}.`;
+        case 'depth:front':
+          return `${who} should be brought further to the front. ${one ? 'It is' : 'They are'} louder and closer than you have ${they === 'it' ? 'it' : 'them'}.`;
+        default:
+          return `${who} should sit further back. ${one ? 'It is' : 'They are'} quieter and further away than you have ${they === 'it' ? 'it' : 'them'}.`;
+      }
+    });
 }

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { SoundBubble, StudentSubmission, RosterStudentRow } from '../types';
+import { MySong, StudentSubmission, RosterStudentRow } from '../types';
+import { isSongDone, isSongStarted } from './MySongsBar';
 import {
   encodeStudentSubmission,
   decodeStudentSubmission,
@@ -29,8 +30,8 @@ import {
 
 interface GradeReportViewProps {
   challengeScores: Record<string, number>;
-  sandboxBubbles: SoundBubble[];
-  songDuration: number;
+  /** The student's own 3 songs (all go into the code). */
+  mySongs: MySong[];
   /** The class list lives in App so it survives switching tabs while reviewing students. */
   roster: RosterParseResult | null;
   onRosterChange: (roster: RosterParseResult | null) => void;
@@ -43,7 +44,7 @@ interface GradeReportViewProps {
   songResults: Record<string, SongResult>;
 }
 
-/** Average first-try match across the songs a student diagrammed (null if none). */
+/** Average final match across the songs a student diagrammed (null if none). */
 export const songAverage = (results?: Record<string, SongResult>) => {
   const list = Object.values(results || {});
   return list.length ? Math.round(list.reduce((s, r) => s + r.match, 0) / list.length) : null;
@@ -51,8 +52,7 @@ export const songAverage = (results?: Record<string, SongResult>) => {
 
 export const GradeReportView: React.FC<GradeReportViewProps> = ({
   challengeScores,
-  sandboxBubbles,
-  songDuration,
+  mySongs,
   roster,
   onRosterChange,
   rosterInput: batchInput,
@@ -91,13 +91,10 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
     e.preventDefault();
     if (!studentName.trim()) return;
 
-    const code = await encodeStudentSubmission(
-      studentName.trim(),
-      challengeScores,
-      sandboxBubbles,
-      songDuration,
-      { explanations, songResults }
-    );
+    const code = await encodeStudentSubmission(studentName.trim(), challengeScores, mySongs, {
+      explanations,
+      songResults,
+    });
     setGeneratedCode(code);
     setHasCopied(false);
   };
@@ -202,7 +199,7 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
                 <h3 className="font-bold text-sm text-white">Student Submission Generator</h3>
               </div>
               <p className="text-xs text-slate-400 mb-4">
-                Locks your diagnostic challenge scores and bundles a complete snapshot of your current Sandbox stage and DAW timeline blocks into one code you can paste into Google Classroom.
+                Puts all 3 of your song diagrams (with their YouTube links), plus your Diagram a Song and challenge results, into one code you can paste into Google Classroom.
               </p>
 
               <form onSubmit={handleGenerateSubmission} className="space-y-4">
@@ -221,21 +218,28 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
                 </div>
 
                 <div className="bg-slate-950/60 p-3 rounded-xl border border-slate-800/80 text-xs space-y-1.5 font-mono">
-                  <div className="flex justify-between text-slate-400">
+                  {mySongs.map((s, i) => (
+                    <div key={i} className="flex justify-between gap-3 text-slate-400">
+                      <span className="truncate">
+                        Song {i + 1}: {s.title.trim() ? `${s.title.trim()}${s.artist.trim() ? ` — ${s.artist.trim()}` : ''}` : '(no title)'}
+                      </span>
+                      <span className={`font-bold shrink-0 ${isSongDone(s) ? 'text-emerald-400' : isSongStarted(s) ? 'text-amber-300' : 'text-slate-600'}`}>
+                        {s.bubbles.length} instruments{!s.youtubeId && isSongStarted(s) ? ' · no link' : ''}
+                      </span>
+                    </div>
+                  ))}
+                  {mySongs.some((s) => isSongStarted(s) && !isSongDone(s)) && (
+                    <p className="text-[10px] text-amber-300/90 font-sans pt-1">
+                      Each song needs a YouTube link, a title and at least one instrument to count as done. You can still turn in what you have.
+                    </p>
+                  )}
+                  <div className="flex justify-between text-slate-400 pt-1.5 border-t border-slate-800/80">
                     <span>Challenges Score:</span>
                     <span className="text-amber-300 font-bold">{gradePercentage}% ({passedChecks} of {TOTAL_CHECKS} checks)</span>
                   </div>
                   <div className="flex justify-between text-slate-400">
-                    <span>Sandbox Diagram Stems:</span>
-                    <span className="text-indigo-300 font-bold">{sandboxBubbles.length} Tracks</span>
-                  </div>
-                  <div className="flex justify-between text-slate-400">
-                    <span>Arrangement Timeline:</span>
-                    <span className="text-emerald-400 font-bold">Included</span>
-                  </div>
-                  <div className="flex justify-between text-slate-400">
                     <span>Explanations written:</span>
-                    <span className="text-sky-300 font-bold">{Object.values(explanations).filter((t) => t.trim()).length}</span>
+                    <span className="text-sky-300 font-bold">{Object.values(explanations).filter((t) => String(t || '').trim()).length}</span>
                   </div>
                   <div className="flex justify-between text-slate-400">
                     <span>Songs diagrammed:</span>
@@ -294,7 +298,7 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
                 <h3 className="font-bold text-sm text-white">Teacher Inspection: Single Code</h3>
               </div>
               <p className="text-xs text-slate-400 mb-4">
-                Paste any student's <code className="text-indigo-300 font-mono">VML-...</code> code to see their challenge results, check it wasn't edited, and review their mix in the Sandbox (your own mix isn't changed).
+                Paste any student's <code className="text-indigo-300 font-mono">VML-...</code> code to see their challenge results, check it wasn't edited, and review their 3 song diagrams with each song playing (your own work isn't changed).
               </p>
 
               <form onSubmit={handleInspectSingleCode} className="space-y-4">
@@ -350,6 +354,21 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
                         </div>
                       </div>
 
+                      {(inspectionResult.submission.mySongs || []).length > 0 && (
+                        <ul className="bg-slate-950 p-3 rounded-xl border border-slate-800 text-xs space-y-1">
+                          {inspectionResult.submission.mySongs!.map((s, i) => (
+                            <li key={i} className="flex justify-between gap-3">
+                              <span className="truncate text-slate-300">
+                                Song {i + 1}: {s.title || <span className="text-slate-600">(no title)</span>}
+                                {s.artist && <span className="text-slate-500"> — {s.artist}</span>}
+                              </span>
+                              <span className="font-mono text-slate-400 shrink-0">
+                                {s.bubbles.length} instruments{s.youtubeId ? '' : ' · no link'}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                       <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 flex items-center justify-between text-xs">
                         <div>
                           <span className="text-slate-400 block text-[11px]">Challenges Earned:</span>
@@ -362,7 +381,7 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
                           className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs flex items-center gap-1.5 shadow-md transition"
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
-                          <span>Review Mix</span>
+                          <span>Review songs</span>
                         </button>
                       </div>
                     </div>
@@ -390,7 +409,7 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
               <button
                 onClick={() => onReviewStudents(rosterRows, 0)}
                 className="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow transition"
-                title="Open each student's mix in the Sandbox, one at a time (← → to move between students)"
+                title="Open each student's songs, one student at a time (← → to move between students)"
               >
                 <Search className="w-3.5 h-3.5" />
                 <span>Review one by one</span>
@@ -458,10 +477,11 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
                 <thead className="bg-slate-950 text-slate-400 font-mono uppercase text-[10px] border-b border-slate-800">
                   <tr>
                     <th className="p-3">Student Name</th>
+                    <th className="p-3" title="My 3 Songs: songs with a YouTube link, title and at least one instrument">My Songs</th>
                     <th className="p-3">Checks Passed</th>
                     <th className="p-3">Grade %</th>
                     <th className="p-3">Status</th>
-                    <th className="p-3" title="Average first-try match on Diagram a Song">Songs</th>
+                    <th className="p-3" title="Average final score on Diagram a Song">Songs</th>
                     <th className="p-3">Submitted At</th>
                     <th className="p-3 text-right">Mix Diagram</th>
                   </tr>
@@ -476,6 +496,20 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
                             more than one code
                           </span>
                         )}
+                      </td>
+                      <td className="p-3 font-mono text-slate-300">
+                        {(() => {
+                          const songs = row.submission.mySongs || [];
+                          const done = songs.filter(isSongDone).length;
+                          return (
+                            <span
+                              title={songs.map((s, i) => `Song ${i + 1}: ${s.title || '(no title)'}${s.artist ? ` — ${s.artist}` : ''}`).join('\n')}
+                              className={done === songs.length && done > 0 ? 'text-emerald-300 font-bold' : done ? 'text-amber-300' : 'text-slate-600'}
+                            >
+                              {done} / {songs.length || 3}
+                            </span>
+                          );
+                        })()}
                       </td>
                       <td className="p-3 text-amber-300 font-mono font-bold">
                         {row.totalStars} / {row.maxStars}
@@ -498,9 +532,6 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
                         {songAverage(row.submission.songResults) !== null ? (
                           <span title={`${Object.keys(row.submission.songResults || {}).length} song(s) diagrammed`}>
                             {songAverage(row.submission.songResults)}%
-                            {Object.values(row.submission.songResults || {}).some((r) => r.sawAnswerFirst) && (
-                              <span className="ml-1 text-amber-300" title="Opened at least one answer diagram before trying">*</span>
-                            )}
                           </span>
                         ) : (
                           <span className="text-slate-600">–</span>

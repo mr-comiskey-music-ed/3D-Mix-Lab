@@ -5,6 +5,9 @@ export interface AudioSourceInfo {
   name: string | null;
   youtubeId: string | null;
   duration: number;
+  /** The YouTube video's own title and channel name, once the player knows them. */
+  videoTitle: string | null;
+  videoAuthor: string | null;
 }
 
 export type AudioSubscriber = (
@@ -45,6 +48,10 @@ class VisualMixAudioEngine {
   private ytPollingIntervalId: number | null = null;
   // Play was pressed before the YouTube player finished loading; start as soon as it's ready.
   private ytPlayWhenReady = false;
+  private videoTitle: string | null = null;
+  private videoAuthor: string | null = null;
+  // While the playhead is being dragged, the position comes from the drag, not the video.
+  private scrubbing = false;
 
   constructor() {
     // Clean audio engine without procedural synthesizer
@@ -67,7 +74,24 @@ class VisualMixAudioEngine {
       name: this.sourceName,
       youtubeId: this.youtubeId,
       duration: this.songDuration,
+      videoTitle: this.videoTitle,
+      videoAuthor: this.videoAuthor,
     };
+  }
+
+  /** Read the video's title and channel from the player (they can arrive a little late). */
+  private readVideoData() {
+    if (this.videoTitle || !this.ytPlayer) return;
+    try {
+      const data = this.ytPlayer.getVideoData?.();
+      if (data?.title && (!data.video_id || data.video_id === this.youtubeId)) {
+        this.videoTitle = data.title;
+        this.videoAuthor = data.author || null;
+        if (!this.sourceName || this.sourceName.startsWith('YouTube:')) this.sourceName = `YouTube: ${data.title}`;
+      }
+    } catch {
+      // not available yet
+    }
   }
 
   public setSongDuration(duration: number) {
@@ -100,10 +124,7 @@ class VisualMixAudioEngine {
       if (dur && !isNaN(dur) && dur > 0) {
         this.setSongDuration(dur);
       }
-      const title = player.getVideoData?.()?.title;
-      if (title && (!this.sourceName || this.sourceName.startsWith('YouTube:'))) {
-        this.sourceName = `YouTube: ${title}`;
-      }
+      this.readVideoData();
       if (this.currentTime > 0) player.seekTo?.(this.currentTime, true);
       if (this.ytPlayWhenReady) {
         this.ytPlayWhenReady = false;
@@ -118,6 +139,7 @@ class VisualMixAudioEngine {
 
   public handleYouTubeStateChange(state: number) {
     // window.YT.PlayerState: -1 (unstarted), 0 (ended), 1 (playing), 2 (paused), 3 (buffering), 5 (cued)
+    this.readVideoData();
     if (state === 1) {
       // Playing
       this.isPlaying = true;
@@ -131,13 +153,10 @@ class VisualMixAudioEngine {
       this.isPlaying = false;
       this.stopYouTubePolling();
     } else if (state === 0) {
-      // Ended
+      // Ended: stay at the end (the playhead shows it finished); play starts again from 0:00.
       this.isPlaying = false;
       this.stopYouTubePolling();
-      this.currentTime = 0;
-      try {
-        this.ytPlayer?.seekTo(0, true);
-      } catch {}
+      this.currentTime = this.songDuration;
     }
     this.notify();
   }
@@ -150,9 +169,10 @@ class VisualMixAudioEngine {
         const curr = this.ytPlayer.getCurrentTime?.();
         const dur = this.ytPlayer.getDuration?.();
         const state = this.ytPlayer.getPlayerState?.();
-        if (typeof curr === 'number' && !isNaN(curr)) {
+        if (typeof curr === 'number' && !isNaN(curr) && !this.scrubbing) {
           this.currentTime = curr;
         }
+        this.readVideoData();
         // Trust the video: playing (1) or buffering (3) counts as playing; anything else doesn't.
         if (typeof state === 'number') {
           this.isPlaying = state === 1 || state === 3;
@@ -174,8 +194,25 @@ class VisualMixAudioEngine {
   }
 
   // --- Transport Controls ---
+  /** True when playback has reached the end of the song (so play should start over). */
+  private atEnd(): boolean {
+    if (this.sourceType === 'youtube' && this.ytPlayer) {
+      try {
+        if (this.ytPlayer.getPlayerState?.() === 0) return true;
+        const dur = this.ytPlayer.getDuration?.();
+        const curr = this.ytPlayer.getCurrentTime?.();
+        if (dur > 0 && curr >= dur - 0.5) return true;
+      } catch {}
+    }
+    if (this.sourceType === 'audio' && this.audioEl) {
+      if (this.audioEl.ended) return true;
+    }
+    return this.songDuration > 0 && this.currentTime >= this.songDuration - 0.5;
+  }
+
   public play() {
     if (this.isPlaying) return;
+    if (this.atEnd()) this.seek(0);
 
     if (this.sourceType === 'youtube') {
       if (!this.ytPlayer) {
@@ -213,7 +250,7 @@ class VisualMixAudioEngine {
     this.intervalId = window.setInterval(() => {
       this.currentTime = (Date.now() - startRealTime) / 1000;
       if (this.currentTime >= this.songDuration) {
-        this.currentTime = 0;
+        this.currentTime = this.songDuration;
         this.pause();
         return;
       }
@@ -261,7 +298,8 @@ class VisualMixAudioEngine {
 
     if (this.sourceType === 'youtube' && this.ytPlayer) {
       try {
-        this.ytPlayer.seekTo(target, true);
+        // While dragging, don't fetch ahead on every move (keeps scrubbing smooth).
+        this.ytPlayer.seekTo(target, !this.scrubbing);
       } catch {}
     }
 
@@ -278,7 +316,7 @@ class VisualMixAudioEngine {
       this.intervalId = window.setInterval(() => {
         this.currentTime = (Date.now() - startRealTime) / 1000;
         if (this.currentTime >= this.songDuration) {
-          this.currentTime = 0;
+          this.currentTime = this.songDuration;
           this.pause();
           return;
         }
@@ -287,6 +325,17 @@ class VisualMixAudioEngine {
     }
 
     this.notify();
+  }
+
+  /** Start/end dragging the playhead. Seek with seek() in between. */
+  public beginScrub() {
+    this.scrubbing = true;
+  }
+
+  public endScrub() {
+    if (!this.scrubbing) return;
+    this.scrubbing = false;
+    this.seek(this.currentTime);
   }
 
   public jump(delta: number) {
@@ -311,7 +360,6 @@ class VisualMixAudioEngine {
 
     audio.addEventListener('ended', () => {
       this.pause();
-      this.seek(0);
     });
 
     this.notify();
@@ -336,7 +384,6 @@ class VisualMixAudioEngine {
 
     audio.addEventListener('ended', () => {
       this.pause();
-      this.seek(0);
     });
 
     this.notify();
@@ -399,6 +446,9 @@ class VisualMixAudioEngine {
     this.sourceType = 'none';
     this.sourceName = null;
     this.youtubeId = null;
+    this.videoTitle = null;
+    this.videoAuthor = null;
+    this.scrubbing = false;
     this.ytPlayer = null;
     this.currentTime = 0;
     this.songDuration = 210; // Reset to standard 3:30

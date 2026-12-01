@@ -6,6 +6,7 @@ import {
   ActiveTab,
   ThemeMode,
   RosterStudentRow,
+  MySong,
   clampPan,
 } from './types';
 import { useMixHistory, CommitOptions } from './hooks/useMixHistory';
@@ -15,7 +16,8 @@ import { ReviewBar } from './components/ReviewBar';
 import { DiagramSongView } from './components/DiagramSongView';
 import { SongResult } from './utils/songMatch';
 import { overallPercent } from './utils/progress';
-import { INITIAL_SANDBOX_BUBBLES, getDiagramName } from './data/presets';
+import { getDiagramName } from './data/presets';
+import { MySongsBar, isSongStarted } from './components/MySongsBar';
 import { Header } from './components/Header';
 import { Stage3D } from './components/Stage3D';
 import { Palette } from './components/Palette';
@@ -29,20 +31,53 @@ import { QuickTourModal } from './components/QuickTourModal';
 import { ConfirmDeleteModal, ConfirmDeleteState } from './components/ConfirmDeleteModal';
 import { YouTubeEmbed } from './components/YouTubeEmbed';
 import { audioEngine, AudioSourceInfo } from './utils/audioEngine';
+import { guessSongInfo } from './utils/songInfo';
 
 // ---- Saved work (this browser only) ----
+/** The old single Sandbox mix. Read once, to become Song 1 of "My 3 Songs". */
 const SANDBOX_KEY = 'sandbox:v1';
+const MY_SONGS_KEY = 'mySongs:v1';
+export const MY_SONG_COUNT = 3;
 // v2 = checks passed per challenge (v1 stored stars and is no longer read)
 const SCORES_KEY = 'scores:v2';
 const EXPLAIN_KEY = 'explanations:v1';
 const SONG_RESULTS_KEY = 'songResults:v1';
-const SONG_PEEKS_KEY = 'songPeeks:v1';
 
 /** Make sure a saved/imported mix is usable: an array of bubbles with pan in range. */
 function sanitizeBubbles(value: unknown, fallback: SoundBubble[]): SoundBubble[] {
   if (!Array.isArray(value)) return fallback;
   const ok = value.filter((b) => b && typeof b === 'object' && typeof b.id === 'string' && typeof b.x === 'number');
   return ok.map((b) => ({ ...b, x: clampPan(b.x), regions: Array.isArray(b.regions) ? b.regions : [] }));
+}
+
+const emptySong = (): MySong => ({ youtubeId: null, title: '', artist: '', bubbles: [] });
+
+/** Make sure a saved/imported song list is usable (always MY_SONG_COUNT songs). */
+export function sanitizeSongs(value: unknown): MySong[] {
+  const list = Array.isArray(value) ? value : [];
+  return Array.from({ length: MY_SONG_COUNT }, (_, i) => {
+    const s = list[i] && typeof list[i] === 'object' ? list[i] : {};
+    return {
+      youtubeId: typeof s.youtubeId === 'string' && s.youtubeId ? s.youtubeId : null,
+      title: typeof s.title === 'string' ? s.title : '',
+      artist: typeof s.artist === 'string' ? s.artist : '',
+      bubbles: sanitizeBubbles(s.bubbles, []),
+    };
+  });
+}
+
+function loadMySongs(): { songs: MySong[]; active: number } {
+  const saved = loadJSON<{ songs?: unknown; active?: number } | null>(MY_SONGS_KEY, null);
+  if (saved && Array.isArray(saved.songs)) {
+    return {
+      songs: sanitizeSongs(saved.songs),
+      active: Math.max(0, Math.min(MY_SONG_COUNT - 1, Number(saved.active) || 0)),
+    };
+  }
+  // First visit since "My 3 Songs": the student's old Sandbox mix (if any) becomes Song 1.
+  const songs = sanitizeSongs([]);
+  songs[0].bubbles = sanitizeBubbles(loadJSON(SANDBOX_KEY, null), []);
+  return { songs, active: 0 };
 }
 
 const DEFAULT_SCORES: Record<string, number> = {
@@ -77,6 +112,8 @@ export default function App() {
     name: null,
     youtubeId: null,
     duration: 210,
+    videoTitle: null,
+    videoAuthor: null,
   });
 
   // Challenge Scores (stars earned per challenge)
@@ -85,16 +122,23 @@ export default function App() {
     ...loadJSON<Record<string, number>>(SCORES_KEY, {}),
   }));
 
-  // Sandbox mix + undo/redo history (restored from this browser if the student was here before)
-  const history = useMixHistory(
-    useMemo(() => sanitizeBubbles(loadJSON(SANDBOX_KEY, null), INITIAL_SANDBOX_BUBBLES), [])
+  // "My 3 Songs": the student's three songs, each with its own diagram. The song being worked
+  // on lives in the undo/redo history; the others wait in mySongs.
+  const [mySongsInit] = useState(loadMySongs);
+  const [mySongs, setMySongs] = useState<MySong[]>(mySongsInit.songs);
+  const [activeSong, setActiveSong] = useState(mySongsInit.active);
+  const history = useMixHistory(mySongsInit.songs[mySongsInit.active].bubbles);
+  /** All three songs, with the live diagram for the one being worked on. */
+  const mySongsLive = useMemo(
+    () => mySongs.map((s, i) => (i === activeSong ? { ...s, bubbles: history.bubbles } : s)),
+    [mySongs, activeSong, history.bubbles]
   );
-  const [selectedBubbleIds, setSelectedBubbleIds] = useState<string[]>(['bubble-vocal']);
+  const [selectedBubbleIds, setSelectedBubbleIds] = useState<string[]>([]);
 
   // ---- Teacher review mode: step through student submissions without touching your own mix ----
   const [roster, setRoster] = useState<RosterParseResult | null>(null);
   const [rosterInput, setRosterInput] = useState('');
-  const [review, setReview] = useState<{ rows: RosterStudentRow[]; index: number } | null>(null);
+  const [review, setReview] = useState<{ rows: RosterStudentRow[]; index: number; song: number; songs: MySong[] } | null>(null);
   const [reviewBubbles, setReviewBubbles] = useState<SoundBubble[]>([]);
 
   // What the stage shows: the student being reviewed, or your own mix.
@@ -121,11 +165,11 @@ export default function App() {
   );
   const selectedBubble = selectedBubbles[0] || null;
 
-  // Autosave the student's own mix and stars (debounced). Never saves a reviewed student's mix.
+  // Autosave the student's own songs and stars (debounced). Never saves a reviewed student's mix.
   useEffect(() => {
-    const t = setTimeout(() => saveJSON(SANDBOX_KEY, history.bubbles), 400);
+    const t = setTimeout(() => saveJSON(MY_SONGS_KEY, { songs: mySongsLive, active: activeSong }), 400);
     return () => clearTimeout(t);
-  }, [history.bubbles]);
+  }, [mySongsLive, activeSong]);
   useEffect(() => {
     saveJSON(SCORES_KEY, challengeScores);
   }, [challengeScores]);
@@ -137,24 +181,19 @@ export default function App() {
     return () => clearTimeout(t);
   }, [explanations]);
 
-  // "Diagram a Song": first-reveal results, and songs whose answer was opened in Examples first
+  // "Diagram a Song": first-reveal results
   const [songResults, setSongResults] = useState<Record<string, SongResult>>(() => loadJSON(SONG_RESULTS_KEY, {}));
-  const [songPeeks, setSongPeeks] = useState<Record<string, boolean>>(() => loadJSON(SONG_PEEKS_KEY, {}));
   useEffect(() => saveJSON(SONG_RESULTS_KEY, songResults), [songResults]);
-  useEffect(() => saveJSON(SONG_PEEKS_KEY, songPeeks), [songPeeks]);
   const handleSongReveal = useCallback(
-    (songId: string, match: number, placements: SongResult['placements']) => {
+    (songId: string, match: number, placements: SongResult['placements'], firstCheck?: number) => {
       setSongResults((prev) =>
         prev[songId]
-          ? prev // the first reveal is the score
-          : { ...prev, [songId]: { match, placements, revealedAt: Date.now(), sawAnswerFirst: !!songPeeks[songId] } }
+          ? prev // finalized once: that's the score
+          : { ...prev, [songId]: { match, placements, revealedAt: Date.now(), firstCheck } }
       );
     },
-    [songPeeks]
+    []
   );
-  const handleViewAnswer = useCallback((songId: string) => {
-    setSongPeeks((prev) => (prev[songId] ? prev : { ...prev, [songId]: true }));
-  }, []);
 
   // Depth Hotkey HUD Toast
   const [hotkeyToast, setHotkeyToast] = useState<{
@@ -215,6 +254,43 @@ export default function App() {
     });
     return () => unsub();
   }, [songDuration]);
+
+  // My 3 Songs: on the songs tab, the player plays the song being diagrammed.
+  useEffect(() => {
+    if (activeTab !== 'sandbox' || review) return;
+    const id = mySongs[activeSong]?.youtubeId;
+    if (id && audioEngine.getSourceInfo().youtubeId !== id) audioEngine.loadYouTubeVideo(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab]);
+  // A YouTube video loaded from the player bar while on a song with no link becomes that song's link.
+  const prevYouTubeRef = useRef(audioSource.youtubeId);
+  useEffect(() => {
+    const prev = prevYouTubeRef.current;
+    const id = audioSource.youtubeId;
+    prevYouTubeRef.current = id;
+    if (!id || id === prev || review || activeTab !== 'sandbox') return;
+    if (!mySongs[activeSong]?.youtubeId) {
+      setMySongs((list) => list.map((s, i) => (i === activeSong ? { ...s, youtubeId: id } : s)));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [audioSource.youtubeId]);
+
+  // Fill in an empty song title/artist from the YouTube video (students can still edit them).
+  useEffect(() => {
+    const { youtubeId, videoTitle, videoAuthor } = audioSource;
+    if (review || !youtubeId || !videoTitle) return;
+    const song = mySongs[activeSong];
+    if (!song || song.youtubeId !== youtubeId || (song.title.trim() && song.artist.trim())) return;
+    const guess = guessSongInfo(videoTitle, videoAuthor);
+    setMySongs((list) =>
+      list.map((s, i) =>
+        i === activeSong && s.youtubeId === youtubeId
+          ? { ...s, title: s.title.trim() ? s.title : guess.title, artist: s.artist.trim() ? s.artist : guess.artist }
+          : s
+      )
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [audioSource.youtubeId, audioSource.videoTitle, activeSong, review]);
 
   // Bubble Manipulation Handlers
   // Drags, sliders, resizes and timeline edits: one undo step per gesture.
@@ -586,13 +662,36 @@ export default function App() {
   );
 
   // ---- Review mode controls ----
-  const showReviewEntry = useCallback((rows: RosterStudentRow[], index: number) => {
-    const row = rows[index];
-    setReview({ rows, index });
-    setReviewBubbles(sanitizeBubbles(row.submission.sandboxSnapshot?.bubbles, []));
+  /** Show one of the reviewed student's songs: their diagram, with their song in the player. */
+  const showReviewSong = useCallback((songs: MySong[], song: number) => {
+    setReviewBubbles(sanitizeBubbles(songs[song]?.bubbles, []));
+    const id = songs[song]?.youtubeId;
+    if (id) audioEngine.loadYouTubeVideo(id);
+    else audioEngine.unloadCurrentMedia();
     setSelectedBubbleIds([]);
     setSelectedTimelineRegion(null);
   }, []);
+  const showReviewEntry = useCallback(
+    (rows: RosterStudentRow[], index: number) => {
+      const sub = rows[index].submission;
+      // Older codes have one Sandbox mix and no song info: show it as Song 1.
+      const songs = sub.mySongs?.length
+        ? sanitizeSongs(sub.mySongs)
+        : sanitizeSongs([{ bubbles: sub.sandboxSnapshot?.bubbles }]);
+      const first = Math.max(0, songs.findIndex(isSongStarted));
+      setReview({ rows, index, song: first, songs });
+      showReviewSong(songs, first);
+    },
+    [showReviewSong]
+  );
+  const pickReviewSong = useCallback(
+    (song: number) => {
+      if (!review || song === review.song) return;
+      setReview({ ...review, song });
+      showReviewSong(review.songs, song);
+    },
+    [review, showReviewSong]
+  );
 
   const startReview = useCallback(
     (rows: RosterStudentRow[], index: number) => {
@@ -613,13 +712,51 @@ export default function App() {
     [review, showReviewEntry]
   );
 
-  const exitReview = useCallback((backToList: boolean) => {
-    setReview(null);
-    setReviewBubbles([]);
-    setSelectedBubbleIds([]);
-    setSelectedTimelineRegion(null);
-    if (backToList) setActiveTab('grader');
-  }, []);
+  const exitReview = useCallback(
+    (backToList: boolean) => {
+      setReview(null);
+      setReviewBubbles([]);
+      setSelectedBubbleIds([]);
+      setSelectedTimelineRegion(null);
+      // Put your own song back in the player.
+      const id = mySongs[activeSong]?.youtubeId;
+      if (id) audioEngine.loadYouTubeVideo(id);
+      else audioEngine.unloadCurrentMedia();
+      if (backToList) setActiveTab('grader');
+    },
+    [mySongs, activeSong]
+  );
+
+  // ---- My 3 Songs: switching songs and naming them ----
+  const selectMySong = useCallback(
+    (i: number) => {
+      if (i === activeSong) return;
+      const live = mySongsLive;
+      setMySongs(live);
+      setActiveSong(i);
+      history.reset(live[i].bubbles);
+      setSelectedBubbleIds([]);
+      setSelectedTimelineRegion(null);
+      const id = live[i].youtubeId;
+      if (id) audioEngine.loadYouTubeVideo(id);
+      else audioEngine.unloadCurrentMedia();
+    },
+    [activeSong, mySongsLive, history.reset]
+  );
+  const updateMySongInfo = useCallback(
+    (patch: Partial<Pick<MySong, 'youtubeId' | 'title' | 'artist'>>) => {
+      setMySongs((prev) =>
+        prev.map((s, i) => {
+          if (i !== activeSong) return s;
+          // A link to a different video is a different song: its old name no longer fits.
+          const newSong = patch.youtubeId && s.youtubeId && patch.youtubeId !== s.youtubeId;
+          return { ...s, ...(newSong ? { title: '', artist: '' } : {}), ...patch };
+        })
+      );
+      if (patch.youtubeId) audioEngine.loadYouTubeVideo(patch.youtubeId);
+    },
+    [activeSong]
+  );
 
   // Z-Axis Depth Hotkeys Mapping: 1 corresponds to 0% and 0 corresponds to 100%
   const Z_HOTKEY_MAP: Record<string, number> = {
@@ -823,6 +960,33 @@ export default function App() {
         {/* Tab 1: Mix Sandbox */}
         {activeTab === 'sandbox' && (
           <div className="w-full h-full flex flex-col overflow-hidden relative">
+            {/* Which of my 3 songs, and what song it is */}
+            {review ? (
+              <MySongsBar
+                songs={review.songs.map((s, i) => (i === review.song ? { ...s, bubbles: reviewBubbles } : s))}
+                active={review.song}
+                onSelect={pickReviewSong}
+                onLoadVideo={() => {
+                  const id = review.songs[review.song]?.youtubeId;
+                  if (id) audioEngine.loadYouTubeVideo(id);
+                }}
+                loadedYouTubeId={audioSource.youtubeId}
+                theme={theme}
+              />
+            ) : (
+              <MySongsBar
+                songs={mySongsLive}
+                active={activeSong}
+                onSelect={selectMySong}
+                onChangeInfo={updateMySongInfo}
+                onLoadVideo={() => {
+                  const id = mySongs[activeSong]?.youtubeId;
+                  if (id) audioEngine.loadYouTubeVideo(id);
+                }}
+                loadedYouTubeId={audioSource.youtubeId}
+                theme={theme}
+              />
+            )}
             {/* Upper Workspace: Palette + 75-80% Stage + Inspector */}
             <div className="flex-1 flex overflow-hidden relative">
               {/* Collapsible Instrument Palette */}
@@ -940,10 +1104,6 @@ export default function App() {
             viewMode={viewMode}
             theme={theme}
             currentTime={currentTime}
-            onViewAnswer={(id) => {
-              // Only matters if the student hasn't diagrammed this song yet
-              if (!songResults[id]) handleViewAnswer(id);
-            }}
           />
         )}
 
@@ -955,6 +1115,10 @@ export default function App() {
             currentTime={currentTime}
             results={songResults}
             onReveal={handleSongReveal}
+            mySongs={mySongsLive}
+            loadedYouTubeId={audioSource.youtubeId}
+            loadedVideoTitle={audioSource.videoTitle}
+            loadedVideoAuthor={audioSource.videoAuthor}
           />
         )}
 
@@ -962,8 +1126,7 @@ export default function App() {
         {activeTab === 'grader' && (
           <GradeReportView
             challengeScores={challengeScores}
-            sandboxBubbles={history.bubbles}
-            songDuration={songDuration}
+            mySongs={mySongsLive}
             roster={roster}
             onRosterChange={setRoster}
             rosterInput={rosterInput}

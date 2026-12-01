@@ -8,7 +8,7 @@ import {
   GraduationCap,
   Layers,
   Eye,
-  Sliders,
+  Music,
   Box,
   Headphones,
 } from 'lucide-react';
@@ -76,6 +76,7 @@ const HeaderInner: React.FC<HeaderProps> = ({
         <button
           id="tab-sandbox"
           onClick={() => setActiveTab('sandbox')}
+          title="Diagram 3 of your favorite songs"
           className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap ${
             activeTab === 'sandbox'
               ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/40'
@@ -84,9 +85,43 @@ const HeaderInner: React.FC<HeaderProps> = ({
               : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
           }`}
         >
-          <Sliders className="w-3.5 h-3.5" />
-          <span>Mix Sandbox</span>
+          <Music className="w-3.5 h-3.5" />
+          <span>My 3 Songs</span>
         </button>
+
+        <button
+          id="tab-songs"
+          onClick={() => setActiveTab('songs')}
+          title="Listen to a song and diagram it yourself, then compare with the answer"
+          className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap ${
+            activeTab === 'songs'
+              ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/40'
+              : theme === 'light'
+              ? 'text-slate-700 hover:text-slate-900 hover:bg-slate-300/60'
+              : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+          }`}
+        >
+          <Headphones className="w-3.5 h-3.5" />
+          <span>Diagram a Song</span>
+        </button>
+
+        <button
+          id="tab-grader"
+          onClick={() => setActiveTab('grader')}
+          title="Make your code for Google Classroom (teachers: review the class)"
+          className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap ${
+            activeTab === 'grader'
+              ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/40'
+              : theme === 'light'
+              ? 'text-slate-700 hover:text-slate-900 hover:bg-slate-300/60'
+              : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+          }`}
+        >
+          <GraduationCap className="w-3.5 h-3.5" />
+          <span>Turn In</span>
+        </button>
+
+        <span className={`mx-1 h-5 w-px ${theme === 'light' ? 'bg-slate-300' : 'bg-slate-700'}`} aria-hidden="true" />
 
         <button
           id="tab-challenges"
@@ -121,37 +156,6 @@ const HeaderInner: React.FC<HeaderProps> = ({
         >
           <Layers className="w-3.5 h-3.5" />
           <span>Examples</span>
-        </button>
-
-        <button
-          id="tab-songs"
-          onClick={() => setActiveTab('songs')}
-          title="Listen to a song and diagram it yourself, then compare with the answer"
-          className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap ${
-            activeTab === 'songs'
-              ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/40'
-              : theme === 'light'
-              ? 'text-slate-700 hover:text-slate-900 hover:bg-slate-300/60'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
-          }`}
-        >
-          <Headphones className="w-3.5 h-3.5" />
-          <span>Diagram a Song</span>
-        </button>
-
-        <button
-          id="tab-grader"
-          onClick={() => setActiveTab('grader')}
-          className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 whitespace-nowrap ${
-            activeTab === 'grader'
-              ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/40'
-              : theme === 'light'
-              ? 'text-slate-700 hover:text-slate-900 hover:bg-slate-300/60'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
-          }`}
-        >
-          <GraduationCap className="w-3.5 h-3.5" />
-          <span>Grade Report</span>
         </button>
       </div>
 
