@@ -384,8 +384,8 @@ export function roomGrid(cam: Camera, view: ViewMode, HR: number) {
     zs.forEach((z) => L([-1, HR, z], [1, HR, z], 0.08));
   }
 
-  if (view !== 'top') {
-    // Each frequency band gets its own box (name + Hz) and, opposite, what it sounds like.
+  {
+    // (Bird's-Eye returned above.) Each frequency band gets its own box (name + Hz) and, opposite, what it sounds like.
     const bandBox = (y0: number, y1: number): Vec3[] =>
       view === 'front'
         ? [[-1, y1, 0], [-1, y1, DR * 0.3], [-1, y0, DR * 0.3], [-1, y0, 0]]

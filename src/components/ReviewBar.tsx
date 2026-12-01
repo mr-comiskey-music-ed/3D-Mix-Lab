@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, ListChecks, Eye, AlertTriangle, MessageSquareText } from 'lucide-react';
-import { EXAMPLE_TRACKS } from '../data/examples';
+import { DIAGRAM_SONGS } from '../data/diagramSongs';
 import { RosterStudentRow } from '../types';
 import { MIXING_CHALLENGES } from '../data/challenges';
 import { challengePercent } from '../utils/progress';
@@ -16,8 +16,8 @@ interface ReviewBarProps {
 }
 
 /**
- * Floating bar shown while the teacher steps through student submissions in the Sandbox.
- * The stage shows the student's mix; your own mix is untouched and comes back on "Done".
+ * Floating bar shown while the teacher steps through student submissions on My 3 Songs.
+ * The stage shows the student's songs (pick one in the songs strip); your own mix is untouched and comes back on "Done".
  * Left/Right arrow keys move between students.
  */
 export const ReviewBar: React.FC<ReviewBarProps> = ({ row, position, total, onPrev, onNext, onBackToList, onExit }) => {
@@ -49,7 +49,7 @@ export const ReviewBar: React.FC<ReviewBarProps> = ({ row, position, total, onPr
     'p-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/10 disabled:opacity-30 disabled:cursor-not-allowed';
 
   return (
-    <div className="fixed top-[68px] left-1/2 -translate-x-1/2 z-40 max-w-[calc(100vw-32px)]" data-no-marquee="true">
+    <div className="fixed top-[116px] left-1/2 -translate-x-1/2 z-40 max-w-[calc(100vw-32px)]" data-no-marquee="true">
       <div className="flex items-center gap-2 px-3 py-2 rounded-full bg-slate-950/95 border border-sky-500/40 shadow-2xl backdrop-blur-xl text-xs text-slate-200">
         <Eye className="w-4 h-4 text-sky-400 shrink-0" />
         <span className="text-slate-400 shrink-0">
@@ -111,9 +111,9 @@ export const ReviewBar: React.FC<ReviewBarProps> = ({ row, position, total, onPr
             <div>
               <h4 className="font-bold text-white mb-1.5">Diagram a Song (first try)</h4>
               <ul className="space-y-1">
-                {EXAMPLE_TRACKS.filter((t) => songs[t.id]).map((t) => (
+                {DIAGRAM_SONGS.filter((t) => songs[t.id]).map((t) => (
                   <li key={t.id} className="flex justify-between gap-3">
-                    <span>{t.title.split(' (')[0]}</span>
+                    <span>{t.title || 'Untitled song'}</span>
                     <span className="font-mono">
                       <span className="font-bold text-white">{songs[t.id].match}%</span>
                       {songs[t.id].sawAnswerFirst && (

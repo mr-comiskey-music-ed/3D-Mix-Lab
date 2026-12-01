@@ -1,7 +1,7 @@
-import { SoundBubble, StudentSubmission, RosterStudentRow, TimelineRegion } from '../types';
+import { SoundBubble, StudentSubmission, RosterStudentRow, TimelineRegion, MySong } from '../types';
 import { MIXING_CHALLENGES } from '../data/challenges';
 import { SongResult } from './songMatch';
-import { EXAMPLE_TRACKS } from '../data/examples';
+import { DIAGRAM_SONGS } from '../data/diagramSongs';
 import { TOTAL_CHECKS, checksIn, challengePercent } from './progress';
 
 /**
@@ -15,6 +15,9 @@ import { TOTAL_CHECKS, checksIn, challengePercent } from './progress';
  *   - Nothing leaves the browser; the code is the only copy of the student's work.
  *
  * Older codes (VML-<base64>) are still read, so earlier submissions keep working.
+ *
+ * Since "My 3 Songs", a code holds all three of the student's songs (YouTube link, title,
+ * artist and diagram) under "m". Codes made before that hold one Sandbox mix under "b".
  */
 
 const PREFIX_V2 = 'VML2-';
@@ -90,14 +93,14 @@ function packBubble(b: SoundBubble, duration: number): PackedBubble {
   return row;
 }
 
-function unpackBubble(row: PackedBubble, i: number, duration: number): SoundBubble {
+function unpackBubble(row: PackedBubble, i: number, duration: number, idPrefix = 'student'): SoundBubble {
   const [name, cat, color, x, y, volume, width, height, saturation, reverb, compression, extras = {}] = row;
   const ex = extras as { o?: string; r?: [number, number][]; m?: number; s?: number; z?: number };
   const regions: TimelineRegion[] = ex.r
-    ? ex.r.map(([start, end], j) => ({ id: `r${i}_${j}`, start, end }))
-    : [{ id: `r${i}_0`, start: 0, end: duration }];
+    ? ex.r.map(([start, end], j) => ({ id: `${idPrefix}-r${i}_${j}`, start, end }))
+    : [{ id: `${idPrefix}-r${i}_0`, start: 0, end: duration }];
   return {
-    id: `student-${i}`,
+    id: `${idPrefix}-${i}`,
     name,
     category: CATEGORIES[cat] ?? 'fx',
     color: `#${color}`,
@@ -116,11 +119,32 @@ export interface SubmissionExtras {
   songResults?: Record<string, SongResult>;
 }
 
+/** A song's length as far as its diagram knows: where its last region ends. */
+const diagramLength = (bubbles: SoundBubble[]) =>
+  Math.round(Math.max(0, ...bubbles.flatMap((b) => (b.regions || []).map((r) => r.end)))) || 210;
+
+// [youtube id, title, artist, length, packed bubbles]
+type PackedSong = [string, string, string, number, PackedBubble[]];
+
+function packSong(s: MySong): PackedSong {
+  const d = diagramLength(s.bubbles);
+  return [s.youtubeId || '', s.title.trim(), s.artist.trim(), d, s.bubbles.map((b) => packBubble(b, d))];
+}
+
+function unpackSong(row: PackedSong, i: number): MySong {
+  const [youtubeId, title, artist, d, bubbles] = row;
+  return {
+    youtubeId: youtubeId || null,
+    title: String(title || ''),
+    artist: String(artist || ''),
+    bubbles: (bubbles || []).map((b, j) => unpackBubble(b, j, Number(d) || 210, `song${i + 1}`)),
+  };
+}
+
 export async function encodeStudentSubmission(
   studentName: string,
   challengeScores: Record<string, number>,
-  bubbles: SoundBubble[],
-  songDuration: number,
+  mySongs: MySong[],
   extras: SubmissionExtras = {}
 ): Promise<string> {
   const packed: Record<string, unknown> = {
@@ -128,13 +152,12 @@ export async function encodeStudentSubmission(
     n: studentName.trim() || 'Anonymous Student',
     t: Date.now(),
     s: CHALLENGE_IDS.map((id) => Math.min(checksIn(id), challengeScores[id] || 0)),
-    d: Math.round(songDuration),
-    b: bubbles.map((b) => packBubble(b, songDuration)),
+    m: mySongs.map(packSong),
   };
   // "Explain your fix" answers, in challenge order (left out when all are empty)
   const explanations = CHALLENGE_IDS.map((id) => (extras.explanations?.[id] || '').trim());
   if (explanations.some(Boolean)) packed.e = explanations;
-  // "Diagram a Song": [match %, saw answer first (1/0), revealed at, placements]
+  // "Diagram a Song": [match %, saw answer first (1/0, old codes only), revealed at, placements]
   const songs = Object.entries(extras.songResults || {});
   if (songs.length) {
     packed.g = Object.fromEntries(
@@ -193,11 +216,23 @@ async function decodeV2(code: string): Promise<DecodeResult> {
   }
   try {
     const p = JSON.parse(json);
-    const duration = p.d || 210;
     const scores: Record<string, number> = {};
     CHALLENGE_IDS.forEach((id, i) => (scores[id] = Math.max(0, Math.min(checksIn(id), Number(p.s?.[i]) || 0))));
-    const bubbles = (p.b || []).map((row: PackedBubble, i: number) => unpackBubble(row, i, duration));
+    let mySongs: MySong[] | undefined;
+    let bubbles: SoundBubble[];
+    let duration: number;
+    if (Array.isArray(p.m)) {
+      mySongs = (p.m as PackedSong[]).map(unpackSong);
+      const first = mySongs.find((s) => s.bubbles.length) || mySongs[0];
+      bubbles = first?.bubbles || [];
+      duration = diagramLength(bubbles);
+    } else {
+      // Before "My 3 Songs": one Sandbox mix.
+      duration = p.d || 210;
+      bubbles = (p.b || []).map((row: PackedBubble, i: number) => unpackBubble(row, i, duration));
+    }
     const submission = buildSubmission(p.n, new Date(p.t).toISOString(), scores, bubbles, duration, body.slice(dot + 1), '2');
+    if (mySongs) submission.mySongs = mySongs;
     if (Array.isArray(p.e)) {
       submission.explanations = {};
       CHALLENGE_IDS.forEach((id, i) => {
@@ -374,13 +409,20 @@ export function generateRosterCSV(rows: RosterStudentRow[]): string {
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const challengeHeaders = MIXING_CHALLENGES.map((c) => `${c.title.split(':')[0].replace('Challenge ', 'Ch. ')} %`);
-  const songTitle = (t: { title: string }) => t.title.split(' (')[0];
-  const songHeaders = EXAMPLE_TRACKS.map((t) => `Song: ${songTitle(t)} match %`);
+  const songHeaders = DIAGRAM_SONGS.map((t) => `Diagram a Song: ${t.title} match %`);
   const explainHeaders = MIXING_CHALLENGES.map((c) => `${c.title.split(':')[0].replace('Challenge ', 'Ch. ')} explanation`);
-  const headers = ['Student Name', ...challengeHeaders, 'Checks Passed', 'Total Checks', 'Overall %', 'Status', 'Submitted', 'Tracks in Mix', ...songHeaders, 'Saw answer before trying', ...explainHeaders];
+  const mySongHeaders = [1, 2, 3].flatMap((n) => [`My Song ${n} title`, `My Song ${n} artist`, `My Song ${n} link`, `My Song ${n} instruments`]);
+  const headers = ['Student Name', 'My Songs done', ...mySongHeaders, ...songHeaders, ...challengeHeaders, 'Checks Passed', 'Total Checks', 'Challenges %', 'Status', 'Submitted', ...explainHeaders];
+  const isDone = (s?: MySong) => !!(s && s.youtubeId && s.title.trim() && s.bubbles.length);
   const lines = rows.map((r) =>
     [
       r.studentName,
+      r.submission.mySongs ? r.submission.mySongs.filter(isDone).length : '',
+      ...[0, 1, 2].flatMap((i) => {
+        const s = r.submission.mySongs?.[i];
+        return s ? [s.title, s.artist, s.youtubeId ? `https://youtu.be/${s.youtubeId}` : '', s.bubbles.length] : ['', '', '', ''];
+      }),
+      ...DIAGRAM_SONGS.map((t) => r.submission.songResults?.[t.id]?.match ?? ''),
       ...CHALLENGE_IDS.map((id) =>
         r.submission.version === '2' ? challengePercent(id, r.submission.challengeScores?.[id] ?? 0) : ''
       ),
@@ -389,9 +431,6 @@ export function generateRosterCSV(rows: RosterStudentRow[]): string {
       `${r.percentage}%`,
       r.status,
       new Date(r.timestamp).toLocaleString(),
-      r.submission.sandboxSnapshot?.bubbles?.length ?? 0,
-      ...EXAMPLE_TRACKS.map((t) => r.submission.songResults?.[t.id]?.match ?? ''),
-      EXAMPLE_TRACKS.filter((t) => r.submission.songResults?.[t.id]?.sawAnswerFirst).map(songTitle).join('; '),
       ...CHALLENGE_IDS.map((id) => r.submission.explanations?.[id] ?? ''),
     ]
       .map(esc)
