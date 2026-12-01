@@ -5,5 +5,12 @@
     "title": "Song 1",
     "artist": "",
     "bubbles": []
+  },
+  {
+    "id": "song-2",
+    "youtubeId": "adLGHcj_fmA",
+    "title": "Song 2",
+    "artist": "",
+    "bubbles": []
   }
 ]
