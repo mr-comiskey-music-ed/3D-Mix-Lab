@@ -165,10 +165,19 @@ export const ExamplesView: React.FC<ExamplesViewProps> = ({
 
   const handleConfirmDelete = () => {
     if (!deleteConfirmState) return;
-    const id = deleteConfirmState.bubbleId;
-    const nextBubbles = bubbles.filter((b) => b.id !== id);
-    updateCurrentBubbles(nextBubbles);
-    if (selectedBubbleId === id) {
+    // Examples only deletes whole instruments (one, or several at once).
+    const ids =
+      deleteConfirmState.type === 'multiple-instruments'
+        ? deleteConfirmState.bubbleIds
+        : deleteConfirmState.type === 'instrument'
+        ? [deleteConfirmState.bubbleId]
+        : [];
+    if (!ids.length) {
+      setDeleteConfirmState(null);
+      return;
+    }
+    updateCurrentBubbles(bubbles.filter((b) => !ids.includes(b.id)));
+    if (selectedBubbleId && ids.includes(selectedBubbleId)) {
       setSelectedBubbleId(null);
       setSidebarTab('stems');
     }
