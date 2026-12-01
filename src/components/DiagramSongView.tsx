@@ -5,7 +5,7 @@ import { Stage3D } from './Stage3D';
 import { Inspector } from './Inspector';
 import { audioEngine, extractYouTubeId } from '../utils/audioEngine';
 import { loadJSON, saveJSON, removeKey, isAuthoringMode } from '../utils/storage';
-import { matchSong, startingDiagram, SongResult } from '../utils/songMatch';
+import { matchSong, startingDiagram, broadFeedback, SongResult } from '../utils/songMatch';
 import { guessSongInfo } from '../utils/songInfo';
 import {
   Headphones,
@@ -28,7 +28,8 @@ interface DiagramSongViewProps {
   currentTime: number;
   /** First-reveal results per song (owned by App so they go into the submission code). */
   results: Record<string, SongResult>;
-  onReveal: (songId: string, match: number, placements: SongResult['placements']) => void;
+  /** Finalize: lock in the score (with the first "Submit" check's score, if there was one). */
+  onReveal: (songId: string, match: number, placements: SongResult['placements'], firstCheck?: number) => void;
   /** The teacher's own "My 3 Songs" diagrams, offered as answer keys in teacher tools. */
   mySongs: MySong[];
   /** YouTube video loaded in the player right now, and its title/channel once known. */
@@ -38,6 +39,13 @@ interface DiagramSongViewProps {
 }
 
 const WORK_KEY = 'songWork:v1';
+/** The "Submit" check per song: score and tips, and whether the student chose to keep working. */
+const CHECKS_KEY = 'songChecks:v1';
+interface SongCheck {
+  score: number;
+  tips: string[];
+  keepWorking?: boolean;
+}
 const TEACHER_DRAFT_KEY = 'diagramSongsDraft:v1';
 
 /** The student's diagram for a song, kept in step with the answer key's instruments. */
@@ -52,7 +60,8 @@ function workFor(song: DiagramSong, saved: SoundBubble[] | undefined): SoundBubb
  * "Diagram a Song": the teacher picks songs (YouTube videos) and builds an answer-key
  * diagram for each. Students listen and place each instrument where they hear it —
  * left/right, low/high, front/back. Revealing overlays the answer key and scores how close
- * each placement is. The first reveal is the score; students can keep adjusting afterwards.
+ * each placement is. "Submit" gives a score and two broad tips; students can keep working once,
+ * then "Finalize" locks the score and shows the full breakdown and the answer.
  */
 export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
   viewMode,
@@ -99,6 +108,8 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [inspectorOpen, setInspectorOpen] = useState(true);
   const [confirmReveal, setConfirmReveal] = useState(false);
+  const [checks, setChecks] = useState<Record<string, SongCheck>>(() => loadJSON(CHECKS_KEY, {}));
+  useEffect(() => saveJSON(CHECKS_KEY, checks), [checks]);
   const [confirmReset, setConfirmReset] = useState(false);
   const [showAnswer, setShowAnswer] = useState(true);
   const [teacherMsg, setTeacherMsg] = useState<string | null>(null);
@@ -124,6 +135,7 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
   }, [song?.id, loadedYouTubeId, loadedVideoTitle]);
 
   const result = song ? results[song.id] : undefined;
+  const check = song ? checks[song.id] : undefined;
   const revealed = !!result;
   const live = useMemo(() => (song ? matchSong(mine, song.bubbles) : { overall: 0, instruments: [] }), [mine, song]);
   const selected = mine.find((b) => b.id === selectedId) || null;
@@ -146,13 +158,26 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
     setMine((prev) => prev.map((b) => m.get(b.id) || b));
   };
 
+  // Step 1 "Submit": a score and two broad tips. No answer, no per-instrument breakdown.
+  const doCheck = () => {
+    if (!song) return;
+    const m = matchSong(mine, song.bubbles);
+    setChecks((prev) => ({ ...prev, [song.id]: { score: m.overall, tips: broadFeedback(m, song.bubbles) } }));
+  };
+  const keepWorking = () => {
+    if (!song) return;
+    setChecks((prev) => ({ ...prev, [song.id]: { ...prev[song.id], keepWorking: true } }));
+  };
+
+  // Step 2 "Finalize": locks the score and shows the full breakdown and the answer.
   const doReveal = () => {
     if (!song) return;
     const m = matchSong(mine, song.bubbles);
     onReveal(
       song.id,
       m.overall,
-      mine.map((b) => [b.id, b.x, b.y, b.volume])
+      mine.map((b) => [b.id, b.x, b.y, b.volume]),
+      checks[song.id]?.score
     );
     setConfirmReveal(false);
     setShowAnswer(true);
@@ -163,6 +188,7 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
     setWork((prev) => ({ ...prev, [song.id]: startingDiagram(song.bubbles) }));
     setConfirmReset(false);
     setSelectedId(null);
+    setShowAnswer(false);
   };
 
   // ---------- Teacher tools ----------
@@ -376,36 +402,88 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
                 <p className="text-slate-400">Wider sounds (stereo spread) and effects are up to you. They aren't scored.</p>
               </div>
 
-              {/* Reveal */}
-              {!revealed && !confirmReveal && (
-                <button
-                  onClick={() => setConfirmReveal(true)}
-                  className="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold"
-                >
-                  Reveal & compare
-                </button>
-              )}
-              {!revealed && confirmReveal && (
-                <div className={`rounded-lg border p-3 space-y-2 ${light ? 'border-emerald-300 bg-emerald-50' : 'border-emerald-700/60 bg-emerald-950/30'}`}>
-                  <p className={light ? 'text-emerald-900' : 'text-emerald-200'}>Your first reveal is your score for this song. Ready?</p>
-                  <div className="flex gap-2">
-                    <button onClick={doReveal} className="flex-1 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white font-bold">
-                      Yes, reveal
-                    </button>
-                    <button onClick={() => setConfirmReveal(false)} className="flex-1 py-1.5 rounded-md border border-slate-600 hover:bg-white/5">
-                      Not yet
-                    </button>
-                  </div>
+              {/* Step 1: Submit for a score and two tips */}
+              {!revealed && !check && (
+                <div className="space-y-1.5">
+                  <button onClick={doCheck} className="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold">
+                    Submit
+                  </button>
+                  <p className="text-slate-400">You'll get a score and a couple of tips. Then you can keep working once, or finalize.</p>
                 </div>
               )}
 
+              {/* After Submit: score + broad tips, then keep working or finalize */}
+              {!revealed && check && (
+                <div className="space-y-3">
+                  <div className={`rounded-lg border p-3 space-y-2 ${light ? 'border-slate-200 bg-slate-50' : 'border-slate-800 bg-slate-900/60'}`}>
+                    <div className="flex items-baseline justify-between">
+                      <span className="text-slate-400">{check.keepWorking ? 'Your score when you submitted' : 'Your score'}</span>
+                      <span className={`text-lg font-bold ${tone(check.score)}`}>{check.score}%</span>
+                    </div>
+                    {check.tips.length > 0 ? (
+                      <ul className="space-y-1.5">
+                        {check.tips.map((t, i) => (
+                          <li key={i} className="flex gap-1.5">
+                            <span className="text-amber-300 shrink-0">•</span>
+                            <span>{t}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-emerald-400/90">Everything is close. Nice listening!</p>
+                    )}
+                  </div>
+                  {!check.keepWorking && (
+                    <button onClick={keepWorking} className="w-full py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold">
+                      Keep Working for More Points
+                    </button>
+                  )}
+                  {check.keepWorking && <p className="text-slate-400">Adjust your diagram, then finalize when you're happy with it.</p>}
+                  {!confirmReveal ? (
+                    <button
+                      onClick={() => setConfirmReveal(true)}
+                      className={`w-full py-2.5 rounded-lg font-bold ${
+                        check.keepWorking
+                          ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                          : light
+                          ? 'border border-slate-300 hover:bg-slate-100'
+                          : 'border border-slate-600 hover:bg-white/5 text-slate-200'
+                      }`}
+                    >
+                      Finalize Submission
+                    </button>
+                  ) : (
+                    <div className={`rounded-lg border p-3 space-y-2 ${light ? 'border-emerald-300 bg-emerald-50' : 'border-emerald-700/60 bg-emerald-950/30'}`}>
+                      <p className={light ? 'text-emerald-900' : 'text-emerald-200'}>
+                        This locks in your score and shows the answer. Ready?
+                      </p>
+                      <div className="flex gap-2">
+                        <button onClick={doReveal} className="flex-1 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white font-bold">
+                          Yes, finalize
+                        </button>
+                        <button onClick={() => setConfirmReveal(false)} className="flex-1 py-1.5 rounded-md border border-slate-600 hover:bg-white/5">
+                          Not yet
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Finalized: full breakdown and the answer */}
               {revealed && (
                 <div className="space-y-3">
                   <div className={`rounded-lg border p-3 ${light ? 'border-slate-200 bg-slate-50' : 'border-slate-800 bg-slate-900/60'}`}>
                     <div className="flex items-baseline justify-between">
-                      <span className="text-slate-400">Your score (first try)</span>
+                      <span className="text-slate-400">Final score</span>
                       <span className={`text-lg font-bold ${tone(result!.match)}`}>{result!.match}%</span>
                     </div>
+                    {result!.firstCheck !== undefined && result!.firstCheck !== result!.match && (
+                      <div className="flex items-baseline justify-between mt-1">
+                        <span className="text-slate-400">When you first submitted</span>
+                        <span className="font-bold text-slate-300">{result!.firstCheck}%</span>
+                      </div>
+                    )}
                     {live.overall !== result!.match && (
                       <div className="flex items-baseline justify-between mt-1">
                         <span className="text-slate-400">Your diagram now</span>

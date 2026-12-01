@@ -185,11 +185,11 @@ export default function App() {
   const [songResults, setSongResults] = useState<Record<string, SongResult>>(() => loadJSON(SONG_RESULTS_KEY, {}));
   useEffect(() => saveJSON(SONG_RESULTS_KEY, songResults), [songResults]);
   const handleSongReveal = useCallback(
-    (songId: string, match: number, placements: SongResult['placements']) => {
+    (songId: string, match: number, placements: SongResult['placements'], firstCheck?: number) => {
       setSongResults((prev) =>
         prev[songId]
-          ? prev // the first reveal is the score
-          : { ...prev, [songId]: { match, placements, revealedAt: Date.now() } }
+          ? prev // finalized once: that's the score
+          : { ...prev, [songId]: { match, placements, revealedAt: Date.now(), firstCheck } }
       );
     },
     []

@@ -157,13 +157,19 @@ export async function encodeStudentSubmission(
   // "Explain your fix" answers, in challenge order (left out when all are empty)
   const explanations = CHALLENGE_IDS.map((id) => (extras.explanations?.[id] || '').trim());
   if (explanations.some(Boolean)) packed.e = explanations;
-  // "Diagram a Song": [match %, saw answer first (1/0, old codes only), revealed at, placements]
+  // "Diagram a Song": [final match %, saw answer first (1/0, old codes only), finalized at, placements, first check %]
   const songs = Object.entries(extras.songResults || {});
   if (songs.length) {
     packed.g = Object.fromEntries(
       songs.map(([id, r]) => [
         id,
-        [r.match, r.sawAnswerFirst ? 1 : 0, r.revealedAt, r.placements.map(([pid, x, y, v]) => [pid, round1(x), round1(y), round1(v)])],
+        [
+          r.match,
+          r.sawAnswerFirst ? 1 : 0,
+          r.revealedAt,
+          r.placements.map(([pid, x, y, v]) => [pid, round1(x), round1(y), round1(v)]),
+          ...(r.firstCheck !== undefined ? [r.firstCheck] : []),
+        ],
       ])
     );
   }
@@ -242,8 +248,14 @@ async function decodeV2(code: string): Promise<DecodeResult> {
     if (p.g && typeof p.g === 'object') {
       submission.songResults = {};
       for (const [id, row] of Object.entries(p.g as Record<string, any[]>)) {
-        const [match, saw, revealedAt, placements] = row;
-        submission.songResults[id] = { match: Number(match) || 0, sawAnswerFirst: saw === 1, revealedAt: Number(revealedAt) || 0, placements: placements || [] };
+        const [match, saw, revealedAt, placements, firstCheck] = row;
+        submission.songResults[id] = {
+          match: Number(match) || 0,
+          sawAnswerFirst: saw === 1,
+          revealedAt: Number(revealedAt) || 0,
+          placements: placements || [],
+          ...(firstCheck !== undefined ? { firstCheck: Number(firstCheck) || 0 } : {}),
+        };
       }
     }
     return { success: true, isValidSignature: true, submission };
@@ -409,7 +421,7 @@ export function generateRosterCSV(rows: RosterStudentRow[]): string {
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const challengeHeaders = MIXING_CHALLENGES.map((c) => `${c.title.split(':')[0].replace('Challenge ', 'Ch. ')} %`);
-  const songHeaders = DIAGRAM_SONGS.map((t) => `Diagram a Song: ${t.title} match %`);
+  const songHeaders = DIAGRAM_SONGS.flatMap((t) => [`Diagram a Song: ${t.title} first check %`, `Diagram a Song: ${t.title} final %`]);
   const explainHeaders = MIXING_CHALLENGES.map((c) => `${c.title.split(':')[0].replace('Challenge ', 'Ch. ')} explanation`);
   const mySongHeaders = [1, 2, 3].flatMap((n) => [`My Song ${n} title`, `My Song ${n} artist`, `My Song ${n} link`, `My Song ${n} instruments`]);
   const headers = ['Student Name', 'My Songs done', ...mySongHeaders, ...songHeaders, ...challengeHeaders, 'Checks Passed', 'Total Checks', 'Challenges %', 'Status', 'Submitted', ...explainHeaders];
@@ -422,7 +434,10 @@ export function generateRosterCSV(rows: RosterStudentRow[]): string {
         const s = r.submission.mySongs?.[i];
         return s ? [s.title, s.artist, s.youtubeId ? `https://youtu.be/${s.youtubeId}` : '', s.bubbles.length] : ['', '', '', ''];
       }),
-      ...DIAGRAM_SONGS.map((t) => r.submission.songResults?.[t.id]?.match ?? ''),
+      ...DIAGRAM_SONGS.flatMap((t) => {
+        const res = r.submission.songResults?.[t.id];
+        return [res?.firstCheck ?? '', res?.match ?? ''];
+      }),
       ...CHALLENGE_IDS.map((id) =>
         r.submission.version === '2' ? challengePercent(id, r.submission.challengeScores?.[id] ?? 0) : ''
       ),

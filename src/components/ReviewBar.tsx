@@ -109,12 +109,15 @@ export const ReviewBar: React.FC<ReviewBarProps> = ({ row, position, total, onPr
         <div className="mt-2 mx-auto w-[min(640px,calc(100vw-32px))] max-h-[60vh] overflow-y-auto rounded-2xl bg-slate-950/95 border border-sky-500/30 shadow-2xl backdrop-blur-xl p-4 text-xs text-slate-300 space-y-4">
           {Object.keys(songs).length > 0 && (
             <div>
-              <h4 className="font-bold text-white mb-1.5">Diagram a Song (first try)</h4>
+              <h4 className="font-bold text-white mb-1.5">Diagram a Song (final score)</h4>
               <ul className="space-y-1">
                 {DIAGRAM_SONGS.filter((t) => songs[t.id]).map((t) => (
                   <li key={t.id} className="flex justify-between gap-3">
                     <span>{t.title || 'Untitled song'}</span>
                     <span className="font-mono">
+                      {songs[t.id].firstCheck !== undefined && (
+                        <span className="text-slate-400 mr-2">first check {songs[t.id].firstCheck}% →</span>
+                      )}
                       <span className="font-bold text-white">{songs[t.id].match}%</span>
                       {songs[t.id].sawAnswerFirst && (
                         <span className="ml-2 text-amber-300">opened the answer diagram first</span>

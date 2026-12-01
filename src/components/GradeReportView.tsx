@@ -44,7 +44,7 @@ interface GradeReportViewProps {
   songResults: Record<string, SongResult>;
 }
 
-/** Average first-try match across the songs a student diagrammed (null if none). */
+/** Average final match across the songs a student diagrammed (null if none). */
 export const songAverage = (results?: Record<string, SongResult>) => {
   const list = Object.values(results || {});
   return list.length ? Math.round(list.reduce((s, r) => s + r.match, 0) / list.length) : null;
@@ -481,7 +481,7 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
                     <th className="p-3">Checks Passed</th>
                     <th className="p-3">Grade %</th>
                     <th className="p-3">Status</th>
-                    <th className="p-3" title="Average first-try match on Diagram a Song">Songs</th>
+                    <th className="p-3" title="Average final score on Diagram a Song">Songs</th>
                     <th className="p-3">Submitted At</th>
                     <th className="p-3 text-right">Mix Diagram</th>
                   </tr>

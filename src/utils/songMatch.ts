@@ -34,6 +34,11 @@ export interface InstrumentMatch {
   depth: number;
   overall: number;
   hints: string[];
+  category: SoundBubble['category'];
+  /** Which way the student's placement is off: mine minus answer (depth: + = too far back). */
+  dPan: number;
+  dFreq: number;
+  dDepth: number;
 }
 
 export function matchInstrument(mine: SoundBubble, answer: SoundBubble): InstrumentMatch {
@@ -58,6 +63,10 @@ export function matchInstrument(mine: SoundBubble, answer: SoundBubble): Instrum
     depth,
     overall: Math.round((pan + freq + depth) / 3),
     hints,
+    category: answer.category,
+    dPan,
+    dFreq,
+    dDepth,
   };
 }
 
@@ -142,12 +151,80 @@ export function startingDiagram(answer: SoundBubble[]): SoundBubble[] {
 
 /** What gets saved and put into the submission code for each song. */
 export interface SongResult {
-  /** Match % at the student's first reveal (later tries don't change it). */
+  /** Final match %: the score when the student finalized (later changes don't count). */
   match: number;
+  /** Score at the student's first "Submit" check, before they kept working (if they did). */
+  firstCheck?: number;
   /** The student looked at this song's answer diagram (Examples tab) before revealing. */
   sawAnswerFirst?: boolean;
   /** When the student first revealed (ms since 1970). */
   revealedAt: number;
   /** Their placements at the first reveal: [id, pan, frequency, volume] per instrument. */
   placements: [string, number, number, number][];
+}
+
+// ---------- Broad feedback (after "Submit", before the answer is shown) ----------
+
+const FAMILY: Record<SoundBubble['category'], string> = {
+  vocals: 'vocals',
+  drums: 'percussion',
+  bass: 'bass',
+  guitars: 'guitars',
+  keys: 'keyboards',
+  synths: 'synths',
+  keys_synth: 'keyboards',
+  orchestral: 'orchestral instruments',
+  fx: 'effects',
+};
+
+/** Below this, a placement counts as a mistake on that dimension (same as the hints). */
+const OFF = 70;
+
+/**
+ * Up to two general tips about the student's biggest mistakes, by instrument family —
+ * e.g. "Some of your drums and percussion are too low." Enough to steer them, without
+ * saying which instrument goes where.
+ */
+export function broadFeedback(result: { instruments: InstrumentMatch[] }, answer: SoundBubble[]): string[] {
+  type Issue = { dim: 'pan' | 'freq' | 'depth'; dir: string; weight: number; families: Map<string, number> };
+  const issues = new Map<string, Issue>();
+  const add = (dim: Issue['dim'], dir: string, family: string, miss: number) => {
+    const key = `${dim}:${dir}`;
+    const issue = issues.get(key) ?? { dim, dir, weight: 0, families: new Map() };
+    issue.weight += miss;
+    issue.families.set(family, (issue.families.get(family) ?? 0) + 1);
+    issues.set(key, issue);
+  };
+  for (const m of result.instruments) {
+    const family = FAMILY[m.category] ?? 'sounds';
+    if (m.pan < OFF) add('pan', 'any', family, 100 - m.pan);
+    if (m.freq < OFF) add('freq', m.dFreq > 0 ? 'high' : 'low', family, 100 - m.freq);
+    if (m.depth < OFF) add('depth', m.dDepth > 0 ? 'back' : 'front', family, 100 - m.depth);
+  }
+  const familySize = (family: string) => answer.filter((a) => (FAMILY[a.category] ?? 'sounds') === family).length;
+
+  return [...issues.values()]
+    .sort((a, b) => b.weight - a.weight)
+    .slice(0, 2)
+    .map((issue) => {
+      const fams = [...issue.families.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2);
+      const names = fams.map(([f]) => f).join(' and ');
+      const all = fams.every(([f, n]) => n >= familySize(f));
+      const one = fams.length === 1 && familySize(fams[0][0]) === 1;
+      const who = `${all ? 'Your' : 'Some of your'} ${names}`;
+      const are = one ? 'is' : 'are';
+      const they = one ? 'it' : 'they';
+      switch (`${issue.dim}:${issue.dir}`) {
+        case 'pan:any':
+          return `${who} ${one ? "isn't" : "aren't"} panned correctly. Listen again for where ${they} sit${one ? 's' : ''} left to right.`;
+        case 'freq:low':
+          return `${who} ${are} too low. Listen for how bright ${they} sound${one ? 's' : ''}.`;
+        case 'freq:high':
+          return `${who} ${are} too high. Listen for how much low end ${they} ${one ? 'has' : 'have'}.`;
+        case 'depth:front':
+          return `${who} should be brought further to the front. ${one ? 'It is' : 'They are'} louder and closer than you have ${they === 'it' ? 'it' : 'them'}.`;
+        default:
+          return `${who} should sit further back. ${one ? 'It is' : 'They are'} quieter and further away than you have ${they === 'it' ? 'it' : 'them'}.`;
+      }
+    });
 }

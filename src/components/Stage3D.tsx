@@ -698,10 +698,10 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
       >
         <defs>
           <filter id={`${uid}-blur1`} x="-5%" y="-5%" width="110%" height="110%">
-            <feGaussianBlur stdDeviation={0.8} />
+            <feGaussianBlur stdDeviation={1.05} />
           </filter>
           <filter id={`${uid}-blur2`} x="-5%" y="-5%" width="110%" height="110%">
-            <feGaussianBlur stdDeviation={1.8} />
+            <feGaussianBlur stdDeviation={2.35} />
           </filter>
           <radialGradient id={`${uid}-glint`}>
             <stop offset="0%" stopColor="#fff" stopOpacity={0.75} />
@@ -760,9 +760,9 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
           ))}
           {/* Further back = softer: the room's lines go out of focus toward the back wall. */}
           {[
-            { from: 0, to: 0.4, blur: 0 },
-            { from: 0.4, to: 0.75, blur: 0.8 },
-            { from: 0.75, to: 1.01, blur: 1.8 },
+            { from: 0, to: 0.3, blur: 0 },
+            { from: 0.3, to: 0.6, blur: 1 },
+            { from: 0.6, to: 1.01, blur: 2.4 },
           ].map((layer, li) => {
             const inLayer = grid.lines.filter((l) => !l.frame && l.d >= layer.from && l.d < layer.to);
             if (!inLayer.length) return null;

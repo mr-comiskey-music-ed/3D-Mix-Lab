@@ -419,13 +419,12 @@ export function roomGrid(cam: Camera, view: ViewMode, HR: number) {
     BANDS.forEach((band, i) => {
       const y0 = bandY[i];
       const y1 = bandY[i + 1];
+      // Labels only: the shaded boxes behind them read as odd shadows on the walls.
       const box = bandBox(y0, y1);
-      poly(box, i % 2 ? 0.07 : 0.035);
       let c = center(box);
       lab(c.x, c.y - 2, band.name, 0.9, 11.5);
       lab(c.x, c.y + 12, band.hz, 0.55, 10, 500);
       const d = descBox(y0, y1);
-      poly(d, i % 2 ? 0.07 : 0.035);
       c = center(d);
       if (band.bad) {
         lab(c.x, c.y - 2, band.good, 0.9, 11.5);
