@@ -24,26 +24,26 @@
           {
             "id": "key-1-horn-section-r0",
             "start": 0,
-            "end": 5.4
+            "end": 5.9
           },
           {
             "id": "key-1-horn-section-r1",
             "start": 72,
-            "end": 111
+            "end": 112.1
           },
           {
             "id": "key-1-horn-section-r2",
             "start": 126.7,
-            "end": 139.4
+            "end": 139.1
           },
           {
             "id": "key-1-horn-section-r3",
-            "start": 152.5,
+            "start": 152.3,
             "end": 169
           },
           {
             "id": "key-1-horn-section-r4",
-            "start": 53,
+            "start": 53.6,
             "end": 58.9
           }
         ]
@@ -90,11 +90,11 @@
           {
             "id": "key-3-e-guit-rhythm--r0",
             "start": 0,
-            "end": 139.7
+            "end": 139.1
           },
           {
             "id": "key-3-e-guit-rhythm--r1",
-            "start": 152.6,
+            "start": 152.3,
             "end": 169
           }
         ]
@@ -140,8 +140,8 @@
         "regions": [
           {
             "id": "key-5-bass-guitar-r0",
-            "start": 33.1,
-            "end": 139.3
+            "start": 33.3,
+            "end": 139.1
           },
           {
             "id": "key-5-bass-guitar-r1",
@@ -168,7 +168,7 @@
         "regions": [
           {
             "id": "key-6-piano-r0",
-            "start": 33.1,
+            "start": 33.3,
             "end": 61.5
           },
           {
@@ -196,8 +196,8 @@
         "regions": [
           {
             "id": "key-7-kick-r0",
-            "start": 53.3,
-            "end": 139.6
+            "start": 53.6,
+            "end": 139.1
           },
           {
             "id": "key-7-kick-r1",
@@ -224,17 +224,17 @@
         "regions": [
           {
             "id": "key-8-hi-hats-r0",
-            "start": 53.4,
+            "start": 53.6,
             "end": 85.7
           },
           {
             "id": "key-8-hi-hats-r1",
-            "start": 107,
-            "end": 112.6
+            "start": 106.7,
+            "end": 112.1
           },
           {
             "id": "key-8-hi-hats-r2",
-            "start": 160.1,
+            "start": 159.9,
             "end": 169
           }
         ]
@@ -257,7 +257,7 @@
         "regions": [
           {
             "id": "key-9-shaker-r0",
-            "start": 6.4,
+            "start": 5.9,
             "end": 169
           }
         ]
@@ -281,16 +281,16 @@
           {
             "id": "key-10-triangle-r0",
             "start": 53.6,
-            "end": 69.5
+            "end": 69.2
           },
           {
             "id": "key-10-triangle-r1",
-            "start": 107,
-            "end": 112.8
+            "start": 106.7,
+            "end": 112.1
           },
           {
             "id": "key-10-triangle-r2",
-            "start": 160,
+            "start": 159.9,
             "end": 169
           }
         ]
@@ -314,16 +314,16 @@
           {
             "id": "key-11-backing-vocals-r0",
             "start": 20.4,
-            "end": 32.6
+            "end": 33.3
           },
           {
             "id": "key-11-backing-vocals-r1",
-            "start": 69.1,
-            "end": 138.5
+            "start": 69.2,
+            "end": 139.1
           },
           {
             "id": "key-11-backing-vocals-r2",
-            "start": 152.9,
+            "start": 152.3,
             "end": 169
           }
         ]
@@ -346,8 +346,8 @@
         "regions": [
           {
             "id": "key-12-tambourine-r0",
-            "start": 33.8,
-            "end": 159.7
+            "start": 33.3,
+            "end": 159.9
           }
         ]
       },
@@ -370,12 +370,12 @@
           {
             "id": "key-13-crash-ride-r0",
             "start": 87.3,
-            "end": 106.1
+            "end": 106.7
           },
           {
             "id": "key-13-crash-ride-r1",
-            "start": 112,
-            "end": 138.9
+            "start": 112.1,
+            "end": 139.1
           }
         ]
       },
@@ -397,12 +397,12 @@
         "regions": [
           {
             "id": "key-14-backing-vocals-r0",
-            "start": 68.9,
-            "end": 138.8
+            "start": 69.2,
+            "end": 139.1
           },
           {
             "id": "key-14-backing-vocals-r1",
-            "start": 152.9,
+            "start": 152.3,
             "end": 169
           }
         ]
@@ -425,12 +425,12 @@
         "regions": [
           {
             "id": "key-15-snare-r0",
-            "start": 54.5,
-            "end": 138.7
+            "start": 53.6,
+            "end": 139.1
           },
           {
             "id": "key-15-snare-r1",
-            "start": 150.9,
+            "start": 152.3,
             "end": 169
           }
         ]
@@ -453,7 +453,7 @@
         "regions": [
           {
             "id": "key-16-clap-r0",
-            "start": 34.1,
+            "start": 33.3,
             "end": 169
           }
         ]
@@ -496,7 +496,7 @@
           },
           {
             "id": "key-1-kick-r1",
-            "start": 203,
+            "start": 203.1,
             "end": 272
           }
         ]
@@ -520,11 +520,11 @@
           {
             "id": "key-2-e-guit-rhythm--r0",
             "start": 0,
-            "end": 184.5
+            "end": 184.3
           },
           {
             "id": "key-2-e-guit-rhythm--r1",
-            "start": 203,
+            "start": 203.1,
             "end": 272
           }
         ]
@@ -548,11 +548,11 @@
           {
             "id": "key-3-a-guit-rhythm--r0",
             "start": 0,
-            "end": 184.4
+            "end": 184.3
           },
           {
             "id": "key-3-a-guit-rhythm--r1",
-            "start": 203,
+            "start": 203.1,
             "end": 272
           }
         ]
@@ -576,11 +576,11 @@
           {
             "id": "key-4-organ-r0",
             "start": 19.8,
-            "end": 183.9
+            "end": 184.3
           },
           {
             "id": "key-4-organ-r1",
-            "start": 203.2,
+            "start": 203.1,
             "end": 272
           }
         ]
@@ -603,7 +603,7 @@
         "regions": [
           {
             "id": "key-5-bass-guitar-r0",
-            "start": 54.2,
+            "start": 54.0,
             "end": 272
           }
         ]
@@ -626,12 +626,12 @@
         "regions": [
           {
             "id": "key-6-tambourine-r0",
-            "start": 53.9,
-            "end": 170.1
+            "start": 54.0,
+            "end": 169.4
           },
           {
             "id": "key-6-tambourine-r1",
-            "start": 203.3,
+            "start": 203.1,
             "end": 272
           }
         ]
@@ -654,7 +654,7 @@
         "regions": [
           {
             "id": "key-7-snare-r0",
-            "start": 54,
+            "start": 54.0,
             "end": 272
           }
         ]
@@ -677,7 +677,7 @@
         "regions": [
           {
             "id": "key-8-lead-vocal-r0",
-            "start": 30.1,
+            "start": 30.0,
             "end": 169.4
           },
           {
@@ -705,12 +705,12 @@
         "regions": [
           {
             "id": "key-9-backing-vocals-r0",
-            "start": 29.9,
-            "end": 169.2
+            "start": 30.0,
+            "end": 169.4
           },
           {
             "id": "key-9-backing-vocals-r1",
-            "start": 234.2,
+            "start": 234.3,
             "end": 272
           }
         ]
@@ -733,12 +733,12 @@
         "regions": [
           {
             "id": "key-10-backing-vocals-r0",
-            "start": 30.1,
-            "end": 168.9
+            "start": 30.0,
+            "end": 169.4
           },
           {
             "id": "key-10-backing-vocals-r1",
-            "start": 234.4,
+            "start": 234.3,
             "end": 272
           }
         ]
@@ -761,7 +761,7 @@
         "regions": [
           {
             "id": "key-11-hi-hats-r0",
-            "start": 53.8,
+            "start": 54.0,
             "end": 272
           }
         ]
@@ -789,7 +789,7 @@
           },
           {
             "id": "key-12-crash-ride-r1",
-            "start": 203,
+            "start": 203.1,
             "end": 272
           }
         ]
