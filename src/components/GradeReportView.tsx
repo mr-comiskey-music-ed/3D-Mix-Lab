@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { MySong, StudentSubmission, RosterStudentRow } from '../types';
 import { isSongDone, isSongStarted } from './MySongsBar';
+import { TeacherTools } from './TeacherTools';
 import {
   encodeStudentSubmission,
   decodeStudentSubmission,
@@ -25,13 +26,16 @@ import {
   AlertCircle,
   ExternalLink,
   ShieldCheck,
-  ShieldAlert
+  ShieldAlert,
+  Wrench,
 } from 'lucide-react';
 
 interface GradeReportViewProps {
   challengeScores: Record<string, number>;
   /** The student's own 3 songs (all go into the code). */
   mySongs: MySong[];
+  /** Teacher tools: load a song into one of your My 3 Songs slots (and optionally open it). */
+  onLoadIntoMySong: (slot: number, song: MySong, open: boolean) => void;
   /** The class list lives in App so it survives switching tabs while reviewing students. */
   roster: RosterParseResult | null;
   onRosterChange: (roster: RosterParseResult | null) => void;
@@ -53,6 +57,7 @@ export const songAverage = (results?: Record<string, SongResult>) => {
 export const GradeReportView: React.FC<GradeReportViewProps> = ({
   challengeScores,
   mySongs,
+  onLoadIntoMySong,
   roster,
   onRosterChange,
   rosterInput: batchInput,
@@ -64,16 +69,7 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
   const [studentName, setStudentName] = useState('');
   const [generatedCode, setGeneratedCode] = useState<string | null>(null);
   const [hasCopied, setHasCopied] = useState(false);
-
-  // Teacher Single Inspection State
-  const [inspectionCode, setInspectionCode] = useState('');
-  const [inspectionResult, setInspectionResult] = useState<{
-    tested: boolean;
-    success: boolean;
-    submission?: StudentSubmission;
-    isValidSignature?: boolean;
-    error?: string;
-  } | null>(null);
+  const [teacherOpen, setTeacherOpen] = useState(false);
 
   const rosterRows: RosterStudentRow[] = roster?.rows ?? [];
   const [isWorking, setIsWorking] = useState(false);
@@ -106,17 +102,6 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
     setTimeout(() => setHasCopied(false), 2500);
   };
 
-  const handleInspectSingleCode = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!inspectionCode.trim()) return;
-
-    const res = await decodeStudentSubmission(inspectionCode.trim());
-    setInspectionResult({
-      tested: true,
-      ...res,
-    });
-  };
-
   const handleProcessBatchRoster = async () => {
     if (!batchInput.trim()) return;
     setIsWorking(true);
@@ -141,26 +126,6 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
     URL.revokeObjectURL(url);
   };
 
-  // Open a single inspected code in review mode (your own mix is never overwritten).
-  const handleReviewSingle = (submission: StudentSubmission) => {
-    const percentage = Math.round((submission.totalStars / (submission.maxStars || MAX_STARS)) * 100);
-    onReviewStudents(
-      [
-        {
-          studentName: submission.studentName,
-          timestamp: submission.timestamp,
-          totalStars: submission.totalStars,
-          maxStars: submission.maxStars,
-          percentage,
-          status: percentage === 100 ? 'Perfect' : percentage < 70 ? 'Needs Review' : 'Passed',
-          rawCode: inspectionCode.trim(),
-          submission,
-        },
-      ],
-      0
-    );
-  };
-
   return (
     <div id="grade-report-view" className="w-full h-full p-6 overflow-y-auto bg-slate-950 text-slate-100">
       <div className="max-w-6xl mx-auto space-y-8">
@@ -172,7 +137,7 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
               <span>Student Grade Report & Roster Inspection</span>
             </h2>
             <p className="text-xs text-slate-400 mt-1">
-              Make a submission code for Google Classroom, or (teachers) read and review a whole class's codes.
+              Make your code to paste into Google Classroom.
             </p>
           </div>
 
@@ -190,8 +155,8 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
         </div>
 
         {/* Two Column Section: Student Submission Generator & Teacher Single Inspector */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Panel 1: Student Lock & Submit */}
+        <div className="max-w-2xl mx-auto">
+          {/* Student: make a code */}
           <div className="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col justify-between">
             <div>
               <div className="flex items-center gap-2 text-indigo-400 mb-3">
@@ -290,114 +255,26 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
             </div>
           </div>
 
-          {/* Panel 2: Teacher Single Submission Check */}
-          <div className="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col justify-between">
-            <div>
-              <div className="flex items-center gap-2 text-sky-400 mb-3">
-                <Search className="w-4 h-4" />
-                <h3 className="font-bold text-sm text-white">Teacher Inspection: Single Code</h3>
-              </div>
-              <p className="text-xs text-slate-400 mb-4">
-                Paste any student's <code className="text-indigo-300 font-mono">VML-...</code> code to see their challenge results, check it wasn't edited, and review their 3 song diagrams with each song playing (your own work isn't changed).
-              </p>
-
-              <form onSubmit={handleInspectSingleCode} className="space-y-4">
-                <div>
-                  <label className="text-xs font-semibold text-slate-300 block mb-1">
-                    Student Submission Code
-                  </label>
-                  <textarea
-                    required
-                    placeholder="Paste VML-... string here"
-                    value={inspectionCode}
-                    onChange={(e) => setInspectionCode(e.target.value)}
-                    rows={2}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs font-mono text-white focus:outline-none focus:border-indigo-500 resize-none"
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  className="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs border border-slate-700 flex items-center justify-center gap-2 transition"
-                >
-                  <Search className="w-4 h-4 text-sky-400" />
-                  <span>Verify & Inspect Code</span>
-                </button>
-              </form>
-
-              {/* Inspection Result Preview */}
-              {inspectionResult && inspectionResult.tested && (
-                <div className="mt-4 pt-4 border-t border-slate-800">
-                  {inspectionResult.success && inspectionResult.submission ? (
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <span className="font-bold text-sm text-white block">
-                            {inspectionResult.submission.studentName}
-                          </span>
-                          <span className="text-[10px] text-slate-400 font-mono">
-                            {new Date(inspectionResult.submission.timestamp).toLocaleString()}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          {inspectionResult.isValidSignature ? (
-                            <span className="flex items-center gap-1 text-[11px] font-mono text-emerald-400 bg-emerald-950/40 px-2 py-0.5 rounded border border-emerald-500/30">
-                              <ShieldCheck className="w-3.5 h-3.5" />
-                              <span>Signature Verified</span>
-                            </span>
-                          ) : (
-                            <span className="flex items-center gap-1 text-[11px] font-mono text-red-400 bg-red-950/40 px-2 py-0.5 rounded border border-red-500/30">
-                              <ShieldAlert className="w-3.5 h-3.5" />
-                              <span>Tampered!</span>
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      {(inspectionResult.submission.mySongs || []).length > 0 && (
-                        <ul className="bg-slate-950 p-3 rounded-xl border border-slate-800 text-xs space-y-1">
-                          {inspectionResult.submission.mySongs!.map((s, i) => (
-                            <li key={i} className="flex justify-between gap-3">
-                              <span className="truncate text-slate-300">
-                                Song {i + 1}: {s.title || <span className="text-slate-600">(no title)</span>}
-                                {s.artist && <span className="text-slate-500"> — {s.artist}</span>}
-                              </span>
-                              <span className="font-mono text-slate-400 shrink-0">
-                                {s.bubbles.length} instruments{s.youtubeId ? '' : ' · no link'}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                      <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 flex items-center justify-between text-xs">
-                        <div>
-                          <span className="text-slate-400 block text-[11px]">Challenges Earned:</span>
-                          <span className="font-bold text-amber-300">
-                            {Math.round((inspectionResult.submission.totalStars / (inspectionResult.submission.maxStars || 1)) * 100)}% ({inspectionResult.submission.totalStars} of {inspectionResult.submission.maxStars} checks)
-                          </span>
-                        </div>
-                        <button
-                          onClick={() => handleReviewSingle(inspectionResult.submission!)}
-                          className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs flex items-center gap-1.5 shadow-md transition"
-                        >
-                          <ExternalLink className="w-3.5 h-3.5" />
-                          <span>Review songs</span>
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="p-3 bg-red-950/30 border border-red-500/40 rounded-xl text-red-400 text-xs flex items-center gap-2">
-                      <AlertCircle className="w-4 h-4 shrink-0" />
-                      <span>{inspectionResult.error || 'Invalid code structure'}</span>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
         </div>
 
+        {/* Teacher tools (teacher mode only): class codes, answer keys, importing codes */}
+        {(
+          <div className="flex justify-center">
+            <button
+              onClick={() => setTeacherOpen((v) => !v)}
+              className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 border transition ${
+                teacherOpen ? 'bg-amber-500 text-slate-950 border-amber-400' : 'bg-slate-900 border-amber-500/50 text-amber-300 hover:bg-slate-800'
+              }`}
+            >
+              <Wrench className="w-4 h-4" />
+              {teacherOpen ? 'Hide teacher tools' : 'Teacher tools'}
+            </button>
+          </div>
+        )}
+        {teacherOpen && <TeacherTools mySongs={mySongs} onLoadIntoMySong={onLoadIntoMySong} />}
+
         {/* Batch Roster Grader Section */}
+        {teacherOpen && (
         <div className="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-indigo-400">
@@ -496,6 +373,11 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
                             more than one code
                           </span>
                         )}
+                        {(row.flags || []).length > 0 && (
+                          <span className="block text-[10px] font-normal text-rose-300" title={row.flags!.join('\n')}>
+                            ⚠ {row.flags!.length === 1 ? row.flags![0] : `${row.flags![0]} (+${row.flags!.length - 1} more)`}
+                          </span>
+                        )}
                       </td>
                       <td className="p-3 font-mono text-slate-300">
                         {(() => {
@@ -555,6 +437,7 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
             </div>
           )}
         </div>
+        )}
       </div>
     </div>
   );

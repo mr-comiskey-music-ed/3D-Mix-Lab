@@ -41,7 +41,8 @@ export const ReviewBar: React.FC<ReviewBarProps> = ({ row, position, total, onPr
   const scores = row.submission.challengeScores || {};
   const explanations = row.submission.explanations || {};
   const songs = row.submission.songResults || {};
-  const hasDetails = Object.keys(explanations).length > 0 || Object.keys(songs).length > 0;
+  const flags = row.flags || [];
+  const hasDetails = Object.keys(explanations).length > 0 || Object.keys(songs).length > 0 || flags.length > 0;
   const pct = row.percentage;
   const tone =
     pct >= 90 ? 'text-emerald-300 border-emerald-400/50' : pct >= 70 ? 'text-amber-300 border-amber-400/50' : 'text-rose-300 border-rose-400/50';
@@ -107,6 +108,16 @@ export const ReviewBar: React.FC<ReviewBarProps> = ({ row, position, total, onPr
       {/* Explanations and song results for this student */}
       {showDetails && hasDetails && (
         <div className="mt-2 mx-auto w-[min(640px,calc(100vw-32px))] max-h-[60vh] overflow-y-auto rounded-2xl bg-slate-950/95 border border-sky-500/30 shadow-2xl backdrop-blur-xl p-4 text-xs text-slate-300 space-y-4">
+          {flags.length > 0 && (
+            <div>
+              <h4 className="font-bold text-rose-300 mb-1.5">Check for copying</h4>
+              <ul className="space-y-1 list-disc pl-4 text-rose-200/90">
+                {flags.map((f, i) => (
+                  <li key={i}>{f}</li>
+                ))}
+              </ul>
+            </div>
+          )}
           {Object.keys(songs).length > 0 && (
             <div>
               <h4 className="font-bold text-white mb-1.5">Diagram a Song (final score)</h4>

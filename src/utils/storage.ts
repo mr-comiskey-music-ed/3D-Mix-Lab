@@ -34,18 +34,17 @@ export function removeKey(key: string): void {
 }
 
 /**
- * Teacher authoring tools (saving example and challenge diagrams back into the code) are
- * shown when running the app locally, or when the page is opened with ?teacher in the URL.
- * Students on the live site never see them.
+ * Teacher mode (answer-key and challenge editing) is on when running the app locally, or in a
+ * browser that has opened the page once with ?teacher in the address — it's remembered there
+ * after that. ?teacher=off turns it off again. Students on the live site never see it.
  */
 export const isAuthoringMode: boolean = (() => {
   try {
     const { hostname, search } = window.location;
-    return (
-      hostname === 'localhost' ||
-      hostname === '127.0.0.1' ||
-      new URLSearchParams(search).has('teacher')
-    );
+    const flag = new URLSearchParams(search).get('teacher');
+    if (flag === 'off' || flag === '0') removeKey('teacherMode');
+    else if (flag !== null) saveJSON('teacherMode', true);
+    return hostname === 'localhost' || hostname === '127.0.0.1' || loadJSON<boolean>('teacherMode', false) === true;
   } catch {
     return false;
   }

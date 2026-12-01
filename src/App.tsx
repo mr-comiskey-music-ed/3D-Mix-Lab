@@ -62,6 +62,7 @@ export function sanitizeSongs(value: unknown): MySong[] {
       title: typeof s.title === 'string' ? s.title : '',
       artist: typeof s.artist === 'string' ? s.artist : '',
       bubbles: sanitizeBubbles(s.bubbles, []),
+      ...(s.imported ? { imported: true } : {}),
     };
   });
 }
@@ -743,6 +744,26 @@ export default function App() {
     },
     [activeSong, mySongsLive, history.reset]
   );
+  /** Teacher tools: put a song into one of my 3 slots (replacing it); `open` switches to it. */
+  const loadIntoMySong = useCallback(
+    (slot: number, song: MySong, open: boolean) => {
+      const clean = sanitizeSongs([song])[0];
+      const live = mySongsLive.map((s, i) => (i === slot ? clean : s));
+      setMySongs(live);
+      if (slot === activeSong || open) {
+        setActiveSong(slot);
+        history.reset(live[slot].bubbles);
+        setSelectedBubbleIds([]);
+        setSelectedTimelineRegion(null);
+      }
+      if (open) {
+        setActiveTab('sandbox');
+        if (clean.youtubeId) audioEngine.loadYouTubeVideo(clean.youtubeId);
+      }
+    },
+    [mySongsLive, activeSong, history.reset]
+  );
+
   const updateMySongInfo = useCallback(
     (patch: Partial<Pick<MySong, 'youtubeId' | 'title' | 'artist'>>) => {
       setMySongs((prev) =>
@@ -1127,6 +1148,7 @@ export default function App() {
           <GradeReportView
             challengeScores={challengeScores}
             mySongs={mySongsLive}
+            onLoadIntoMySong={loadIntoMySong}
             roster={roster}
             onRosterChange={setRoster}
             rosterInput={rosterInput}

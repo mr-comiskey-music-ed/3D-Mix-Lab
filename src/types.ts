@@ -108,6 +108,8 @@ export interface MySong {
   title: string;
   artist: string;
   bubbles: SoundBubble[];
+  /** Loaded from someone's code (Teacher tools → Import a code). Stays set after editing. */
+  imported?: boolean;
 }
 
 /** A teacher-chosen "Diagram a Song" song: a YouTube video plus the answer-key diagram. */
@@ -131,6 +133,8 @@ export interface RosterStudentRow {
   submission: StudentSubmission;
   /** True when the same student name appears with more than one different code. */
   hasMultipleSubmissions?: boolean;
+  /** Possible copying: imported songs, or songs nearly identical to another student's. */
+  flags?: string[];
 }
 
 export interface TourStep {
