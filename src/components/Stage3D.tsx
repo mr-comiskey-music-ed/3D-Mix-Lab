@@ -828,8 +828,9 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
           <filter id={`${uid}-blur2`} x="-5%" y="-5%" width="110%" height="110%">
             <feGaussianBlur stdDeviation={2.35} />
           </filter>
-          <filter id={`${uid}-carve-soft`} x="-10%" y="-10%" width="120%" height="120%">
-            <feGaussianBlur stdDeviation={3} />
+          {/* A wide, soft edge so the rounded-off part fades out rather than being cut */}
+          <filter id={`${uid}-carve-soft`} x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation={9} />
           </filter>
           {Object.entries(carve).map(([id, lows]) => (
             <mask key={id} id={`${uid}-carve-${id}`} maskUnits="userSpaceOnUse" x={0} y={0} width={dims.width} height={dims.height}>
@@ -839,8 +840,8 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
                   key={l.b.id}
                   cx={l.cx}
                   cy={l.cy}
-                  rx={l.rx * 1.06}
-                  ry={l.ry * 1.1}
+                  rx={l.rx * 1.04}
+                  ry={l.ry * 1.08}
                   transform={`rotate(${l.rot} ${l.cx} ${l.cy})`}
                   fill="#000"
                   filter={`url(#${uid}-carve-soft)`}
