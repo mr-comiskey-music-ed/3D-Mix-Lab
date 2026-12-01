@@ -13,7 +13,7 @@ import {
   Minimize2,
   Maximize2,
 } from 'lucide-react';
-import { AudioSourceType, extractYouTubeId } from '../utils/audioEngine';
+import { AudioSourceType, extractYouTubeId, audioEngine } from '../utils/audioEngine';
 import { ThemeMode } from '../types';
 
 interface MediaScrubberProps {
@@ -62,12 +62,26 @@ export const MediaScrubber: React.FC<MediaScrubberProps> = ({
     return `${m}:${s < 10 ? '0' : ''}${s}`;
   };
 
-  const handleScrubClick = (e: React.MouseEvent<HTMLDivElement>) => {
+  // Click or drag along the bar to move through the song.
+  const seekTo = (clientX: number) => {
     if (!scrubBarRef.current) return;
     const rect = scrubBarRef.current.getBoundingClientRect();
-    const clickX = e.clientX - rect.left;
-    const pct = Math.max(0, Math.min(1, clickX / rect.width));
-    onSeek(pct * songDuration);
+    onSeek(Math.max(0, Math.min(1, (clientX - rect.left) / rect.width)) * songDuration);
+  };
+  const scrubHandlers = {
+    onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => {
+      if (e.button !== 0) return;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      audioEngine.beginScrub();
+      seekTo(e.clientX);
+    },
+    onPointerMove: (e: React.PointerEvent<HTMLDivElement>) => {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) seekTo(e.clientX);
+    },
+    onPointerUp: (e: React.PointerEvent<HTMLDivElement>) => {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+      audioEngine.endScrub();
+    },
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -270,14 +284,15 @@ export const MediaScrubber: React.FC<MediaScrubberProps> = ({
       {/* Bottom Full-Width Interactive Scrub Bar */}
       <div
         ref={scrubBarRef}
-        onClick={handleScrubClick}
-        className={`w-full h-2.5 cursor-pointer relative group overflow-hidden ${
+        {...scrubHandlers}
+        onPointerCancel={scrubHandlers.onPointerUp}
+        className={`w-full h-2.5 cursor-pointer touch-none relative group overflow-hidden ${
           theme === 'light' ? 'bg-slate-200' : 'bg-slate-900'
         }`}
       >
         {/* Fill Line */}
         <div
-          className="h-full bg-gradient-to-r from-indigo-500 to-sky-400 relative transition-all"
+          className="h-full bg-gradient-to-r from-indigo-500 to-sky-400 relative"
           style={{ width: `${progressPct}%` }}
         >
           {/* Thumb handle */}

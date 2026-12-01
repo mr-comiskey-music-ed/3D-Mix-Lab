@@ -31,6 +31,7 @@ import { QuickTourModal } from './components/QuickTourModal';
 import { ConfirmDeleteModal, ConfirmDeleteState } from './components/ConfirmDeleteModal';
 import { YouTubeEmbed } from './components/YouTubeEmbed';
 import { audioEngine, AudioSourceInfo } from './utils/audioEngine';
+import { guessSongInfo } from './utils/songInfo';
 
 // ---- Saved work (this browser only) ----
 /** The old single Sandbox mix. Read once, to become Song 1 of "My 3 Songs". */
@@ -111,6 +112,8 @@ export default function App() {
     name: null,
     youtubeId: null,
     duration: 210,
+    videoTitle: null,
+    videoAuthor: null,
   });
 
   // Challenge Scores (stars earned per challenge)
@@ -271,6 +274,23 @@ export default function App() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [audioSource.youtubeId]);
+
+  // Fill in an empty song title/artist from the YouTube video (students can still edit them).
+  useEffect(() => {
+    const { youtubeId, videoTitle, videoAuthor } = audioSource;
+    if (review || !youtubeId || !videoTitle) return;
+    const song = mySongs[activeSong];
+    if (!song || song.youtubeId !== youtubeId || (song.title.trim() && song.artist.trim())) return;
+    const guess = guessSongInfo(videoTitle, videoAuthor);
+    setMySongs((list) =>
+      list.map((s, i) =>
+        i === activeSong && s.youtubeId === youtubeId
+          ? { ...s, title: s.title.trim() ? s.title : guess.title, artist: s.artist.trim() ? s.artist : guess.artist }
+          : s
+      )
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [audioSource.youtubeId, audioSource.videoTitle, activeSong, review]);
 
   // Bubble Manipulation Handlers
   // Drags, sliders, resizes and timeline edits: one undo step per gesture.
@@ -725,7 +745,14 @@ export default function App() {
   );
   const updateMySongInfo = useCallback(
     (patch: Partial<Pick<MySong, 'youtubeId' | 'title' | 'artist'>>) => {
-      setMySongs((prev) => prev.map((s, i) => (i === activeSong ? { ...s, ...patch } : s)));
+      setMySongs((prev) =>
+        prev.map((s, i) => {
+          if (i !== activeSong) return s;
+          // A link to a different video is a different song: its old name no longer fits.
+          const newSong = patch.youtubeId && s.youtubeId && patch.youtubeId !== s.youtubeId;
+          return { ...s, ...(newSong ? { title: '', artist: '' } : {}), ...patch };
+        })
+      );
       if (patch.youtubeId) audioEngine.loadYouTubeVideo(patch.youtubeId);
     },
     [activeSong]
@@ -1090,6 +1117,8 @@ export default function App() {
             onReveal={handleSongReveal}
             mySongs={mySongsLive}
             loadedYouTubeId={audioSource.youtubeId}
+            loadedVideoTitle={audioSource.videoTitle}
+            loadedVideoAuthor={audioSource.videoAuthor}
           />
         )}
 

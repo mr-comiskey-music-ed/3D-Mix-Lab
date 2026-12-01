@@ -6,6 +6,7 @@ import { Inspector } from './Inspector';
 import { audioEngine, extractYouTubeId } from '../utils/audioEngine';
 import { loadJSON, saveJSON, removeKey, isAuthoringMode } from '../utils/storage';
 import { matchSong, startingDiagram, SongResult } from '../utils/songMatch';
+import { guessSongInfo } from '../utils/songInfo';
 import {
   Headphones,
   Eye,
@@ -30,8 +31,10 @@ interface DiagramSongViewProps {
   onReveal: (songId: string, match: number, placements: SongResult['placements']) => void;
   /** The teacher's own "My 3 Songs" diagrams, offered as answer keys in teacher tools. */
   mySongs: MySong[];
-  /** YouTube video loaded in the player right now. */
+  /** YouTube video loaded in the player right now, and its title/channel once known. */
   loadedYouTubeId: string | null;
+  loadedVideoTitle?: string | null;
+  loadedVideoAuthor?: string | null;
 }
 
 const WORK_KEY = 'songWork:v1';
@@ -59,6 +62,8 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
   onReveal,
   mySongs,
   loadedYouTubeId,
+  loadedVideoTitle,
+  loadedVideoAuthor,
 }) => {
   // Teachers can edit the song list; their unsaved edits are kept in this browser.
   const [songs, setSongs] = useState<DiagramSong[]>(() =>
@@ -104,6 +109,19 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
       audioEngine.loadYouTubeVideo(song.youtubeId);
     }
   }, [song?.id, song?.youtubeId]);
+
+  // Teacher tools: a new song's title and artist fill in from the video.
+  useEffect(() => {
+    if (!isAuthoringMode || !song || !loadedVideoTitle || loadedYouTubeId !== song.youtubeId) return;
+    if (song.title.trim() && song.artist.trim()) return;
+    const guess = guessSongInfo(loadedVideoTitle, loadedVideoAuthor ?? null);
+    editSongs((prev) =>
+      prev.map((s) =>
+        s.id === song.id ? { ...s, title: s.title.trim() || guess.title, artist: s.artist.trim() || guess.artist } : s
+      )
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [song?.id, loadedYouTubeId, loadedVideoTitle]);
 
   const result = song ? results[song.id] : undefined;
   const revealed = !!result;

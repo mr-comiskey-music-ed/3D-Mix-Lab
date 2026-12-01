@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { SoundBubble, TimelineRegion, ThemeMode } from '../types';
+import { audioEngine } from '../utils/audioEngine';
 import {
   ChevronUp,
   ChevronDown,
@@ -125,12 +126,25 @@ export const Timeline: React.FC<TimelineProps> = ({
     return `${m}:${s < 10 ? '0' : ''}${s}`;
   };
 
-  const handleRulerClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!rulerRef.current) return;
-    const rect = rulerRef.current.getBoundingClientRect();
-    const clickX = e.clientX - rect.left;
-    const pct = Math.max(0, Math.min(1, clickX / rect.width));
-    onSeek(pct * safeDuration);
+  // Scrubbing: press anywhere on the ruler (or the playhead's handle) and drag left or right.
+  const timeAt = (clientX: number) => {
+    const rect = rulerRef.current!.getBoundingClientRect();
+    return Math.max(0, Math.min(1, (clientX - rect.left) / rect.width)) * safeDuration;
+  };
+  const handleRulerPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!rulerRef.current || e.button !== 0) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    audioEngine.beginScrub();
+    onSeek(timeAt(e.clientX));
+  };
+  const handleRulerPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!rulerRef.current || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+    onSeek(timeAt(e.clientX));
+  };
+  const handleRulerPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+    audioEngine.endScrub();
   };
 
   const handleAddRegion = (bubble: SoundBubble) => {
@@ -339,9 +353,20 @@ export const Timeline: React.FC<TimelineProps> = ({
           {/* Time Ruler */}
           <div
             ref={rulerRef}
-            onClick={handleRulerClick}
-            className="h-6 border-b border-slate-800 bg-slate-900/40 cursor-pointer relative flex items-center text-[9px] font-mono text-slate-500 shrink-0"
+            onPointerDown={handleRulerPointerDown}
+            onPointerMove={handleRulerPointerMove}
+            onPointerUp={handleRulerPointerUp}
+            onPointerCancel={handleRulerPointerUp}
+            title="Click or drag to move the playhead"
+            className="h-6 border-b border-slate-800 bg-slate-900/40 cursor-ew-resize relative flex items-center text-[9px] font-mono text-slate-500 shrink-0 touch-none"
           >
+            {/* Playhead handle (drag it, or anywhere on the ruler) */}
+            <div
+              className="absolute top-0 bottom-0 w-0.5 bg-rose-500 z-30 pointer-events-none"
+              style={{ left: `${playheadPct}%` }}
+            >
+              <div className="absolute top-0.5 left-1/2 -translate-x-1/2 w-3 h-3 rounded-sm bg-rose-500 shadow ring-2 ring-rose-500/30" />
+            </div>
             {Array.from({ length: 8 }).map((_, i) => {
               const sec = Math.round((i / 7) * safeDuration);
               return (
@@ -367,7 +392,6 @@ export const Timeline: React.FC<TimelineProps> = ({
               className="absolute top-0 bottom-0 w-0.5 bg-rose-500 z-30 pointer-events-none shadow-[0_0_8px_rgba(244,63,94,0.8)]"
               style={{ left: `${playheadPct}%` }}
             >
-              <div className="w-2.5 h-2.5 bg-rose-500 -translate-x-1/2 rotate-45 -mt-1 shadow-sm" />
             </div>
 
             {bubbles.map((bubble) => {
