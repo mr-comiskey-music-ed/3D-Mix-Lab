@@ -44,6 +44,11 @@ interface Stage3DProps {
   ghostBubbles?: SoundBubble[];
   /** Show the frequency-guidance "!" badges (off for ear-training). */
   showGuidance?: boolean;
+  /**
+   * Keep the low end clear (default on): a sound dipping well into a bass/kick/808 below it
+   * gets its bottom rounded off around it. Off for Challenges, where that clash is the lesson.
+   */
+  protectLowEnd?: boolean;
 }
 
 // ---------- Look ----------
@@ -179,6 +184,7 @@ const SoundView = React.memo(function SoundView({
   d,
   dimmed,
   soften = 1,
+  maskId,
   theme,
   uid,
   grain,
@@ -188,6 +194,8 @@ const SoundView = React.memo(function SoundView({
   dimmed: boolean;
   /** Extra see-through (1 = none): for a silent sound over a playing one, or a sound just in front of another. */
   soften?: number;
+  /** Mask that rounds off this sound's bottom around a low-end sound below it. */
+  maskId?: string;
   theme: ThemeMode;
   uid: string;
   grain: string;
@@ -206,7 +214,7 @@ const SoundView = React.memo(function SoundView({
     const seed = hashId(b.id);
     const particles = !dimmed && R > 0.05 ? Math.round(R * 40) : 0;
     return (
-      <g key={b.id} opacity={(dimmed ? 0.18 : d.fade) * soften} pointerEvents="none">
+      <g key={b.id} opacity={(dimmed ? 0.18 : d.fade) * soften} mask={maskId ? `url(#${maskId})` : undefined} pointerEvents="none">
         {/* Light effects add light in dark mode (screen); the ball itself is drawn normally
             so its shadow side can actually be dark. */}
         <g style={{ mixBlendMode: T.blend }}>
@@ -318,6 +326,7 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
   onToggleMute,
   ghostBubbles,
   showGuidance = true,
+  protectLowEnd = true,
 }) => {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const containerRef = useRef<HTMLDivElement>(null);
@@ -447,6 +456,29 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
       }
     });
   }
+
+  // ---- Keep the low end clear ----
+  // A playing sound whose bottom dips LOW_END_OVERLAP or more into a playing bass / kick / 808
+  // below it gets its bottom rounded off along the low sound's top, so the low end stays whole.
+  const LOW_END_OVERLAP = 0.3;
+  const isLowEnd = (b: SoundBubble) =>
+    b.category === 'bass' || (b.category === 'drums' && /kick|808|sub|bass drum/i.test(b.name)) || /\b808\b/.test(b.name);
+  const carve: Record<string, Drawn[]> = {};
+  if (protectLowEnd && viewMode !== 'top') {
+    const lows = live.filter((d) => isLowEnd(d.b));
+    live
+      .filter((u) => !isLowEnd(u.b))
+      .forEach((u) => {
+        const under = lows.filter((l) => {
+          if (l.cy <= u.cy) return false; // only low sounds sitting below it
+          if (Math.abs(l.cx - u.cx) > (l.bw + u.bw) * 0.8) return false;
+          const dip = u.cy + u.bh - (l.cy - l.bh);
+          return dip / (2 * l.bh) >= LOW_END_OVERLAP;
+        });
+        if (under.length) carve[u.b.id] = under;
+      });
+  }
+  const carveMaskId = (id: string) => (carve[id] ? `${uid}-carve-${id}` : undefined);
 
   // ---------- Interaction state ----------
   const [dragState, setDragState] = useState<{
@@ -796,6 +828,26 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
           <filter id={`${uid}-blur2`} x="-5%" y="-5%" width="110%" height="110%">
             <feGaussianBlur stdDeviation={2.35} />
           </filter>
+          <filter id={`${uid}-carve-soft`} x="-10%" y="-10%" width="120%" height="120%">
+            <feGaussianBlur stdDeviation={3} />
+          </filter>
+          {Object.entries(carve).map(([id, lows]) => (
+            <mask key={id} id={`${uid}-carve-${id}`} maskUnits="userSpaceOnUse" x={0} y={0} width={dims.width} height={dims.height}>
+              <rect x={0} y={0} width={dims.width} height={dims.height} fill="#fff" />
+              {lows.map((l) => (
+                <ellipse
+                  key={l.b.id}
+                  cx={l.cx}
+                  cy={l.cy}
+                  rx={l.rx * 1.06}
+                  ry={l.ry * 1.1}
+                  transform={`rotate(${l.rot} ${l.cx} ${l.cy})`}
+                  fill="#000"
+                  filter={`url(#${uid}-carve-soft)`}
+                />
+              ))}
+            </mask>
+          ))}
           <radialGradient id={`${uid}-glint`}>
             <stop offset="0%" stopColor="#fff" stopOpacity={0.75} />
             <stop offset="100%" stopColor="#fff" stopOpacity={0} />
@@ -896,6 +948,7 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
             d={d}
             dimmed={isDimmed(d.b)}
             soften={soften[d.b.id] ?? 1}
+            maskId={carveMaskId(d.b.id)}
             theme={theme}
             uid={uid}
             grain={grain}
@@ -908,6 +961,7 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
           {showThrough.map(({ d, k }) => (
             <ellipse
               key={`thru-${d.b.id}`}
+              mask={carveMaskId(d.b.id) ? `url(#${carveMaskId(d.b.id)})` : undefined}
               cx={d.cx}
               cy={d.cy}
               rx={d.rx}
