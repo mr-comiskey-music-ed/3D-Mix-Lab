@@ -472,6 +472,351 @@
     "youtubeId": "xwTPvcPYaOo",
     "title": "The Chain",
     "artist": "Fleetwood Mac",
-    "bubbles": []
+    "bubbles": [
+      {
+        "id": "key-1-kick",
+        "name": "Kick",
+        "category": "drums",
+        "color": "#ef4444",
+        "x": 0,
+        "y": 25,
+        "z": 15,
+        "width": 131,
+        "height": 116,
+        "volume": 85,
+        "saturation": 0,
+        "reverb": 0,
+        "compression": 0,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-1-kick-r0",
+            "start": 0,
+            "end": 177.2
+          },
+          {
+            "id": "key-1-kick-r1",
+            "start": 203,
+            "end": 272
+          }
+        ]
+      },
+      {
+        "id": "key-2-e-guit-rhythm-",
+        "name": "E Guit (Rhythm)",
+        "category": "guitars",
+        "color": "#d97706",
+        "x": 35,
+        "y": 40,
+        "z": 28,
+        "width": 205,
+        "height": 216,
+        "volume": 72,
+        "saturation": 61,
+        "reverb": 0,
+        "compression": 0,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-2-e-guit-rhythm--r0",
+            "start": 0,
+            "end": 184.5
+          },
+          {
+            "id": "key-2-e-guit-rhythm--r1",
+            "start": 203,
+            "end": 272
+          }
+        ]
+      },
+      {
+        "id": "key-3-a-guit-rhythm-",
+        "name": "A Guit (Rhythm)",
+        "category": "guitars",
+        "color": "#ca8a04",
+        "x": -37,
+        "y": 40,
+        "z": 30,
+        "width": 221,
+        "height": 197,
+        "volume": 70,
+        "saturation": 0,
+        "reverb": 0,
+        "compression": 0,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-3-a-guit-rhythm--r0",
+            "start": 0,
+            "end": 184.4
+          },
+          {
+            "id": "key-3-a-guit-rhythm--r1",
+            "start": 203,
+            "end": 272
+          }
+        ]
+      },
+      {
+        "id": "key-4-organ",
+        "name": "Organ",
+        "category": "keys_synth",
+        "color": "#0284c7",
+        "x": 0,
+        "y": 71,
+        "z": 58,
+        "width": 334,
+        "height": 135,
+        "volume": 42,
+        "saturation": 0,
+        "reverb": 0,
+        "compression": 0,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-4-organ-r0",
+            "start": 19.8,
+            "end": 183.9
+          },
+          {
+            "id": "key-4-organ-r1",
+            "start": 203.2,
+            "end": 272
+          }
+        ]
+      },
+      {
+        "id": "key-5-bass-guitar",
+        "name": "Bass Guitar",
+        "category": "bass",
+        "color": "#7c3aed",
+        "x": 0,
+        "y": 12,
+        "z": 16,
+        "width": 233,
+        "height": 100,
+        "volume": 84,
+        "saturation": 0,
+        "reverb": 0,
+        "compression": 0,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-5-bass-guitar-r0",
+            "start": 54.2,
+            "end": 272
+          }
+        ]
+      },
+      {
+        "id": "key-6-tambourine",
+        "name": "Tambourine",
+        "category": "drums",
+        "color": "#eab308",
+        "x": 16,
+        "y": 98,
+        "z": 34,
+        "width": 203,
+        "height": 136,
+        "volume": 66,
+        "saturation": 0,
+        "reverb": 0,
+        "compression": 0,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-6-tambourine-r0",
+            "start": 53.9,
+            "end": 170.1
+          },
+          {
+            "id": "key-6-tambourine-r1",
+            "start": 203.3,
+            "end": 272
+          }
+        ]
+      },
+      {
+        "id": "key-7-snare",
+        "name": "Snare",
+        "category": "drums",
+        "color": "#f97316",
+        "x": 0,
+        "y": 45,
+        "z": 35,
+        "width": 120,
+        "height": 107,
+        "volume": 65,
+        "saturation": 18,
+        "reverb": 0,
+        "compression": 0,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-7-snare-r0",
+            "start": 54,
+            "end": 272
+          }
+        ]
+      },
+      {
+        "id": "key-8-lead-vocal",
+        "name": "Lead Vocal",
+        "category": "vocals",
+        "color": "#ec4899",
+        "x": 0,
+        "y": 50,
+        "z": 15,
+        "width": 179,
+        "height": 157,
+        "volume": 85,
+        "saturation": 0,
+        "reverb": 0,
+        "compression": 0,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-8-lead-vocal-r0",
+            "start": 30.1,
+            "end": 169.4
+          },
+          {
+            "id": "key-8-lead-vocal-r1",
+            "start": 237.8,
+            "end": 272
+          }
+        ]
+      },
+      {
+        "id": "key-9-backing-vocals",
+        "name": "Backing Vocals",
+        "category": "vocals",
+        "color": "#f43f5e",
+        "x": 19,
+        "y": 61,
+        "z": 20,
+        "width": 170,
+        "height": 129,
+        "volume": 80,
+        "saturation": 0,
+        "reverb": 0,
+        "compression": 0,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-9-backing-vocals-r0",
+            "start": 29.9,
+            "end": 169.2
+          },
+          {
+            "id": "key-9-backing-vocals-r1",
+            "start": 234.2,
+            "end": 272
+          }
+        ]
+      },
+      {
+        "id": "key-10-backing-vocals",
+        "name": "Backing Vocals",
+        "category": "vocals",
+        "color": "#f43f5e",
+        "x": -22,
+        "y": 56,
+        "z": 21,
+        "width": 172,
+        "height": 136,
+        "volume": 79,
+        "saturation": 0,
+        "reverb": 0,
+        "compression": 0,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-10-backing-vocals-r0",
+            "start": 30.1,
+            "end": 168.9
+          },
+          {
+            "id": "key-10-backing-vocals-r1",
+            "start": 234.4,
+            "end": 272
+          }
+        ]
+      },
+      {
+        "id": "key-11-hi-hats",
+        "name": "Hi-Hats",
+        "category": "drums",
+        "color": "#fbbf24",
+        "x": 0,
+        "y": 98,
+        "z": 32,
+        "width": 120,
+        "height": 100,
+        "volume": 68,
+        "saturation": 0,
+        "reverb": 0,
+        "compression": 0,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-11-hi-hats-r0",
+            "start": 53.8,
+            "end": 272
+          }
+        ]
+      },
+      {
+        "id": "key-12-crash-ride",
+        "name": "Crash/Ride",
+        "category": "drums",
+        "color": "#fcd34d",
+        "x": 0,
+        "y": 99,
+        "z": 33,
+        "width": 537,
+        "height": 81,
+        "volume": 67,
+        "saturation": 0,
+        "reverb": 0,
+        "compression": 0,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-12-crash-ride-r0",
+            "start": 66.6,
+            "end": 180.7
+          },
+          {
+            "id": "key-12-crash-ride-r1",
+            "start": 203,
+            "end": 272
+          }
+        ]
+      },
+      {
+        "id": "key-13-e-guit-lead-",
+        "name": "E Guit (Lead)",
+        "category": "guitars",
+        "color": "#f59e0b",
+        "x": 0,
+        "y": 51,
+        "z": 0,
+        "width": 185,
+        "height": 125,
+        "volume": 100,
+        "saturation": 96,
+        "reverb": 36,
+        "compression": 70,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-13-e-guit-lead--r0",
+            "start": 200.6,
+            "end": 272
+          }
+        ]
+      }
+    ]
   }
 ]
