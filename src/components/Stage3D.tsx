@@ -178,6 +178,7 @@ interface Drawn {
 const SoundView = React.memo(function SoundView({
   d,
   dimmed,
+  soften = 1,
   theme,
   uid,
   grain,
@@ -185,6 +186,8 @@ const SoundView = React.memo(function SoundView({
 }: {
   d: Drawn;
   dimmed: boolean;
+  /** Extra see-through (1 = none): for a silent sound over a playing one, or a sound just in front of another. */
+  soften?: number;
   theme: ThemeMode;
   uid: string;
   grain: string;
@@ -203,7 +206,7 @@ const SoundView = React.memo(function SoundView({
     const seed = hashId(b.id);
     const particles = !dimmed && R > 0.05 ? Math.round(R * 40) : 0;
     return (
-      <g key={b.id} opacity={dimmed ? 0.18 : d.fade} pointerEvents="none">
+      <g key={b.id} opacity={(dimmed ? 0.18 : d.fade) * soften} pointerEvents="none">
         {/* Light effects add light in dark mode (screen); the ball itself is drawn normally
             so its shadow side can actually be dark. */}
         <g style={{ mixBlendMode: T.blend }}>
@@ -410,6 +413,39 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
   const anySolo = bubbles.some((b) => b.solo);
   const isDimmed = (b: SoundBubble) => !isActiveAt(b, currentTime) || !!b.mute || (anySolo && !b.solo);
 
+  // ---- Overlaps ----
+  // Sounds that aren't playing right now are drawn behind the ones that are (and fade more
+  // where they cover one). A playing sound sitting just behind another playing sound — within
+  // CLOSE_DEPTH — shows through: the front one turns a little see-through, and the hidden
+  // one gets its outline and a tint of its color drawn on top.
+  const CLOSE_DEPTH = 15;
+  const paintOrder = [...drawn.filter((d) => isDimmed(d.b)), ...drawn.filter((d) => !isDimmed(d.b))];
+  const covers = (front: Drawn, back: Drawn) =>
+    Math.abs(back.cx - front.cx) <= front.bw * 0.9 && Math.abs(back.cy - front.cy) <= front.bh * 0.9;
+  const soften: Record<string, number> = {};
+  const showThrough: Drawn[] = [];
+  const live = drawn.filter((d) => !isDimmed(d.b));
+  drawn
+    .filter((d) => isDimmed(d.b))
+    .forEach((d) => {
+      if (live.some((a) => covers(d, a) || covers(a, d))) soften[d.b.id] = 0.55;
+    });
+  if (viewMode !== 'top') {
+    live.forEach((back) => {
+      const front = live.find(
+        (f) =>
+          f !== back &&
+          f.depthZ < back.depthZ &&
+          depthOf(back.b) - depthOf(f.b) <= CLOSE_DEPTH &&
+          covers(f, back)
+      );
+      if (front) {
+        showThrough.push(back);
+        soften[front.b.id] = Math.min(soften[front.b.id] ?? 1, 0.82);
+      }
+    });
+  }
+
   // ---------- Interaction state ----------
   const [dragState, setDragState] = useState<{
     ids: string[];
@@ -446,7 +482,7 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
     if (!rect) return [];
     const px = clientX - rect.left;
     const py = clientY - rect.top;
-    return drawn
+    return paintOrder
       .filter((d) => {
         const r = (d.rot * Math.PI) / 180;
         const dx = px - d.cx;
@@ -664,10 +700,20 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
   };
 
   // ---------- Name placement (nearest first; centered, then below, then above) ----------
+  // Playing sounds pick first (nearest first). Silent sounds keep their name in the middle,
+  // drawn faintly, and never push a playing sound's name out of its bubble.
+  const dimKey = drawn.map((d) => (isDimmed(d.b) ? '0' : '1')).join('');
   const labelSpots = useMemo(() => {
     const placed: { l: number; r: number; t: number; b: number }[] = [];
     const out: Record<string, { y: number; inside: boolean }> = {};
-    [...drawn].reverse().forEach((d) => {
+    const nearFirst = [...drawn].reverse();
+    nearFirst
+      .filter((d) => isDimmed(d.b))
+      .forEach((d) => {
+        const size = 11 + d.scale * 2.2;
+        out[d.b.id] = { y: d.cy + size * 0.36, inside: true };
+      });
+    nearFirst.filter((d) => !isDimmed(d.b)).forEach((d) => {
       const size = 11 + d.scale * 2.2;
       const w = d.b.name.length * size * 0.56;
       const fitsInside = w <= d.bw * 1.75 && d.bh > size;
@@ -689,7 +735,8 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
       out[d.b.id] = pick;
     });
     return out;
-  }, [drawn]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [drawn, dimKey]);
 
   const grain = getGrainUrl();
   const snapLine = useMemo(() => {
@@ -840,10 +887,38 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
 
         {snapLine && <line {...snapLine} stroke="#ef4444" strokeWidth={1.5} strokeDasharray="4 3" pointerEvents="none" />}
 
-        {/* Sounds, far to near */}
-        {drawn.map((d) => (
-          <SoundView key={d.b.id} d={d} dimmed={isDimmed(d.b)} theme={theme} uid={uid} grain={grain} viewMode={viewMode} />
+        {/* Sounds: silent ones first, then playing ones far to near */}
+        {paintOrder.map((d) => (
+          <SoundView
+            key={d.b.id}
+            d={d}
+            dimmed={isDimmed(d.b)}
+            soften={soften[d.b.id] ?? 1}
+            theme={theme}
+            uid={uid}
+            grain={grain}
+            viewMode={viewMode}
+          />
         ))}
+
+        {/* A playing sound just behind another shows through it */}
+        <g pointerEvents="none">
+          {showThrough.map((d) => (
+            <ellipse
+              key={`thru-${d.b.id}`}
+              cx={d.cx}
+              cy={d.cy}
+              rx={d.rx}
+              ry={d.ry}
+              transform={`rotate(${d.rot} ${d.cx} ${d.cy})`}
+              fill={d.b.color}
+              fillOpacity={0.16}
+              stroke={d.b.color}
+              strokeOpacity={0.85}
+              strokeWidth={2}
+            />
+          ))}
+        </g>
 
         {/* Selection outlines */}
         {drawn
@@ -864,8 +939,8 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
             />
           ))}
 
-        {/* Hit areas (nearest on top) */}
-        {drawn.map((d) => (
+        {/* Hit areas (same order as drawn: playing sounds, nearest, on top) */}
+        {paintOrder.map((d) => (
           <ellipse
             key={`hit-${d.b.id}`}
             id={`bubble-node-${d.b.id}`}
@@ -922,9 +997,9 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
           </g>
         )}
 
-        {/* Names */}
+        {/* Names (silent ones underneath) */}
         <g pointerEvents="none">
-          {drawn.map((d) => (
+          {paintOrder.map((d) => (
             <text
               key={`lbl-${d.b.id}`}
               x={d.cx}
@@ -933,7 +1008,7 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
               fontSize={11 + d.scale * 2.2}
               fontWeight={650}
               fill={T.text}
-              opacity={isDimmed(d.b) ? 0.35 : 1}
+              opacity={isDimmed(d.b) ? (soften[d.b.id] ? 0.16 : 0.3) : 1}
               stroke={T.halo}
               strokeWidth={3.2}
               strokeLinejoin="round"
