@@ -423,7 +423,8 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
   const covers = (front: Drawn, back: Drawn) =>
     Math.abs(back.cx - front.cx) <= front.bw * 0.9 && Math.abs(back.cy - front.cy) <= front.bh * 0.9;
   const soften: Record<string, number> = {};
-  const showThrough: Drawn[] = [];
+  // `k` = how strongly it shows through: 1 at the same depth, fading to 0 at CLOSE_DEPTH apart.
+  const showThrough: { d: Drawn; k: number }[] = [];
   const live = drawn.filter((d) => !isDimmed(d.b));
   drawn
     .filter((d) => isDimmed(d.b))
@@ -440,8 +441,9 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
           covers(f, back)
       );
       if (front) {
-        showThrough.push(back);
-        soften[front.b.id] = Math.min(soften[front.b.id] ?? 1, 0.82);
+        const k = 1 - (depthOf(back.b) - depthOf(front.b)) / CLOSE_DEPTH;
+        showThrough.push({ d: back, k });
+        soften[front.b.id] = Math.min(soften[front.b.id] ?? 1, 1 - 0.22 * k);
       }
     });
   }
@@ -903,7 +905,7 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
 
         {/* A playing sound just behind another shows through it */}
         <g pointerEvents="none">
-          {showThrough.map((d) => (
+          {showThrough.map(({ d, k }) => (
             <ellipse
               key={`thru-${d.b.id}`}
               cx={d.cx}
@@ -912,10 +914,10 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
               ry={d.ry}
               transform={`rotate(${d.rot} ${d.cx} ${d.cy})`}
               fill={d.b.color}
-              fillOpacity={0.16}
+              fillOpacity={0.04 + 0.14 * k}
               stroke={d.b.color}
-              strokeOpacity={0.85}
-              strokeWidth={2}
+              strokeOpacity={0.3 + 0.6 * k}
+              strokeWidth={1.2 + 1 * k}
             />
           ))}
         </g>
