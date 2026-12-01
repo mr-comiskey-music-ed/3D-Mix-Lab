@@ -179,7 +179,7 @@
         "y": 39,
         "z": 17,
         "width": 304,
-        "height": 219,
+        "height": 150,
         "volume": 83,
         "saturation": 0,
         "reverb": 22,
@@ -898,5 +898,12 @@
         ]
       }
     ]
+  },
+  {
+    "id": "song-4",
+    "youtubeId": "_zOZls5NIr8",
+    "title": "Nueva Yol",
+    "artist": "Bad Bunny",
+    "bubbles": []
   }
 ]

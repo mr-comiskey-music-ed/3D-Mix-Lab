@@ -354,6 +354,7 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
           {/* 3D Stage */}
           <div className="flex-1 min-h-0 w-full pt-20">
             <Stage3D
+              protectLowEnd={false}
               bubbles={displayedBubbles}
               selectedId={selectedBubbleId}
               onSelectBubble={setSelectedBubbleId}
