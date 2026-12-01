@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { EXAMPLE_TRACKS } from '../data/examples';
 import { SoundBubble, ViewMode, ThemeMode, ExampleTrack } from '../types';
 import { Stage3D } from './Stage3D';
-import { isAuthoringMode } from '../utils/storage';
+
 import { audioEngine } from '../utils/audioEngine';
 import { ConfirmDeleteModal, ConfirmDeleteState } from './ConfirmDeleteModal';
 import {
@@ -437,16 +437,6 @@ export const ExamplesView: React.FC<ExamplesViewProps> = ({
             </button>
           ))}
 
-          {isAuthoringMode && (
-          <button
-            onClick={handleCreateNewExample}
-            title="Create a new example diagram"
-            className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-indigo-400 hover:text-indigo-300 bg-indigo-950/40 hover:bg-indigo-900/50 border border-indigo-800/60 transition flex items-center gap-1 shrink-0"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>New Diagram</span>
-          </button>
-          )}
         </div>
 
         {/* Right: Audio Playback, Mode Switcher & Save to examples.ts */}
@@ -493,93 +483,6 @@ export const ExamplesView: React.FC<ExamplesViewProps> = ({
             </button>
           </div>
 
-          {/* Teacher authoring tools: only when running locally or opened with ?teacher */}
-          {isAuthoringMode && (<>
-          {/* Mode Switcher: View vs Edit */}
-          <div className="flex items-center bg-slate-900 border border-slate-800 rounded-lg p-0.5 text-xs">
-            <button
-              onClick={() => setIsEditMode(false)}
-              className={`px-2.5 py-1 rounded-md font-medium transition flex items-center gap-1.5 ${
-                !isEditMode
-                  ? 'bg-slate-800 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              <Eye className="w-3.5 h-3.5" />
-              <span>View</span>
-            </button>
-            <button
-              onClick={() => setIsEditMode(true)}
-              className={`px-2.5 py-1 rounded-md font-medium transition flex items-center gap-1.5 ${
-                isEditMode
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              <Edit3 className="w-3.5 h-3.5" />
-              <span>Edit Diagram</span>
-            </button>
-          </div>
-
-          {/* Save directly to examples.ts */}
-          <button
-            onClick={handleSaveToExamplesFile}
-            disabled={saveStatus === 'saving'}
-            title="Saves modified diagram coordinates & parameters directly into src/data/examples.ts"
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-sm ${
-              hasUnsavedChanges
-                ? 'bg-emerald-600 hover:bg-emerald-500 text-white animate-pulse'
-                : saveStatus === 'saved'
-                ? 'bg-emerald-700 text-white'
-                : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
-            }`}
-          >
-            {saveStatus === 'saving' ? (
-              <span className="animate-spin text-xs">⏳</span>
-            ) : saveStatus === 'saved' ? (
-              <Check className="w-3.5 h-3.5 text-emerald-300" />
-            ) : (
-              <Save className="w-3.5 h-3.5" />
-            )}
-            <span>
-              {saveStatus === 'saving'
-                ? 'Saving...'
-                : saveStatus === 'saved'
-                ? 'Saved!'
-                : 'Save to examples.ts'}
-            </span>
-            {hasUnsavedChanges && (
-              <span className="w-2 h-2 rounded-full bg-amber-400 ring-2 ring-emerald-900" />
-            )}
-          </button>
-
-          {/* Export / Revert tools */}
-          <div className="flex items-center gap-1">
-            <button
-              onClick={handleCopyCode}
-              title="Copy formatted TypeScript code to clipboard"
-              className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800"
-            >
-              {copiedCode ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-            </button>
-            <button
-              onClick={handleDownloadFile}
-              title="Download examples.ts file directly"
-              className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800"
-            >
-              <Download className="w-3.5 h-3.5" />
-            </button>
-            {hasUnsavedChanges && (
-              <button
-                onClick={handleRevertChanges}
-                title="Discard changes and revert to original examples.ts"
-                className="p-1.5 rounded-lg bg-slate-900 hover:bg-rose-950/40 text-slate-400 hover:text-rose-400 border border-slate-800"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-          </>)}
         </div>
       </div>
 

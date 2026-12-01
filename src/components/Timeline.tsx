@@ -56,6 +56,8 @@ interface TimelineProps {
   isOpen: boolean;
   onToggleOpen: () => void;
   theme?: ThemeMode;
+  /** View only (Diagram a Song): see when parts play and move the playhead, but no editing. */
+  readOnly?: boolean;
 }
 
 export const Timeline: React.FC<TimelineProps> = ({
@@ -73,6 +75,7 @@ export const Timeline: React.FC<TimelineProps> = ({
   isOpen,
   onToggleOpen,
   theme = 'dark',
+  readOnly = false,
 }) => {
   const rulerRef = useRef<HTMLDivElement>(null);
   // Track names and lanes are separate columns; keep their scroll positions locked together.
@@ -240,6 +243,7 @@ export const Timeline: React.FC<TimelineProps> = ({
     e.stopPropagation();
     if (e.button !== 0) return;
     onSelectBubble(bubble.id);
+    if (readOnly) return;
     onSelectRegion?.({ bubbleId: bubble.id, regionId: region.id });
 
     // Alt+click: a copy of this block at the playhead (like the + button, same length).
@@ -268,6 +272,7 @@ export const Timeline: React.FC<TimelineProps> = ({
   // Double-click a block: cut it in two where you clicked.
   const handleCutRegion = (e: React.MouseEvent, bubble: SoundBubble, region: TimelineRegion) => {
     e.stopPropagation();
+    if (readOnly) return;
     if (!rulerRef.current) return;
     const t = Math.round(timeAt(e.clientX) * 10) / 10;
     if (t - region.start < 0.5 || region.end - t < 0.5) return;
@@ -379,7 +384,9 @@ export const Timeline: React.FC<TimelineProps> = ({
             <span>Arrangement Timeline</span>
           </div>
           <span className={`text-[10px] font-mono hidden md:inline truncate ${theme === 'light' ? 'text-slate-500' : 'text-slate-400'}`}>
-            Drag or resize blocks (they snap to other blocks) · Double-click a block to cut it · Alt+click a block to copy it to the playhead · + adds a block at the playhead
+            {readOnly
+              ? 'When each part plays in the song · click or drag the ruler to move the playhead'
+              : 'Drag or resize blocks (they snap to other blocks) · Double-click a block to cut it · Alt+click a block to copy it to the playhead · + adds a block at the playhead'}
           </span>
         </div>
         <div className={`flex items-center gap-1 shrink-0 ${theme === 'light' ? 'text-slate-500' : 'text-slate-400'}`}>
@@ -399,7 +406,7 @@ export const Timeline: React.FC<TimelineProps> = ({
             theme === 'light' ? 'border-slate-200 text-slate-500 bg-slate-100' : 'border-slate-800 text-slate-500 bg-slate-900/50'
           }`}>
             <span>Track Name</span>
-            <span>Add</span>
+            {!readOnly && <span>Add</span>}
           </div>
           {/* Names scroll together with the lanes (see syncScroll) so every row lines up */}
           <div
@@ -427,6 +434,7 @@ export const Timeline: React.FC<TimelineProps> = ({
                 />
                 <span className="truncate text-[11px]">{bubble.name}</span>
               </div>
+              {!readOnly && (
               <button
                 onClick={(e) => {
                   e.stopPropagation();
@@ -437,6 +445,7 @@ export const Timeline: React.FC<TimelineProps> = ({
               >
                 <Plus className="w-3 h-3" />
               </button>
+              )}
             </div>
           ))}
           </div>
@@ -444,6 +453,22 @@ export const Timeline: React.FC<TimelineProps> = ({
 
         {/* Right Timeline Canvas (Ruler + Tracks Lanes) */}
         <div className="flex-1 flex flex-col overflow-hidden relative">
+          {/* Playhead and snap guide: one layer over the ruler and every lane, top to bottom */}
+          <div className="absolute inset-0 pointer-events-none z-40">
+            <div
+              className="absolute top-0 bottom-0 w-0.5 bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.8)]"
+              style={{ left: `${playheadPct}%` }}
+            >
+              <div className="absolute top-0.5 left-1/2 -translate-x-1/2 w-3 h-3 rounded-sm bg-rose-500 shadow ring-2 ring-rose-500/30" />
+            </div>
+            {snapAt !== null && (
+              <div
+                className="absolute top-0 bottom-0 w-px bg-sky-300 shadow-[0_0_6px_rgba(125,211,252,0.9)]"
+                style={{ left: `${(snapAt / safeDuration) * 100}%` }}
+              />
+            )}
+          </div>
+
           {/* Time Ruler */}
           <div
             ref={rulerRef}
@@ -454,13 +479,6 @@ export const Timeline: React.FC<TimelineProps> = ({
             title="Click or drag to move the playhead"
             className="h-6 border-b border-slate-800 bg-slate-900/40 cursor-ew-resize relative flex items-center text-[9px] font-mono text-slate-500 shrink-0 touch-none"
           >
-            {/* Playhead handle (drag it, or anywhere on the ruler) */}
-            <div
-              className="absolute top-0 bottom-0 w-0.5 bg-rose-500 z-30 pointer-events-none"
-              style={{ left: `${playheadPct}%` }}
-            >
-              <div className="absolute top-0.5 left-1/2 -translate-x-1/2 w-3 h-3 rounded-sm bg-rose-500 shadow ring-2 ring-rose-500/30" />
-            </div>
             {Array.from({ length: 8 }).map((_, i) => {
               const sec = Math.round((i / 7) * safeDuration);
               return (
@@ -479,21 +497,8 @@ export const Timeline: React.FC<TimelineProps> = ({
           <div
             ref={lanesRef}
             onScroll={() => syncScroll(lanesRef, namesRef)}
-            className="flex-1 overflow-y-auto overflow-x-hidden relative"
+            className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar relative"
           >
-            {/* Snap guide: what the dragged edge lined up with */}
-            {snapAt !== null && (
-              <div
-                className="absolute top-0 bottom-0 w-px bg-sky-300 z-40 pointer-events-none shadow-[0_0_6px_rgba(125,211,252,0.9)]"
-                style={{ left: `${(snapAt / safeDuration) * 100}%` }}
-              />
-            )}
-            {/* Live Playhead Line */}
-            <div
-              className="absolute top-0 bottom-0 w-0.5 bg-rose-500 z-30 pointer-events-none shadow-[0_0_8px_rgba(244,63,94,0.8)]"
-              style={{ left: `${playheadPct}%` }}
-            >
-            </div>
 
             {tracks.map((bubble) => {
               const regions = Array.isArray(bubble.regions) ? bubble.regions : [];
@@ -522,13 +527,13 @@ export const Timeline: React.FC<TimelineProps> = ({
                         key={region.id}
                         onPointerDown={(e) => handlePointerDownRegion(e, bubble, region, 'move')}
                         onDoubleClick={(e) => handleCutRegion(e, bubble, region)}
-                        title="Drag to move · double-click to cut · Alt+click to copy to the playhead"
+                        title={readOnly ? `${bubble.name}: ${formatSeconds(region.start)}–${formatSeconds(region.end)}` : 'Drag to move · double-click to cut · Alt+click to copy to the playhead'}
                         style={{
                           left: `${leftPct}%`,
                           width: `${widthPct}%`,
                           backgroundColor: bubble.color,
                         }}
-                        className={`absolute top-1 bottom-1 rounded-md px-1.5 flex items-center justify-between text-[10px] font-semibold text-white cursor-move group select-none shadow-md transition-[box-shadow,opacity] ${
+                        className={`absolute top-1 bottom-1 rounded-md px-1.5 flex items-center justify-between text-[10px] font-semibold text-white ${readOnly ? 'cursor-default' : 'cursor-move'} group select-none shadow-md transition-[box-shadow,opacity] ${
                           isRegionSelected
                             ? 'ring-2 ring-white ring-offset-1 ring-offset-slate-900 shadow-[0_0_12px_rgba(255,255,255,0.7)] z-20 opacity-100 border border-white'
                             : isActiveNow
@@ -537,15 +542,18 @@ export const Timeline: React.FC<TimelineProps> = ({
                         }`}
                       >
                         {/* Left Resize Handle */}
+                        {!readOnly && (
                         <div
                           onPointerDown={(e) => handlePointerDownRegion(e, bubble, region, 'resize-left')}
                           className="absolute left-0 top-0 bottom-0 w-2 cursor-ew-resize hover:bg-white/40 rounded-l"
                         />
+                        )}
 
                         <span className="truncate drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
                           {bubble.name}
                         </span>
 
+                        {!readOnly && (
                         <button
                           onClick={(e) => handleDeleteRegion(bubble, region, e)}
                           title="Delete arrangement region"
@@ -555,12 +563,15 @@ export const Timeline: React.FC<TimelineProps> = ({
                         >
                           <Trash2 className="w-2.5 h-2.5" />
                         </button>
+                        )}
 
                         {/* Right Resize Handle */}
+                        {!readOnly && (
                         <div
                           onPointerDown={(e) => handlePointerDownRegion(e, bubble, region, 'resize-right')}
                           className="absolute right-0 top-0 bottom-0 w-2 cursor-ew-resize hover:bg-white/40 rounded-r"
                         />
+                        )}
                       </div>
                     );
                   })}
