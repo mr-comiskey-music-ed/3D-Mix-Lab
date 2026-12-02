@@ -229,7 +229,7 @@ const InspectorInner: React.FC<InspectorProps> = ({
         </div>
 
         {/* Batch Controls Content */}
-        <div className="px-3.5 py-3 space-y-2.5 text-xs">
+        <div className="px-3.5 py-2.5 space-y-2 text-xs">
           {/* Global Master Batch Toggles */}
           <div>
             <div className="flex items-center gap-2">
@@ -380,32 +380,70 @@ const InspectorInner: React.FC<InspectorProps> = ({
             </div>
           </div>
 
-          {/* Batch Effects: one compact row each */}
-          <div className={`space-y-1.5 pt-2 border-t ${theme === 'light' ? 'border-slate-200' : 'border-slate-800'}`}>
-            <div className={`text-[10px] font-mono font-semibold uppercase tracking-wider ${theme === 'light' ? 'text-slate-500' : 'text-slate-400'}`}>
-              Effects (average)
+          {/* Batch Effects Section */}
+          <div className={`space-y-2 pt-2 border-t ${theme === 'light' ? 'border-slate-200' : 'border-slate-800'}`}>
+            <div className={`flex items-center justify-between text-[10px] font-mono font-semibold uppercase tracking-wider ${
+              theme === 'light' ? 'text-slate-500' : 'text-slate-400'
+            }`}>
+              <span>Group Effects & DSP</span>
             </div>
-            {(
-              [
-                { key: 'saturation', label: 'Saturation', val: avgSat, accent: 'accent-amber-500', tone: 'text-amber-500' },
-                { key: 'reverb', label: 'Reverb', val: avgReverb, accent: 'accent-purple-500', tone: 'text-purple-500' },
-                { key: 'compression', label: 'Compression', val: avgComp, accent: 'accent-cyan-500', tone: 'text-cyan-500' },
-              ] as const
-            ).map((r) => (
-              <label key={r.key} className="grid grid-cols-[76px_1fr_44px] items-center gap-2 text-[11px]">
-                <span className={theme === 'light' ? 'text-slate-700' : 'text-slate-300'}>{r.label}</span>
-                <input
-                  type="range"
-                  min="0"
-                  max="100"
-                  value={r.val}
-                  onMouseDown={() => handleBatchSliderStart(r.key, r.val)}
-                  onChange={(e) => handleBatchSliderChange(r.key, Number(e.target.value), 0, 100)}
-                  className={`w-full ${r.accent} h-1.5 rounded-lg cursor-pointer ${theme === 'light' ? 'bg-slate-200' : 'bg-slate-800'}`}
-                />
-                <span className={`font-mono text-right ${r.tone}`}>{r.val}%</span>
-              </label>
-            ))}
+
+            {/* Batch Saturation */}
+            <div className="space-y-1">
+              <div className="flex justify-between text-[11px]">
+                <span className={theme === 'light' ? 'text-slate-700' : 'text-slate-300'}>Average Saturation</span>
+                <span className="font-mono text-amber-500">{avgSat}%</span>
+              </div>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                value={avgSat}
+                onMouseDown={() => handleBatchSliderStart('saturation', avgSat)}
+                onChange={(e) => handleBatchSliderChange('saturation', Number(e.target.value), 0, 100)}
+                className={`w-full accent-amber-500 h-1.5 rounded-lg cursor-pointer ${
+                  theme === 'light' ? 'bg-slate-200' : 'bg-slate-800'
+                }`}
+              />
+            </div>
+
+            {/* Batch Reverb */}
+            <div className="space-y-1">
+              <div className="flex justify-between text-[11px]">
+                <span className={theme === 'light' ? 'text-slate-700' : 'text-slate-300'}>Average Reverb</span>
+                <span className="font-mono text-purple-500">{avgReverb}%</span>
+              </div>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                value={avgReverb}
+                onMouseDown={() => handleBatchSliderStart('reverb', avgReverb)}
+                onChange={(e) => handleBatchSliderChange('reverb', Number(e.target.value), 0, 100)}
+                className={`w-full accent-purple-500 h-1.5 rounded-lg cursor-pointer ${
+                  theme === 'light' ? 'bg-slate-200' : 'bg-slate-800'
+                }`}
+              />
+            </div>
+
+            {/* Batch Compression */}
+            <div className="space-y-1">
+              <div className="flex justify-between text-[11px]">
+                <span className={theme === 'light' ? 'text-slate-700' : 'text-slate-300'}>Average Compression</span>
+                <span className="font-mono text-cyan-500">{avgComp}%</span>
+              </div>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                value={avgComp}
+                onMouseDown={() => handleBatchSliderStart('compression', avgComp)}
+                onChange={(e) => handleBatchSliderChange('compression', Number(e.target.value), 0, 100)}
+                className={`w-full accent-cyan-500 h-1.5 rounded-lg cursor-pointer ${
+                  theme === 'light' ? 'bg-slate-200' : 'bg-slate-800'
+                }`}
+              />
+            </div>
           </div>
 
           {/* Selected Tracks List */}
@@ -545,7 +583,7 @@ const InspectorInner: React.FC<InspectorProps> = ({
         </div>
       </div>
 
-      <div className="px-3.5 py-3 space-y-2.5 text-xs">
+      <div className="px-3.5 py-2.5 space-y-2 text-xs">
         {/* Automatic Assessment Guidance Notice (Slide 1) */}
         {(() => {
           const freqWarning = showGuidance ? getFrequencyAssessment(selectedBubble) : null;
@@ -694,51 +732,118 @@ const InspectorInner: React.FC<InspectorProps> = ({
           </div>
         </div>
 
-        {/* Size and effects: one compact row each (label, slider, value) */}
-        {(
-          [
-            { section: 'Size', key: 'width', label: 'Width', min: 50, max: 300, unit: 'px', accent: 'accent-indigo-500', tone: 'text-indigo-500', title: 'Stereo spread: how wide it sounds' },
-            { section: 'Size', key: 'height', label: 'Height', min: 40, max: 200, unit: 'px', accent: 'accent-emerald-500', tone: 'text-emerald-500', title: 'Frequency span: how much of the range it covers' },
-            { section: 'Effects', key: 'saturation', label: 'Saturation', min: 0, max: 100, unit: '%', accent: 'accent-amber-500', tone: 'text-amber-500', title: 'Saturation / distortion' },
-            { section: 'Effects', key: 'reverb', label: 'Reverb', min: 0, max: 100, unit: '%', accent: 'accent-purple-500', tone: 'text-purple-500', title: 'Reverb' },
-            { section: 'Effects', key: 'compression', label: 'Compression', min: 0, max: 100, unit: '%', accent: 'accent-cyan-500', tone: 'text-cyan-500', title: 'Compression' },
-          ] as const
-        ).reduce<React.ReactNode[]>((out, r, i, all) => {
-          if (i === 0 || all[i - 1].section !== r.section) {
-            out.push(
-              <div
-                key={`h-${r.section}`}
-                className={`pt-2 border-t text-[10px] font-mono font-semibold uppercase tracking-wider ${
-                  theme === 'light' ? 'border-slate-200 text-slate-500' : 'border-slate-800 text-slate-400'
-                }`}
-              >
-                {r.section}
-              </div>
-            );
-          }
-          out.push(
-            <label key={r.key} title={r.title} className="grid grid-cols-[76px_1fr_44px] items-center gap-2 text-[11px]">
-              <span className={theme === 'light' ? 'text-slate-700' : 'text-slate-300'}>{r.label}</span>
-              <input
-                type="range"
-                min={r.min}
-                max={r.max}
-                value={selectedBubble[r.key]}
-                onChange={(e) => handleChange(r.key, Number(e.target.value))}
-                className={`w-full ${r.accent} h-1.5 rounded-lg cursor-pointer ${theme === 'light' ? 'bg-slate-200' : 'bg-slate-800'}`}
-              />
-              <span className={`font-mono text-right ${r.tone}`}>
-                {selectedBubble[r.key]}
-                {r.unit}
-              </span>
-            </label>
-          );
-          return out;
-        }, [])}
+        {/* Physical Dimensions */}
+        <div className={`space-y-2 pt-2 border-t ${theme === 'light' ? 'border-slate-200' : 'border-slate-800'}`}>
+          <div className={`flex items-center justify-between text-[10px] font-mono font-semibold uppercase tracking-wider ${
+            theme === 'light' ? 'text-slate-500' : 'text-slate-400'
+          }`}>
+            <span>Physical Dimensions</span>
+            <span className="text-indigo-500">Stretch Handles</span>
+          </div>
+
+          {/* Width (Stereo Spread) */}
+          <div className="space-y-1">
+            <div className="flex justify-between text-[11px]">
+              <span className={theme === 'light' ? 'text-slate-700' : 'text-slate-300'}>Width (Perceived Stereo Width)</span>
+              <span className="font-mono text-indigo-500">{selectedBubble.width}px</span>
+            </div>
+            <input
+              type="range"
+              min="50"
+              max="300"
+              value={selectedBubble.width}
+              onChange={(e) => handleChange('width', Number(e.target.value))}
+              className={`w-full accent-indigo-500 h-1.5 rounded-lg cursor-pointer ${
+                theme === 'light' ? 'bg-slate-200' : 'bg-slate-800'
+              }`}
+            />
+          </div>
+
+          {/* Height (Frequency Span) */}
+          <div className="space-y-1">
+            <div className="flex justify-between text-[11px]">
+              <span className={theme === 'light' ? 'text-slate-700' : 'text-slate-300'}>Height (Vertical Frequency Span)</span>
+              <span className="font-mono text-emerald-500">{selectedBubble.height}px</span>
+            </div>
+            <input
+              type="range"
+              min="40"
+              max="200"
+              value={selectedBubble.height}
+              onChange={(e) => handleChange('height', Number(e.target.value))}
+              className={`w-full accent-emerald-500 h-1.5 rounded-lg cursor-pointer ${
+                theme === 'light' ? 'bg-slate-200' : 'bg-slate-800'
+              }`}
+            />
+          </div>
+        </div>
+
+        {/* Effect Modifiers */}
+        <div className={`space-y-2 pt-2 border-t ${theme === 'light' ? 'border-slate-200' : 'border-slate-800'}`}>
+          <div className={`flex items-center justify-between text-[10px] font-mono font-semibold uppercase tracking-wider ${
+            theme === 'light' ? 'text-slate-500' : 'text-slate-400'
+          }`}>
+            <span>Effect Modifiers</span>
+          </div>
+
+          {/* Saturation/Distortion */}
+          <div className="space-y-1">
+            <div className="flex justify-between text-[11px]">
+              <span className={theme === 'light' ? 'text-slate-700' : 'text-slate-300'}>Saturation/Distortion</span>
+              <span className="font-mono text-amber-500">{selectedBubble.saturation}%</span>
+            </div>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value={selectedBubble.saturation}
+              onChange={(e) => handleChange('saturation', Number(e.target.value))}
+              className={`w-full accent-amber-500 h-1.5 rounded-lg cursor-pointer ${
+                theme === 'light' ? 'bg-slate-200' : 'bg-slate-800'
+              }`}
+            />
+          </div>
+
+          {/* Reverb */}
+          <div className="space-y-1">
+            <div className="flex justify-between text-[11px]">
+              <span className={theme === 'light' ? 'text-slate-700' : 'text-slate-300'}>Reverb</span>
+              <span className="font-mono text-purple-500">{selectedBubble.reverb}%</span>
+            </div>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value={selectedBubble.reverb}
+              onChange={(e) => handleChange('reverb', Number(e.target.value))}
+              className={`w-full accent-purple-500 h-1.5 rounded-lg cursor-pointer ${
+                theme === 'light' ? 'bg-slate-200' : 'bg-slate-800'
+              }`}
+            />
+          </div>
+
+          {/* Compression */}
+          <div className="space-y-1">
+            <div className="flex justify-between text-[11px]">
+              <span className={theme === 'light' ? 'text-slate-700' : 'text-slate-300'}>Compression</span>
+              <span className="font-mono text-cyan-500">{selectedBubble.compression}%</span>
+            </div>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value={selectedBubble.compression}
+              onChange={(e) => handleChange('compression', Number(e.target.value))}
+              className={`w-full accent-cyan-500 h-1.5 rounded-lg cursor-pointer ${
+                theme === 'light' ? 'bg-slate-200' : 'bg-slate-800'
+              }`}
+            />
+          </div>
+        </div>
 
         {/* Track Notes */}
         {showNotes && (
-          <div className={`space-y-1.5 pt-2 border-t ${theme === 'light' ? 'border-slate-200' : 'border-slate-800/80'}`}>
+          <div className={`space-y-1 pt-2 border-t ${theme === 'light' ? 'border-slate-200' : 'border-slate-800/80'}`}>
             <div className={`flex items-center justify-between text-[10px] font-mono font-semibold uppercase tracking-wider ${
               theme === 'light' ? 'text-slate-500' : 'text-slate-400'
             }`}>
@@ -749,7 +854,7 @@ const InspectorInner: React.FC<InspectorProps> = ({
               onChange={(e) => handleChange('notes', e.target.value)}
               placeholder="Document your mixing rationale (e.g., '1176 fast attack to tame transients, 250Hz cut to clean mud')..."
               rows={2}
-              className={`w-full border rounded-lg p-2 text-xs resize-none focus:outline-none focus:border-indigo-500 ${
+              className={`w-full border rounded-lg px-2 py-1.5 text-xs resize-none focus:outline-none focus:border-indigo-500 ${
                 theme === 'light'
                   ? 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400'
                   : 'bg-slate-900 border-slate-800 text-slate-200 placeholder-slate-600'
