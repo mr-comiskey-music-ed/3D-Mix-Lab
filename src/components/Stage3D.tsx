@@ -18,6 +18,10 @@ import {
 } from '../stage/roomMath';
 import { sphereImage } from '../stage/sphereShade';
 
+/** Sounds right at the front (0-5% depth) get extra prominence. */
+const UP_FRONT_DEPTH = 5;
+const isUpFront = (b: SoundBubble) => depthOf(b) <= UP_FRONT_DEPTH;
+
 interface Stage3DProps {
   bubbles: SoundBubble[];
   selectedId: string | null;
@@ -394,7 +398,7 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
           bw: body.bw,
           bh: body.bh,
           depthZ: p.z,
-          fade: 0.55 + 0.45 * t,
+          fade: Math.min(1, 0.55 + 0.45 * t + (isUpFront(b) ? 0.1 : 0)),
           floor: viewMode === 'top' ? null : { x: fl.x, y: fl.y, rx: sh.rx, ry: sh.ry, rot: sh.rot },
           drift: { x: (bk.x - p.x) * 0.5, y: (bk.y - p.y) * 0.5 },
           light: lighting(cam, C, axes, body, true),
@@ -428,6 +432,11 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
   // CLOSE_DEPTH — shows through: the front one turns a little see-through, and the hidden
   // one gets its outline and a tint of its color drawn on top.
   const CLOSE_DEPTH = 25;
+  // Sounds right at the front (0-5% depth) get extra prominence: for overlaps they count as
+  // FRONT_BOOST depth points further forward, so less shows through them.
+  const FRONT_BOOST = 10;
+  const lead = (b: SoundBubble) => (isUpFront(b) ? FRONT_BOOST : 0);
+  const gapBehind = (front: Drawn, back: Drawn) => depthOf(back.b) - depthOf(front.b) + lead(front.b) - lead(back.b);
   const paintOrder = [...drawn.filter((d) => isDimmed(d.b)), ...drawn.filter((d) => !isDimmed(d.b))];
   const covers = (front: Drawn, back: Drawn) =>
     Math.abs(back.cx - front.cx) <= front.bw * 0.9 && Math.abs(back.cy - front.cy) <= front.bh * 0.9;
@@ -446,13 +455,13 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
         (f) =>
           f !== back &&
           f.depthZ < back.depthZ &&
-          depthOf(back.b) - depthOf(f.b) <= CLOSE_DEPTH &&
+          gapBehind(f, back) <= CLOSE_DEPTH &&
           covers(f, back)
       );
       if (front) {
-        const k = 1 - (depthOf(back.b) - depthOf(front.b)) / CLOSE_DEPTH;
+        const k = Math.max(0, 1 - gapBehind(front, back) / CLOSE_DEPTH);
         showThrough.push({ d: back, k });
-        soften[front.b.id] = Math.min(soften[front.b.id] ?? 1, 1 - 0.22 * k);
+        soften[front.b.id] = Math.min(soften[front.b.id] ?? 1, 1 - 0.15 * k);
       }
     });
   }
@@ -969,10 +978,10 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
               ry={d.ry}
               transform={`rotate(${d.rot} ${d.cx} ${d.cy})`}
               fill={d.b.color}
-              fillOpacity={0.04 + 0.14 * k}
+              fillOpacity={0.03 + 0.08 * k}
               stroke={d.b.color}
-              strokeOpacity={0.3 + 0.6 * k}
-              strokeWidth={1.2 + 1 * k}
+              strokeOpacity={0.15 + 0.4 * k}
+              strokeWidth={1 + 0.5 * k}
             />
           ))}
         </g>
