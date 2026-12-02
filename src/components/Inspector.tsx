@@ -66,6 +66,9 @@ const InspectorInner: React.FC<InspectorProps> = ({
   showNotes = true,
 }) => {
   // Hooks must run on every render, so this lives above the early returns below.
+  // Track Notes stay a small "Add a note" button until used, to save room.
+  const [notesOpen, setNotesOpen] = React.useState(false);
+  React.useEffect(() => setNotesOpen(false), [selectedBubble?.id]);
   const batchStartRef = React.useRef<{ prop: string; startSliderVal: number; startMap: Map<string, number> } | null>(null);
 
   if (!isOpen) {
@@ -335,6 +338,11 @@ const InspectorInner: React.FC<InspectorProps> = ({
                   theme === 'light' ? 'bg-slate-200' : 'bg-slate-800'
                 }`}
               />
+              <div className="flex justify-between text-[9px] text-slate-500 font-mono">
+                <span>Low/Sub</span>
+                <span>Mid</span>
+                <span>High/Air</span>
+              </div>
             </div>
 
             {/* Batch Depth Z */}
@@ -377,6 +385,11 @@ const InspectorInner: React.FC<InspectorProps> = ({
                   theme === 'light' ? 'bg-slate-200' : 'bg-slate-800'
                 }`}
               />
+              <div className="flex justify-between text-[9px] text-slate-500 font-mono">
+                <span>Front (loud)</span>
+                <span>Mid</span>
+                <span>Far (quiet)</span>
+              </div>
             </div>
           </div>
 
@@ -681,6 +694,11 @@ const InspectorInner: React.FC<InspectorProps> = ({
                 theme === 'light' ? 'bg-slate-200' : 'bg-slate-800'
               }`}
             />
+            <div className="flex justify-between text-[9px] text-slate-500 font-mono">
+              <span>Low/Sub</span>
+              <span>Mid</span>
+              <span>High/Air</span>
+            </div>
             {(() => {
               const target = showGuidance ? getInstrumentTargetRange(selectedBubble) : null;
               if (!target) return null;
@@ -729,6 +747,11 @@ const InspectorInner: React.FC<InspectorProps> = ({
                 theme === 'light' ? 'bg-slate-200' : 'bg-slate-800'
               }`}
             />
+            <div className="flex justify-between text-[9px] text-slate-500 font-mono">
+              <span>Front (loud)</span>
+              <span>Mid</span>
+              <span>Far (quiet)</span>
+            </div>
           </div>
         </div>
 
@@ -844,12 +867,26 @@ const InspectorInner: React.FC<InspectorProps> = ({
         {/* Track Notes */}
         {showNotes && (
           <div className={`space-y-1 pt-2 border-t ${theme === 'light' ? 'border-slate-200' : 'border-slate-800/80'}`}>
+            {!notesOpen && !selectedBubble.notes ? (
+              <button
+                onClick={() => setNotesOpen(true)}
+                className={`w-full py-1 rounded-md text-[11px] font-semibold border border-dashed flex items-center justify-center gap-1 transition ${
+                  theme === 'light'
+                    ? 'border-slate-300 text-slate-500 hover:text-slate-800 hover:bg-slate-50'
+                    : 'border-slate-700 text-slate-400 hover:text-white hover:bg-slate-900'
+                }`}
+              >
+                + Add a note
+              </button>
+            ) : (
+            <>
             <div className={`flex items-center justify-between text-[10px] font-mono font-semibold uppercase tracking-wider ${
               theme === 'light' ? 'text-slate-500' : 'text-slate-400'
             }`}>
               <span>Track Notes</span>
             </div>
             <textarea
+              autoFocus={notesOpen && !selectedBubble.notes}
               value={selectedBubble.notes}
               onChange={(e) => handleChange('notes', e.target.value)}
               placeholder="Document your mixing rationale (e.g., '1176 fast attack to tame transients, 250Hz cut to clean mud')..."
@@ -860,6 +897,8 @@ const InspectorInner: React.FC<InspectorProps> = ({
                   : 'bg-slate-900 border-slate-800 text-slate-200 placeholder-slate-600'
               }`}
             />
+            </>
+            )}
           </div>
         )}
       </div>
