@@ -1,3 +1,4 @@
+import { withTrackColor } from '../utils/trackColors';
 import { Challenge, SoundBubble } from '../types';
 // The starting ("flawed") diagram for each challenge lives in challengeDiagrams.json,
 // so the in-app "Save problem diagram" tool can rewrite the diagrams without touching
@@ -5,7 +6,7 @@ import { Challenge, SoundBubble } from '../types';
 import CHALLENGE_DIAGRAMS from './challengeDiagrams.json';
 
 const diagram = (id: string): SoundBubble[] =>
-  ((CHALLENGE_DIAGRAMS as unknown as Record<string, SoundBubble[]>)[id] ?? []);
+  ((CHALLENGE_DIAGRAMS as unknown as Record<string, SoundBubble[]>)[id] ?? []).map(withTrackColor);
 
 export const MIXING_CHALLENGES: Challenge[] = [
   {

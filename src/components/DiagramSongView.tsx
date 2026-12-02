@@ -47,7 +47,11 @@ function workFor(song: DiagramSong, saved: SoundBubble[] | undefined): SoundBubb
   const start = startingDiagram(song.bubbles);
   if (!saved) return start;
   const byId = new Map(saved.map((b) => [b.id, b]));
-  return start.map((b) => byId.get(b.id) ?? b);
+  // Colors always come from the answer key (so they follow the current color scheme).
+  return start.map((b) => {
+    const s = byId.get(b.id);
+    return s ? { ...s, color: b.color } : b;
+  });
 }
 
 /**

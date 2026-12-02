@@ -1,6 +1,7 @@
+import { withTrackColor } from '../utils/trackColors';
 import { ExampleTrack } from '../types';
 
-export const EXAMPLE_TRACKS: ExampleTrack[] = [
+const RAW_EXAMPLE_TRACKS: ExampleTrack[] = [
   {
     "id": "example-pop",
     "title": "Neon Nights (Modern Pop / Synthwave)",
@@ -579,3 +580,6 @@ export const EXAMPLE_TRACKS: ExampleTrack[] = [
     ]
   }
 ];
+
+/** Example mixes, with track colors by instrument type. */
+export const EXAMPLE_TRACKS: ExampleTrack[] = RAW_EXAMPLE_TRACKS.map((t) => ({ ...t, bubbles: t.bubbles.map(withTrackColor) }));

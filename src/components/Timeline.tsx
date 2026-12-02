@@ -551,10 +551,14 @@ export const Timeline: React.FC<TimelineProps> = ({
                 onSelectBubble(bubble.id);
                 onSelectRegion?.(null);
               }}
-              className={`h-7 px-2 border-b border-slate-800/40 flex items-center justify-between text-xs cursor-pointer transition ${
-                selectedId === bubble.id
-                  ? 'bg-indigo-950/40 text-white font-semibold'
-                  : 'hover:bg-slate-900 text-slate-300'
+              className={`h-7 px-2 border-b flex items-center justify-between text-xs cursor-pointer transition ${
+                theme === 'light'
+                  ? selectedId === bubble.id
+                    ? 'border-slate-200 bg-indigo-50 text-slate-900 font-semibold'
+                    : 'border-slate-200 hover:bg-slate-100 text-slate-700'
+                  : selectedId === bubble.id
+                  ? 'border-slate-800/40 bg-indigo-950/40 text-white font-semibold'
+                  : 'border-slate-800/40 hover:bg-slate-900 text-slate-300'
               }`}
             >
               <div className="flex items-center gap-1.5 truncate">
@@ -571,7 +575,9 @@ export const Timeline: React.FC<TimelineProps> = ({
                   handleAddRegion(bubble);
                 }}
                 title="Add a block at the playhead"
-                className="w-4 h-4 rounded hover:bg-slate-800 text-slate-400 hover:text-indigo-400 flex items-center justify-center text-[10px] transition"
+                className={`w-4 h-4 rounded flex items-center justify-center text-[10px] transition ${
+                  theme === 'light' ? 'hover:bg-slate-200 text-slate-500 hover:text-indigo-600' : 'hover:bg-slate-800 text-slate-400 hover:text-indigo-400'
+                }`}
               >
                 <Plus className="w-3 h-3" />
               </button>
@@ -607,14 +613,16 @@ export const Timeline: React.FC<TimelineProps> = ({
             onPointerUp={handleRulerPointerUp}
             onPointerCancel={handleRulerPointerUp}
             title="Click or drag to move the playhead"
-            className="h-6 border-b border-slate-800 bg-slate-900/40 cursor-ew-resize relative flex items-center text-[9px] font-mono text-slate-500 shrink-0 touch-none"
+            className={`h-6 border-b cursor-ew-resize relative flex items-center text-[9px] font-mono shrink-0 touch-none ${
+              theme === 'light' ? 'border-slate-200 bg-slate-100 text-slate-500' : 'border-slate-800 bg-slate-900/40 text-slate-500'
+            }`}
           >
             {Array.from({ length: 8 }).map((_, i) => {
               const sec = Math.round((i / 7) * safeDuration);
               return (
                 <div
                   key={i}
-                  className="absolute -translate-x-1/2 border-l border-slate-700 h-3 flex items-end pl-1"
+                  className={`absolute -translate-x-1/2 border-l h-3 flex items-end pl-1 ${theme === 'light' ? 'border-slate-300' : 'border-slate-700'}`}
                   style={{ left: `${(i / 7) * 100}%` }}
                 >
                   {formatSeconds(sec)}
@@ -639,8 +647,8 @@ export const Timeline: React.FC<TimelineProps> = ({
               return (
                 <div
                   key={bubble.id}
-                  className={`h-7 border-b border-slate-800/40 relative flex items-center ${
-                    selectedId === bubble.id ? 'bg-indigo-950/20' : ''
+                  className={`h-7 border-b relative flex items-center ${theme === 'light' ? 'border-slate-200' : 'border-slate-800/40'} ${
+                    selectedId === bubble.id ? (theme === 'light' ? 'bg-indigo-50/60' : 'bg-indigo-950/20') : ''
                   }`}
                 >
                   {/* Horizontal Region Blocks */}
