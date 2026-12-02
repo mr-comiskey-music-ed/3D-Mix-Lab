@@ -1,3 +1,4 @@
+import { ThemeMode } from '../types';
 import React, { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, ListChecks, Eye, AlertTriangle, MessageSquareText } from 'lucide-react';
 import { DIAGRAM_SONGS } from '../data/diagramSongs';
@@ -6,6 +7,7 @@ import { MIXING_CHALLENGES } from '../data/challenges';
 import { challengePercent } from '../utils/progress';
 
 interface ReviewBarProps {
+  theme?: ThemeMode;
   row: RosterStudentRow;
   position: number;
   total: number;
@@ -20,7 +22,7 @@ interface ReviewBarProps {
  * The stage shows the student's songs (pick one in the songs strip); your own mix is untouched and comes back on "Done".
  * Left/Right arrow keys move between students.
  */
-export const ReviewBar: React.FC<ReviewBarProps> = ({ row, position, total, onPrev, onNext, onBackToList, onExit }) => {
+export const ReviewBar: React.FC<ReviewBarProps> = ({ row, position, total, onPrev, onNext, onBackToList, onExit, theme = 'dark' }) => {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
@@ -50,7 +52,7 @@ export const ReviewBar: React.FC<ReviewBarProps> = ({ row, position, total, onPr
     'p-1.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/10 disabled:opacity-30 disabled:cursor-not-allowed';
 
   return (
-    <div className="fixed top-[116px] left-1/2 -translate-x-1/2 z-40 max-w-[calc(100vw-32px)]" data-no-marquee="true">
+    <div className={`fixed top-[116px] left-1/2 -translate-x-1/2 z-40 max-w-[calc(100vw-32px)] ${theme === 'light' ? 'theme-invert' : ''}`} data-no-marquee="true">
       <div className="flex items-center gap-2 px-3 py-2 rounded-full bg-slate-950/95 border border-sky-500/40 shadow-2xl backdrop-blur-xl text-xs text-slate-200">
         <Eye className="w-4 h-4 text-sky-400 shrink-0" />
         <span className="text-slate-400 shrink-0">

@@ -47,7 +47,11 @@ function workFor(song: DiagramSong, saved: SoundBubble[] | undefined): SoundBubb
   const start = startingDiagram(song.bubbles);
   if (!saved) return start;
   const byId = new Map(saved.map((b) => [b.id, b]));
-  return start.map((b) => byId.get(b.id) ?? b);
+  // Colors always come from the answer key (so they follow the current color scheme).
+  return start.map((b) => {
+    const s = byId.get(b.id);
+    return s ? { ...s, color: b.color } : b;
+  });
 }
 
 /**
@@ -177,6 +181,9 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
 
   return (
     <div id="diagram-song-view" className="w-full h-full flex flex-col overflow-hidden">
+      <div className="flex-1 min-h-0 flex overflow-hidden relative">
+      {/* Song picker, instructions and stage; the inspector runs full height on the right */}
+      <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
       {/* Song picker */}
       <div className={`h-12 border-b px-4 flex items-center gap-1.5 shrink-0 overflow-x-auto ${light ? 'bg-slate-50 border-slate-200' : 'bg-slate-950/90 border-slate-800'}`}>
         <Headphones className="w-4 h-4 text-sky-400 shrink-0 mr-1" />
@@ -419,9 +426,8 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
           )}
         </div>
 
-        {/* Stage, with the song's arrangement (view only) underneath */}
-        <div className="flex-1 min-w-0 flex flex-col">
-        <div className="flex-1 relative">
+        {/* Stage */}
+        <div className="flex-1 min-w-0 relative">
           {answerView ? (
             // The song's real diagram on its own (view only)
             <Stage3D
@@ -461,20 +467,9 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
             </div>
           )}
         </div>
-          <Timeline
-            bubbles={answerView ? song?.bubbles || [] : mine}
-            selectedId={answerView ? null : selectedId}
-            onSelectBubble={(id) => !answerView && setSelectedId(id)}
-            onUpdateBubble={() => {}}
-            currentTime={currentTime}
-            songDuration={songDuration}
-            onSeek={(t) => audioEngine.seek(t)}
-            isOpen={timelineOpen}
-            onToggleOpen={() => setTimelineOpen((v) => !v)}
-            theme={theme}
-            readOnly
-          />
-        </div>
+
+      </div>
+      </div>
 
         <Inspector
           selectedBubble={selected}
@@ -485,8 +480,24 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
           onToggleOpen={() => setInspectorOpen((v) => !v)}
           theme={theme}
           showGuidance={false}
+          showNotes={false}
         />
       </div>
+
+      {/* The song's arrangement (view only), across the full width */}
+      <Timeline
+          bubbles={answerView ? song?.bubbles || [] : mine}
+          selectedId={answerView ? null : selectedId}
+          onSelectBubble={(id) => !answerView && setSelectedId(id)}
+          onUpdateBubble={() => {}}
+          currentTime={currentTime}
+          songDuration={songDuration}
+          onSeek={(t) => audioEngine.seek(t)}
+          isOpen={timelineOpen}
+          onToggleOpen={() => setTimelineOpen((v) => !v)}
+          theme={theme}
+          readOnly
+        />
     </div>
   );
 };

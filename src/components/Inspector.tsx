@@ -34,6 +34,8 @@ interface InspectorProps {
   theme?: ThemeMode;
   /** Show frequency warnings and target ranges (off for ear-training, where they'd give answers away). */
   showGuidance?: boolean;
+  /** Show the Track Notes box (off in Diagram a Song, where notes aren't used). */
+  showNotes?: boolean;
 }
 
 const PRESET_COLORS = [
@@ -61,8 +63,12 @@ const InspectorInner: React.FC<InspectorProps> = ({
   onToggleOpen,
   theme = 'dark',
   showGuidance = true,
+  showNotes = true,
 }) => {
   // Hooks must run on every render, so this lives above the early returns below.
+  // Track Notes stay a small "Add a note" button until used, to save room.
+  const [notesOpen, setNotesOpen] = React.useState(false);
+  React.useEffect(() => setNotesOpen(false), [selectedBubble?.id]);
   const batchStartRef = React.useRef<{ prop: string; startSliderVal: number; startMap: Map<string, number> } | null>(null);
 
   if (!isOpen) {
@@ -165,7 +171,7 @@ const InspectorInner: React.FC<InspectorProps> = ({
         }`}
       >
         {/* Sticky Header */}
-        <div className={`p-3.5 border-b flex items-center justify-between sticky top-0 backdrop-blur z-10 ${
+        <div className={`h-12 px-3.5 shrink-0 border-b flex items-center justify-between sticky top-0 backdrop-blur z-10 ${
           theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-slate-950/95 border-slate-800'
         }`}>
           <div className="flex items-center gap-2">
@@ -226,16 +232,9 @@ const InspectorInner: React.FC<InspectorProps> = ({
         </div>
 
         {/* Batch Controls Content */}
-        <div className="p-4 space-y-5 text-xs">
+        <div className="px-3.5 py-2.5 space-y-2 roomy:px-4 roomy:py-3.5 roomy:space-y-3.5 roomier:py-4 roomier:space-y-5 text-xs">
           {/* Global Master Batch Toggles */}
-          <div className={`p-3 rounded-xl border space-y-3 ${
-            theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-slate-900/60 border-slate-800'
-          }`}>
-            <span className={`text-[10px] font-mono font-semibold uppercase tracking-wider block ${
-              theme === 'light' ? 'text-slate-500' : 'text-slate-400'
-            }`}>
-              Group Master Control
-            </span>
+          <div>
             <div className="flex items-center gap-2">
               <button
                 onClick={() => handleBatchUpdate((b) => ({ ...b, mute: !allMuted }))}
@@ -267,18 +266,18 @@ const InspectorInner: React.FC<InspectorProps> = ({
           </div>
 
           {/* Batch Spatial Sliders */}
-          <div className="space-y-3">
-            <div className={`flex items-center justify-between text-[11px] font-mono font-semibold uppercase tracking-wider ${
+          <div className="space-y-2 roomy:space-y-3">
+            <div className={`flex items-center justify-between text-[10px] font-mono font-semibold uppercase tracking-wider ${
               theme === 'light' ? 'text-slate-500' : 'text-slate-400'
             }`}>
-              <span>Group Spatial Adjust (Relative)</span>
+              <span>Position (moves together)</span>
               <span className="text-indigo-500">X / Y / Z</span>
             </div>
 
             {/* Batch Pan X */}
             <div className="space-y-1">
               <div className="flex justify-between text-[11px]">
-                <span className={theme === 'light' ? 'text-slate-700' : 'text-slate-300'}>Average Stereo Pan</span>
+                <span className={theme === 'light' ? 'text-slate-700' : 'text-slate-300'}>Pan (average)</span>
                 <span className="font-mono text-indigo-500 font-semibold flex items-center gap-1">
                   {avgPan > 0 ? `+${avgPan} Right` : avgPan < 0 ? `${avgPan} Left` : '0 Center'}
                   {avgPan === 0 && (
@@ -323,7 +322,7 @@ const InspectorInner: React.FC<InspectorProps> = ({
             {/* Batch Frequency Y */}
             <div className="space-y-1">
               <div className="flex justify-between text-[11px]">
-                <span className={theme === 'light' ? 'text-slate-700' : 'text-slate-300'}>Average Frequency Band</span>
+                <span className={theme === 'light' ? 'text-slate-700' : 'text-slate-300'}>Frequency (average)</span>
                 <span className="font-mono text-emerald-500">
                   {avgFreq}% ({avgFreq <= 25 ? 'Low' : avgFreq <= 75 ? 'Mid' : 'High'})
                 </span>
@@ -339,12 +338,17 @@ const InspectorInner: React.FC<InspectorProps> = ({
                   theme === 'light' ? 'bg-slate-200' : 'bg-slate-800'
                 }`}
               />
+              <div className="flex justify-between text-[9px] text-slate-500 font-mono">
+                <span>Low/Sub</span>
+                <span>Mid</span>
+                <span>High</span>
+              </div>
             </div>
 
             {/* Batch Depth Z */}
             <div className="space-y-1">
               <div className="flex justify-between text-[11px]">
-                <span className={theme === 'light' ? 'text-slate-700' : 'text-slate-300'}>Average Depth Z / Volume</span>
+                <span className={theme === 'light' ? 'text-slate-700' : 'text-slate-300'}>Depth (average)</span>
                 <span className="font-mono text-sky-500">
                   {Math.round(selectedBubbles.reduce((s, b) => s + b.z, 0) / count)}%
                 </span>
@@ -381,12 +385,17 @@ const InspectorInner: React.FC<InspectorProps> = ({
                   theme === 'light' ? 'bg-slate-200' : 'bg-slate-800'
                 }`}
               />
+              <div className="flex justify-between text-[9px] text-slate-500 font-mono">
+                <span>Front (loud)</span>
+                <span>Mid</span>
+                <span>Far (quiet)</span>
+              </div>
             </div>
           </div>
 
           {/* Batch Effects Section */}
-          <div className={`space-y-3 pt-2 border-t ${theme === 'light' ? 'border-slate-200' : 'border-slate-800'}`}>
-            <div className={`flex items-center justify-between text-[11px] font-mono font-semibold uppercase tracking-wider ${
+          <div className={`space-y-2 roomy:space-y-3 pt-2 roomy:pt-3 border-t ${theme === 'light' ? 'border-slate-200' : 'border-slate-800'}`}>
+            <div className={`flex items-center justify-between text-[10px] font-mono font-semibold uppercase tracking-wider ${
               theme === 'light' ? 'text-slate-500' : 'text-slate-400'
             }`}>
               <span>Group Effects & DSP</span>
@@ -451,36 +460,31 @@ const InspectorInner: React.FC<InspectorProps> = ({
           </div>
 
           {/* Selected Tracks List */}
-          <div className={`space-y-2 pt-2 border-t ${theme === 'light' ? 'border-slate-200' : 'border-slate-800'}`}>
+          <div className={`space-y-1.5 roomy:space-y-3 pt-2 roomy:pt-3 border-t ${theme === 'light' ? 'border-slate-200' : 'border-slate-800'}`}>
             <span className={`text-[10px] font-mono font-semibold uppercase tracking-wider block ${
               theme === 'light' ? 'text-slate-500' : 'text-slate-400'
             }`}>
-              Selected Tracks in Group ({count})
+              Selected ({count})
             </span>
-            <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+            <div className="flex flex-wrap gap-1">
               {selectedBubbles.map((bubble) => (
-                <div
+                <span
                   key={bubble.id}
-                  className={`flex items-center justify-between p-2 rounded-lg border text-xs ${
-                    theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-slate-900 border-slate-800'
+                  className={`flex items-center gap-1 pl-1.5 pr-0.5 py-0.5 rounded-md border text-[11px] max-w-full ${
+                    theme === 'light' ? 'bg-slate-50 border-slate-200 text-slate-800' : 'bg-slate-900 border-slate-800 text-slate-200'
                   }`}
                 >
-                  <div className="flex items-center gap-2 overflow-hidden">
-                    <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: bubble.color }} />
-                    <span className={`font-medium truncate ${theme === 'light' ? 'text-slate-800' : 'text-slate-200'}`}>
-                      {bubble.name}
-                    </span>
-                  </div>
+                  <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: bubble.color }} />
+                  <span className="truncate">{bubble.name}</span>
                   <button
                     onClick={() => handleRemoveFromSelection(bubble.id)}
                     title="Remove from selection"
-                    className={`text-[10px] px-1.5 py-0.5 rounded transition ${
-                      theme === 'light' ? 'hover:bg-slate-200 text-slate-500 hover:text-slate-800' : 'hover:bg-slate-800 text-slate-400 hover:text-white'
-                    }`}
+                    aria-label={`Remove ${bubble.name} from selection`}
+                    className={`px-1 rounded leading-none ${theme === 'light' ? 'hover:bg-slate-200 text-slate-400 hover:text-slate-800' : 'hover:bg-slate-800 text-slate-500 hover:text-white'}`}
                   >
-                    Remove
+                    ×
                   </button>
-                </div>
+                </span>
               ))}
             </div>
           </div>
@@ -498,7 +502,7 @@ const InspectorInner: React.FC<InspectorProps> = ({
           theme === 'light' ? 'bg-white border-slate-300 text-slate-800' : 'bg-slate-950/95 border-slate-800 text-slate-300'
         }`}
       >
-        <div className={`p-3.5 border-b flex items-center justify-between sticky top-0 backdrop-blur z-10 ${
+        <div className={`h-12 px-3.5 shrink-0 border-b flex items-center justify-between sticky top-0 backdrop-blur z-10 ${
           theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-slate-950/90 border-slate-800'
         }`}>
           <div className="flex items-center gap-2">
@@ -544,7 +548,7 @@ const InspectorInner: React.FC<InspectorProps> = ({
       }`}
     >
       {/* Header */}
-      <div className={`p-3.5 border-b flex items-center justify-between sticky top-0 backdrop-blur z-10 ${
+      <div className={`h-12 px-3.5 shrink-0 border-b flex items-center justify-between sticky top-0 backdrop-blur z-10 ${
         theme === 'light' ? 'bg-slate-50 border-slate-200' : 'bg-slate-950/90 border-slate-800'
       }`}>
         <div className="flex items-center gap-2">
@@ -592,7 +596,7 @@ const InspectorInner: React.FC<InspectorProps> = ({
         </div>
       </div>
 
-      <div className="p-4 space-y-5 text-xs">
+      <div className="px-3.5 py-2.5 space-y-2 roomy:px-4 roomy:py-3.5 roomy:space-y-3.5 roomier:py-4 roomier:space-y-5 text-xs">
         {/* Automatic Assessment Guidance Notice (Slide 1) */}
         {(() => {
           const freqWarning = showGuidance ? getFrequencyAssessment(selectedBubble) : null;
@@ -620,11 +624,11 @@ const InspectorInner: React.FC<InspectorProps> = ({
         })()}
 
         {/* 3D Coordinates Section */}
-        <div className="space-y-3">
-          <div className={`flex items-center justify-between text-[11px] font-mono font-semibold uppercase tracking-wider ${
+        <div className="space-y-2 roomy:space-y-3">
+          <div className={`flex items-center justify-between text-[10px] font-mono font-semibold uppercase tracking-wider ${
             theme === 'light' ? 'text-slate-500' : 'text-slate-400'
           }`}>
-            <span>3D Spatial Coordinates</span>
+            <span>Position</span>
             <span className="text-indigo-500">X / Y / Z</span>
           </div>
 
@@ -673,7 +677,7 @@ const InspectorInner: React.FC<InspectorProps> = ({
           </div>
 
           {/* Frequency Y */}
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             <div className="flex justify-between text-[11px]">
               <span className={theme === 'light' ? 'text-slate-700' : 'text-slate-300'}>Y: Frequency</span>
               <span className="font-mono text-emerald-500 font-semibold">
@@ -691,9 +695,9 @@ const InspectorInner: React.FC<InspectorProps> = ({
               }`}
             />
             <div className="flex justify-between text-[9px] text-slate-500 font-mono">
-              <span>0% Low/Sub</span>
-              <span>50% Mid</span>
-              <span>100% High/Air</span>
+              <span>Low/Sub</span>
+              <span>Mid</span>
+              <span>High</span>
             </div>
             {(() => {
               const target = showGuidance ? getInstrumentTargetRange(selectedBubble) : null;
@@ -744,16 +748,16 @@ const InspectorInner: React.FC<InspectorProps> = ({
               }`}
             />
             <div className="flex justify-between text-[9px] text-slate-500 font-mono">
-              <span>0% (Front)</span>
-              <span>50% (Mid)</span>
-              <span>100% (Far)</span>
+              <span>Front (loud)</span>
+              <span>Mid</span>
+              <span>Far (quiet)</span>
             </div>
           </div>
         </div>
 
         {/* Physical Dimensions */}
-        <div className={`space-y-3 pt-2 border-t ${theme === 'light' ? 'border-slate-200' : 'border-slate-800'}`}>
-          <div className={`flex items-center justify-between text-[11px] font-mono font-semibold uppercase tracking-wider ${
+        <div className={`space-y-2 roomy:space-y-3 pt-2 roomy:pt-3 border-t ${theme === 'light' ? 'border-slate-200' : 'border-slate-800'}`}>
+          <div className={`flex items-center justify-between text-[10px] font-mono font-semibold uppercase tracking-wider ${
             theme === 'light' ? 'text-slate-500' : 'text-slate-400'
           }`}>
             <span>Physical Dimensions</span>
@@ -763,7 +767,7 @@ const InspectorInner: React.FC<InspectorProps> = ({
           {/* Width (Stereo Spread) */}
           <div className="space-y-1">
             <div className="flex justify-between text-[11px]">
-              <span className={theme === 'light' ? 'text-slate-700' : 'text-slate-300'}>Width (Stereo Spread)</span>
+              <span className={theme === 'light' ? 'text-slate-700' : 'text-slate-300'}>Width (Perceived Stereo Width)</span>
               <span className="font-mono text-indigo-500">{selectedBubble.width}px</span>
             </div>
             <input
@@ -776,15 +780,12 @@ const InspectorInner: React.FC<InspectorProps> = ({
                 theme === 'light' ? 'bg-slate-200' : 'bg-slate-800'
               }`}
             />
-            <span className="text-[9px] text-slate-500 block">
-              Represents perceived stereo width (default 200px, max 600px)
-            </span>
           </div>
 
           {/* Height (Frequency Span) */}
           <div className="space-y-1">
             <div className="flex justify-between text-[11px]">
-              <span className={theme === 'light' ? 'text-slate-700' : 'text-slate-300'}>Height (Frequency Span)</span>
+              <span className={theme === 'light' ? 'text-slate-700' : 'text-slate-300'}>Height (Vertical Frequency Span)</span>
               <span className="font-mono text-emerald-500">{selectedBubble.height}px</span>
             </div>
             <input
@@ -797,15 +798,12 @@ const InspectorInner: React.FC<InspectorProps> = ({
                 theme === 'light' ? 'bg-slate-200' : 'bg-slate-800'
               }`}
             />
-            <span className="text-[9px] text-slate-500 block">
-              Represents vertical frequency span (default 150px, max 300px)
-            </span>
           </div>
         </div>
 
         {/* Effect Modifiers */}
-        <div className={`space-y-3 pt-2 border-t ${theme === 'light' ? 'border-slate-200' : 'border-slate-800'}`}>
-          <div className={`flex items-center justify-between text-[11px] font-mono font-semibold uppercase tracking-wider ${
+        <div className={`space-y-2 roomy:space-y-3 pt-2 roomy:pt-3 border-t ${theme === 'light' ? 'border-slate-200' : 'border-slate-800'}`}>
+          <div className={`flex items-center justify-between text-[10px] font-mono font-semibold uppercase tracking-wider ${
             theme === 'light' ? 'text-slate-500' : 'text-slate-400'
           }`}>
             <span>Effect Modifiers</span>
@@ -867,24 +865,42 @@ const InspectorInner: React.FC<InspectorProps> = ({
         </div>
 
         {/* Track Notes */}
-        <div className={`space-y-2 pt-2 border-t ${theme === 'light' ? 'border-slate-200' : 'border-slate-800/80'}`}>
-          <div className={`flex items-center justify-between text-[11px] font-mono font-semibold uppercase tracking-wider ${
-            theme === 'light' ? 'text-slate-500' : 'text-slate-400'
-          }`}>
-            <span>Track Notes</span>
+        {showNotes && (
+          <div className={`space-y-1 roomy:space-y-3 pt-2 roomy:pt-3 border-t ${theme === 'light' ? 'border-slate-200' : 'border-slate-800/80'}`}>
+            {!notesOpen && !selectedBubble.notes ? (
+              <button
+                onClick={() => setNotesOpen(true)}
+                className={`w-full py-1 rounded-md text-[11px] font-semibold border border-dashed flex items-center justify-center gap-1 transition ${
+                  theme === 'light'
+                    ? 'border-slate-300 text-slate-500 hover:text-slate-800 hover:bg-slate-50'
+                    : 'border-slate-700 text-slate-400 hover:text-white hover:bg-slate-900'
+                }`}
+              >
+                + Add a note
+              </button>
+            ) : (
+            <>
+            <div className={`flex items-center justify-between text-[10px] font-mono font-semibold uppercase tracking-wider ${
+              theme === 'light' ? 'text-slate-500' : 'text-slate-400'
+            }`}>
+              <span>Track Notes</span>
+            </div>
+            <textarea
+              autoFocus={notesOpen && !selectedBubble.notes}
+              value={selectedBubble.notes}
+              onChange={(e) => handleChange('notes', e.target.value)}
+              placeholder="Document your mixing rationale (e.g., '1176 fast attack to tame transients, 250Hz cut to clean mud')..."
+              rows={2}
+              className={`w-full border rounded-lg px-2 py-1.5 text-xs resize-none focus:outline-none focus:border-indigo-500 ${
+                theme === 'light'
+                  ? 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400'
+                  : 'bg-slate-900 border-slate-800 text-slate-200 placeholder-slate-600'
+              }`}
+            />
+            </>
+            )}
           </div>
-          <textarea
-            value={selectedBubble.notes}
-            onChange={(e) => handleChange('notes', e.target.value)}
-            placeholder="Document your mixing rationale (e.g., '1176 fast attack to tame transients, 250Hz cut to clean mud')..."
-            rows={3}
-            className={`w-full border rounded-lg p-2.5 text-xs resize-none focus:outline-none focus:border-indigo-500 ${
-              theme === 'light'
-                ? 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400'
-                : 'bg-slate-900 border-slate-800 text-slate-200 placeholder-slate-600'
-            }`}
-          />
-        </div>
+        )}
       </div>
     </div>
   );

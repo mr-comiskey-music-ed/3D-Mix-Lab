@@ -1,3 +1,4 @@
+import { withTrackColor, refreshTrackColor } from './utils/trackColors';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   SoundBubble,
@@ -47,7 +48,7 @@ const SONG_RESULTS_KEY = 'songResults:v1';
 function sanitizeBubbles(value: unknown, fallback: SoundBubble[]): SoundBubble[] {
   if (!Array.isArray(value)) return fallback;
   const ok = value.filter((b) => b && typeof b === 'object' && typeof b.id === 'string' && typeof b.x === 'number');
-  return ok.map((b) => ({ ...b, x: clampPan(b.x), regions: Array.isArray(b.regions) ? b.regions : [] }));
+  return ok.map((b) => refreshTrackColor({ ...b, x: clampPan(b.x), regions: Array.isArray(b.regions) ? b.regions : [] }));
 }
 
 const emptySong = (): MySong => ({ youtubeId: null, title: '', artist: '', bubbles: [] });
@@ -550,7 +551,7 @@ export default function App() {
             regions: [{ id: 'r4', start: 30, end: 180 }],
           },
         ];
-        applyUpdate(() => popBubbles);
+        applyUpdate(() => popBubbles.map(withTrackColor));
         setSelectedBubbleIds(['b-pop-vox']);
       } else if (presetName === 'rock-band') {
         const rockBubbles: SoundBubble[] = [
@@ -657,7 +658,7 @@ export default function App() {
             regions: [{ id: 'r6', start: 10, end: 195 }],
           },
         ];
-        applyUpdate(() => rockBubbles);
+        applyUpdate(() => rockBubbles.map(withTrackColor));
         setSelectedBubbleIds(['b-rock-vox']);
       }
     },
@@ -983,6 +984,9 @@ export default function App() {
         {/* Tab 1: Mix Sandbox */}
         {activeTab === 'sandbox' && (
           <div className="w-full h-full flex flex-col overflow-hidden relative">
+            <div className="flex-1 min-h-0 flex overflow-hidden relative">
+            {/* Song bar, palette and stage; the inspector runs full height on the right */}
+            <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
             {/* Which of my 3 songs, and what song it is */}
             {review ? (
               <MySongsBar
@@ -1010,8 +1014,8 @@ export default function App() {
                 theme={theme}
               />
             )}
-            {/* Upper Workspace: Palette + 75-80% Stage + Inspector */}
-            <div className="flex-1 flex overflow-hidden relative">
+            {/* Palette + Stage */}
+            <div className="flex-1 min-h-0 flex overflow-hidden relative">
               {/* Collapsible Instrument Palette */}
               <Palette
                 onAddBubble={handleAddBubble}
@@ -1055,6 +1059,8 @@ export default function App() {
                   currentTime={currentTime}
                 />
               </div>
+            </div>
+            </div>
 
               {/* Collapsible Track Inspector */}
               <Inspector
@@ -1092,6 +1098,7 @@ export default function App() {
               onSelectRegion={(reg) => setSelectedTimelineRegion(reg)}
               onRequestDeleteRegion={requestDeleteTimelineRegion}
               onUpdateBubble={handleUpdateBubble}
+              onUpdateBubbles={handleUpdateBubbles}
               onAddBubble={handleAddBubble}
               currentTime={currentTime}
               songDuration={songDuration}
@@ -1146,6 +1153,7 @@ export default function App() {
         {/* Tab 4: Grade Report & Batch Roster Grader */}
         {activeTab === 'grader' && (
           <GradeReportView
+            theme={theme}
             challengeScores={challengeScores}
             mySongs={mySongsLive}
             onLoadIntoMySong={loadIntoMySong}
@@ -1191,6 +1199,7 @@ export default function App() {
       {/* Teacher review bar: who you're looking at, their scores, previous/next */}
       {review && activeTab === 'sandbox' && (
         <ReviewBar
+          theme={theme}
           row={review.rows[review.index]}
           position={review.index}
           total={review.rows.length}

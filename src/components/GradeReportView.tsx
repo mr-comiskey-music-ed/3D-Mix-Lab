@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { MySong, StudentSubmission, RosterStudentRow } from '../types';
+import { MySong, StudentSubmission, RosterStudentRow, ThemeMode } from '../types';
 import { isSongDone, isSongStarted } from './MySongsBar';
 import { TeacherTools } from './TeacherTools';
 import {
@@ -43,6 +43,7 @@ interface GradeReportViewProps {
   onRosterInputChange: (text: string) => void;
   /** Open these students' mixes in the Sandbox one at a time, starting at `index`. */
   onReviewStudents: (rows: RosterStudentRow[], index: number) => void;
+  theme?: ThemeMode;
   /** Student's "Explain your fix" answers and "Diagram a Song" results, included in the code. */
   explanations: Record<string, string>;
   songResults: Record<string, SongResult>;
@@ -55,6 +56,7 @@ export const songAverage = (results?: Record<string, SongResult>) => {
 };
 
 export const GradeReportView: React.FC<GradeReportViewProps> = ({
+  theme = 'dark',
   challengeScores,
   mySongs,
   onLoadIntoMySong,
@@ -127,7 +129,7 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
   };
 
   return (
-    <div id="grade-report-view" className="w-full h-full p-6 overflow-y-auto bg-slate-950 text-slate-100">
+    <div id="grade-report-view" className={`w-full h-full p-6 overflow-y-auto bg-slate-950 text-slate-100 ${theme === 'light' ? 'theme-invert' : ''}`}>
       <div className="max-w-6xl mx-auto space-y-8">
         {/* Header */}
         <div className="flex items-center justify-between pb-6 border-b border-slate-800">

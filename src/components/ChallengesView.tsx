@@ -203,7 +203,7 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
   const bestPercent = challengePercent(currentChallenge.id, challengeScores[currentChallenge.id] || 0);
 
   return (
-    <div id="challenges-view" className="w-full h-full flex flex-col overflow-hidden">
+    <div id="challenges-view" className={`w-full h-full flex flex-col overflow-hidden ${theme === 'light' ? 'theme-invert' : ''}`}>
       {/* Top Challenge Selection Strip */}
       <div className="h-12 border-b border-slate-800 bg-slate-950/90 px-4 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
@@ -352,7 +352,7 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
           </div>
 
           {/* 3D Stage */}
-          <div className="flex-1 min-h-0 w-full pt-20">
+          <div className="flex-1 min-h-0 w-full pt-20 theme-keep">
             <Stage3D
               protectLowEnd={false}
               bubbles={displayedBubbles}
@@ -386,6 +386,7 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
         </div>
 
         {/* Right Inspector */}
+        <div className="contents theme-keep">
         <Inspector
           selectedBubble={selectedBubble}
           onUpdateBubble={handleUpdateBubble}
@@ -395,6 +396,7 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
           onToggleOpen={() => setIsInspectorOpen(!isInspectorOpen)}
           theme={theme}
         />
+        </div>
       </div>
     </div>
   );

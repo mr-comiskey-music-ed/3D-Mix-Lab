@@ -1,3 +1,4 @@
+import { refreshTrackColor } from './trackColors';
 import { SoundBubble, StudentSubmission, RosterStudentRow, TimelineRegion, MySong } from '../types';
 import { MIXING_CHALLENGES } from '../data/challenges';
 import { SongResult } from './songMatch';
@@ -95,6 +96,9 @@ function packBubble(b: SoundBubble, duration: number): PackedBubble {
 }
 
 function unpackBubble(row: PackedBubble, i: number, duration: number, idPrefix = 'student'): SoundBubble {
+  return refreshTrackColor(unpackBubbleRaw(row, i, duration, idPrefix));
+}
+function unpackBubbleRaw(row: PackedBubble, i: number, duration: number, idPrefix = 'student'): SoundBubble {
   const [name, cat, color, x, y, volume, width, height, saturation, reverb, compression, extras = {}] = row;
   const ex = extras as { o?: string; r?: [number, number][]; m?: number; s?: number; z?: number };
   const regions: TimelineRegion[] = ex.r

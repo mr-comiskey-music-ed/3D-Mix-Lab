@@ -408,7 +408,7 @@ export const ExamplesView: React.FC<ExamplesViewProps> = ({
   const selectedBubble = bubbles.find((b) => b.id === selectedBubbleId);
 
   return (
-    <div id="examples-view" className="w-full h-full flex flex-col overflow-hidden select-none">
+    <div id="examples-view" className={`w-full h-full flex flex-col overflow-hidden select-none ${theme === 'light' ? 'theme-invert' : ''}`}>
       {/* Hidden File Input for loading custom audio tracks */}
       <input
         ref={fileInputRef}
@@ -539,7 +539,7 @@ export const ExamplesView: React.FC<ExamplesViewProps> = ({
             </div>
           </div>
 
-          <div className="flex-1 w-full h-full pt-16">
+          <div className="flex-1 w-full h-full pt-16 theme-keep">
             <Stage3D
               bubbles={bubbles}
               selectedId={selectedBubbleId}
@@ -1097,6 +1097,7 @@ export const ExamplesView: React.FC<ExamplesViewProps> = ({
         </div>
       </div>
 
+      <div className="contents theme-keep">
       <ConfirmDeleteModal
         isOpen={Boolean(deleteConfirmState)}
         state={deleteConfirmState}
@@ -1104,6 +1105,7 @@ export const ExamplesView: React.FC<ExamplesViewProps> = ({
         onCancel={() => setDeleteConfirmState(null)}
         theme={theme}
       />
+      </div>
     </div>
   );
 };

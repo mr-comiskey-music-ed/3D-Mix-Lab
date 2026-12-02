@@ -1,13 +1,14 @@
+import { withTrackColor } from '../utils/trackColors';
 import { SoundBubble } from '../types';
 
 export const INSTRUMENT_CATEGORIES = [
   { id: 'vocals', label: 'Vocals', color: '#ec4899' },
   { id: 'drums', label: 'Drums/Perc', color: '#f97316' },
   { id: 'bass', label: 'Bass', color: '#8b5cf6' },
-  { id: 'guitars', label: 'Guitars', color: '#eab308' },
+  { id: 'guitars', label: 'Guitars', color: '#22c55e' },
   { id: 'keys_synth', label: 'Keys/Synth', color: '#06b6d4' },
-  { id: 'orchestral', label: 'Strings/Horns', color: '#10b981' },
-  { id: 'fx', label: 'FX', color: '#6366f1' },
+  { id: 'orchestral', label: 'Strings/Horns', color: '#60a5fa' },
+  { id: 'fx', label: 'FX', color: '#94a3b8' },
 ] as const;
 
 export interface PaletteItem extends Omit<SoundBubble, 'id' | 'regions'> {
@@ -56,7 +57,7 @@ export const getDiagramName = (name: string): string => {
   }
 };
 
-export const DEFAULT_PALETTE_ITEMS: PaletteItem[] = [
+const RAW_PALETTE_ITEMS: PaletteItem[] = [
   // 1. Vocals (Front Section)
   {
     name: 'Lead Vocal',
@@ -669,7 +670,7 @@ export const DEFAULT_PALETTE_ITEMS: PaletteItem[] = [
   },
 ];
 
-export const INITIAL_SANDBOX_BUBBLES: SoundBubble[] = [
+const RAW_SANDBOX_BUBBLES: SoundBubble[] = [
   {
     id: 'bubble-kick',
     name: 'Kick',
@@ -788,3 +789,7 @@ export const INITIAL_SANDBOX_BUBBLES: SoundBubble[] = [
     ],
   },
 ];
+
+// Colors come from the instrument type (see utils/trackColors).
+export const DEFAULT_PALETTE_ITEMS: PaletteItem[] = RAW_PALETTE_ITEMS.map(withTrackColor);
+export const INITIAL_SANDBOX_BUBBLES: SoundBubble[] = RAW_SANDBOX_BUBBLES.map(withTrackColor);
