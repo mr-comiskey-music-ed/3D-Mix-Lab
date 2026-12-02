@@ -94,6 +94,8 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
   useEffect(() => saveJSON(CHECKS_KEY, checks), [checks]);
   const [confirmReset, setConfirmReset] = useState(false);
   const [showAnswer, setShowAnswer] = useState(true);
+  // Show only the song's real diagram (no student sounds or "move here" lines), to compare cleanly.
+  const [answerOnly, setAnswerOnly] = useState(false);
 
   // The song plays in the player as soon as it's picked.
   useEffect(() => {
@@ -105,6 +107,7 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
   const result = song ? results[song.id] : undefined;
   const check = song ? checks[song.id] : undefined;
   const revealed = !!result;
+  const answerView = revealed && showAnswer && answerOnly;
   const live = useMemo(() => (song ? matchSong(mine, song.bubbles) : { overall: 0, instruments: [] }), [mine, song]);
   const selected = mine.find((b) => b.id === selectedId) || null;
   const overlay = useMemo(() => (song ? answerForOverlay(mine, song.bubbles) : []), [mine, song]);
@@ -336,7 +339,40 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
                     {showAnswer ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                     <span>{showAnswer ? 'Hide the answer' : 'Show the answer'}</span>
                   </button>
-                  {showAnswer && <p className="text-slate-400">Dashed outlines show where each sound sits in the song.</p>}
+                  {showAnswer && (
+                    <div
+                      role="group"
+                      aria-label="What to show"
+                      className={`grid grid-cols-2 gap-1 p-1 rounded-lg border ${light ? 'border-slate-200 bg-slate-50' : 'border-slate-700 bg-slate-950'}`}
+                    >
+                      {[
+                        { v: false, label: 'Mine + answer' },
+                        { v: true, label: 'Answer only' },
+                      ].map((o) => (
+                        <button
+                          key={o.label}
+                          aria-pressed={answerOnly === o.v}
+                          onClick={() => setAnswerOnly(o.v)}
+                          className={`py-1 rounded-md font-semibold ${
+                            answerOnly === o.v
+                              ? 'bg-indigo-600 text-white'
+                              : light
+                                ? 'text-slate-600 hover:bg-slate-200'
+                                : 'text-slate-300 hover:bg-slate-800'
+                          }`}
+                        >
+                          {o.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {showAnswer && (
+                    <p className="text-slate-400">
+                      {answerOnly
+                        ? "This is the song's real diagram. Switch back to see yours next to it."
+                        : 'Dashed outlines show where each sound sits in the song.'}
+                    </p>
+                  )}
 
                   <ul className="space-y-2">
                     {live.instruments.map((m) => (
@@ -386,25 +422,49 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
         {/* Stage, with the song's arrangement (view only) underneath */}
         <div className="flex-1 min-w-0 flex flex-col">
         <div className="flex-1 relative">
-          <Stage3D
-            bubbles={mine}
-            selectedId={selectedId}
-            onSelectBubble={(id) => setSelectedId(id)}
-            onUpdateBubble={updateOne}
-            onUpdateBubbles={updateMany}
-            onDuplicateBubble={() => {}}
-            onDeleteBubble={() => {}}
-            viewMode={viewMode}
-            theme={theme}
-            currentTime={currentTime}
-            ghostBubbles={revealed && showAnswer ? overlay : undefined}
-            showGuidance={false}
-          />
+          {answerView ? (
+            // The song's real diagram on its own (view only)
+            <Stage3D
+              key="answer-only"
+              bubbles={song?.bubbles || []}
+              selectedId={null}
+              onSelectBubble={() => {}}
+              onUpdateBubble={() => {}}
+              onUpdateBubbles={() => {}}
+              onDuplicateBubble={() => {}}
+              onDeleteBubble={() => {}}
+              viewMode={viewMode}
+              theme={theme}
+              currentTime={currentTime}
+              showGuidance={false}
+            />
+          ) : (
+            <Stage3D
+              key="mine"
+              bubbles={mine}
+              selectedId={selectedId}
+              onSelectBubble={(id) => setSelectedId(id)}
+              onUpdateBubble={updateOne}
+              onUpdateBubbles={updateMany}
+              onDuplicateBubble={() => {}}
+              onDeleteBubble={() => {}}
+              viewMode={viewMode}
+              theme={theme}
+              currentTime={currentTime}
+              ghostBubbles={revealed && showAnswer ? overlay : undefined}
+              showGuidance={false}
+            />
+          )}
+          {answerView && (
+            <div className="absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-indigo-600/90 text-white text-xs font-semibold shadow pointer-events-none">
+              Answer only
+            </div>
+          )}
         </div>
           <Timeline
-            bubbles={mine}
-            selectedId={selectedId}
-            onSelectBubble={(id) => setSelectedId(id)}
+            bubbles={answerView ? song?.bubbles || [] : mine}
+            selectedId={answerView ? null : selectedId}
+            onSelectBubble={(id) => !answerView && setSelectedId(id)}
             onUpdateBubble={() => {}}
             currentTime={currentTime}
             songDuration={songDuration}
