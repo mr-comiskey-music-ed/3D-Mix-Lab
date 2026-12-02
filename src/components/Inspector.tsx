@@ -232,7 +232,7 @@ const InspectorInner: React.FC<InspectorProps> = ({
         </div>
 
         {/* Batch Controls Content */}
-        <div className="px-3.5 py-2.5 space-y-2 text-xs">
+        <div className="px-3.5 py-2.5 space-y-2 roomy:px-4 roomy:py-3.5 roomy:space-y-3.5 roomier:py-4 roomier:space-y-5 text-xs">
           {/* Global Master Batch Toggles */}
           <div>
             <div className="flex items-center gap-2">
@@ -266,7 +266,7 @@ const InspectorInner: React.FC<InspectorProps> = ({
           </div>
 
           {/* Batch Spatial Sliders */}
-          <div className="space-y-2">
+          <div className="space-y-2 roomy:space-y-3">
             <div className={`flex items-center justify-between text-[10px] font-mono font-semibold uppercase tracking-wider ${
               theme === 'light' ? 'text-slate-500' : 'text-slate-400'
             }`}>
@@ -341,7 +341,7 @@ const InspectorInner: React.FC<InspectorProps> = ({
               <div className="flex justify-between text-[9px] text-slate-500 font-mono">
                 <span>Low/Sub</span>
                 <span>Mid</span>
-                <span>High/Air</span>
+                <span>High</span>
               </div>
             </div>
 
@@ -394,7 +394,7 @@ const InspectorInner: React.FC<InspectorProps> = ({
           </div>
 
           {/* Batch Effects Section */}
-          <div className={`space-y-2 pt-2 border-t ${theme === 'light' ? 'border-slate-200' : 'border-slate-800'}`}>
+          <div className={`space-y-2 roomy:space-y-3 pt-2 roomy:pt-3 border-t ${theme === 'light' ? 'border-slate-200' : 'border-slate-800'}`}>
             <div className={`flex items-center justify-between text-[10px] font-mono font-semibold uppercase tracking-wider ${
               theme === 'light' ? 'text-slate-500' : 'text-slate-400'
             }`}>
@@ -460,7 +460,7 @@ const InspectorInner: React.FC<InspectorProps> = ({
           </div>
 
           {/* Selected Tracks List */}
-          <div className={`space-y-1.5 pt-2 border-t ${theme === 'light' ? 'border-slate-200' : 'border-slate-800'}`}>
+          <div className={`space-y-1.5 roomy:space-y-3 pt-2 roomy:pt-3 border-t ${theme === 'light' ? 'border-slate-200' : 'border-slate-800'}`}>
             <span className={`text-[10px] font-mono font-semibold uppercase tracking-wider block ${
               theme === 'light' ? 'text-slate-500' : 'text-slate-400'
             }`}>
@@ -596,7 +596,7 @@ const InspectorInner: React.FC<InspectorProps> = ({
         </div>
       </div>
 
-      <div className="px-3.5 py-2.5 space-y-2 text-xs">
+      <div className="px-3.5 py-2.5 space-y-2 roomy:px-4 roomy:py-3.5 roomy:space-y-3.5 roomier:py-4 roomier:space-y-5 text-xs">
         {/* Automatic Assessment Guidance Notice (Slide 1) */}
         {(() => {
           const freqWarning = showGuidance ? getFrequencyAssessment(selectedBubble) : null;
@@ -624,7 +624,7 @@ const InspectorInner: React.FC<InspectorProps> = ({
         })()}
 
         {/* 3D Coordinates Section */}
-        <div className="space-y-2">
+        <div className="space-y-2 roomy:space-y-3">
           <div className={`flex items-center justify-between text-[10px] font-mono font-semibold uppercase tracking-wider ${
             theme === 'light' ? 'text-slate-500' : 'text-slate-400'
           }`}>
@@ -697,7 +697,7 @@ const InspectorInner: React.FC<InspectorProps> = ({
             <div className="flex justify-between text-[9px] text-slate-500 font-mono">
               <span>Low/Sub</span>
               <span>Mid</span>
-              <span>High/Air</span>
+              <span>High</span>
             </div>
             {(() => {
               const target = showGuidance ? getInstrumentTargetRange(selectedBubble) : null;
@@ -756,7 +756,7 @@ const InspectorInner: React.FC<InspectorProps> = ({
         </div>
 
         {/* Physical Dimensions */}
-        <div className={`space-y-2 pt-2 border-t ${theme === 'light' ? 'border-slate-200' : 'border-slate-800'}`}>
+        <div className={`space-y-2 roomy:space-y-3 pt-2 roomy:pt-3 border-t ${theme === 'light' ? 'border-slate-200' : 'border-slate-800'}`}>
           <div className={`flex items-center justify-between text-[10px] font-mono font-semibold uppercase tracking-wider ${
             theme === 'light' ? 'text-slate-500' : 'text-slate-400'
           }`}>
@@ -802,7 +802,7 @@ const InspectorInner: React.FC<InspectorProps> = ({
         </div>
 
         {/* Effect Modifiers */}
-        <div className={`space-y-2 pt-2 border-t ${theme === 'light' ? 'border-slate-200' : 'border-slate-800'}`}>
+        <div className={`space-y-2 roomy:space-y-3 pt-2 roomy:pt-3 border-t ${theme === 'light' ? 'border-slate-200' : 'border-slate-800'}`}>
           <div className={`flex items-center justify-between text-[10px] font-mono font-semibold uppercase tracking-wider ${
             theme === 'light' ? 'text-slate-500' : 'text-slate-400'
           }`}>
@@ -866,7 +866,7 @@ const InspectorInner: React.FC<InspectorProps> = ({
 
         {/* Track Notes */}
         {showNotes && (
-          <div className={`space-y-1 pt-2 border-t ${theme === 'light' ? 'border-slate-200' : 'border-slate-800/80'}`}>
+          <div className={`space-y-1 roomy:space-y-3 pt-2 roomy:pt-3 border-t ${theme === 'light' ? 'border-slate-200' : 'border-slate-800/80'}`}>
             {!notesOpen && !selectedBubble.notes ? (
               <button
                 onClick={() => setNotesOpen(true)}

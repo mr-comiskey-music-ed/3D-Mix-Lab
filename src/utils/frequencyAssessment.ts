@@ -103,6 +103,28 @@ export function isMidHarmonicInstrument(name: string, category?: string): boolea
 /**
  * Returns the target frequency range definition for an instrument.
  */
+/**
+ * The label shown with an instrument's guideline: the same names as the instrument palette,
+ * except drums & percussion, whose parts live in different ranges (kick, snare, toms, cymbals).
+ */
+const PALETTE_LABELS: Record<string, string> = {
+  vocals: 'Vocals',
+  bass: 'Bass',
+  guitars: 'Guitars',
+  keys: 'Keys/Synth',
+  synths: 'Keys/Synth',
+  keys_synth: 'Keys/Synth',
+  orchestral: 'Strings/Horns',
+  fx: 'FX',
+};
+function guidelineLabel(name: string, category: string | undefined, drumLabel: string): string {
+  if (category && category !== 'drums' && PALETTE_LABELS[category]) return PALETTE_LABELS[category];
+  const n = name.toLowerCase();
+  if (n.includes('snare')) return 'Snare';
+  if (n.includes('tom')) return 'Toms';
+  return drumLabel;
+}
+
 export function getInstrumentTargetRange(bubble: {
   name: string;
   category?: string;
@@ -111,7 +133,7 @@ export function getInstrumentTargetRange(bubble: {
 
   if (isBassInstrument(name, category)) {
     return {
-      categoryLabel: 'Bass / Low Drums',
+      categoryLabel: guidelineLabel(name, category, 'Bass / Low Drums'),
       min: 0,
       max: 30,
       formattedRange: '0% – 30%',
@@ -121,7 +143,7 @@ export function getInstrumentTargetRange(bubble: {
 
   if (isHighTrebleInstrument(name, category)) {
     return {
-      categoryLabel: 'High Percussion & Cymbals',
+      categoryLabel: guidelineLabel(name, category, 'High Percussion & Cymbals'),
       min: 75,
       max: 100,
       formattedRange: '75% – 100%',
@@ -131,7 +153,7 @@ export function getInstrumentTargetRange(bubble: {
 
   if (isStringsHornsSection(name, category)) {
     return {
-      categoryLabel: 'Strings / Horns Section',
+      categoryLabel: guidelineLabel(name, category, 'Strings/Horns'),
       min: 30,
       max: 90,
       formattedRange: '30% – 90%',
@@ -141,7 +163,7 @@ export function getInstrumentTargetRange(bubble: {
 
   if (isMidHarmonicInstrument(name, category)) {
     return {
-      categoryLabel: 'Mids / Harmonics / Vocals',
+      categoryLabel: guidelineLabel(name, category, 'Mids / Harmonics'),
       min: 30,
       max: 80,
       formattedRange: '30% – 80%',

@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* The Track Inspector spreads out when it has the height for it. */
+@custom-variant roomy (@container inspector (min-height: 680px));
+@custom-variant roomier (@container inspector (min-height: 800px));
+
 /* Scrollable areas that shouldn't show their own scrollbar (e.g. timeline track names,
    which scroll together with the lanes beside them). */
 .no-scrollbar {
@@ -205,3 +209,7 @@
 .theme-invert .bg-white\/10:not(:where(.theme-keep *)) { background-color: rgb(15 23 42 / 0.06); }
 .theme-invert .hover\:bg-white\/20:hover:not(:where(.theme-keep *)) { background-color: rgb(15 23 42 / 0.1); }
 .theme-invert .border-white\/10:not(:where(.theme-keep *)) { border-color: rgb(15 23 42 / 0.12); }
+
+#inspector-panel {
+  container: inspector / size;
+}
