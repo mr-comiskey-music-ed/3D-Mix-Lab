@@ -895,13 +895,521 @@
   {
     "id": "song-4",
     "youtubeId": "_zOZls5NIr8",
-    "title": "Nueva Yol",
+    "title": "NUEVAYoL",
     "artist": "Bad Bunny",
-    "bubbles": []
+    "bubbles": [
+      {
+        "id": "key-1-synth-bass",
+        "name": "Synth Bass",
+        "category": "bass",
+        "color": "#a855f7",
+        "x": 0,
+        "y": 14,
+        "z": 0,
+        "width": 365,
+        "height": 180,
+        "volume": 100,
+        "saturation": 61,
+        "reverb": 0,
+        "compression": 0,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-1-synth-bass-r0",
+            "start": 22.7,
+            "end": 87.5
+          },
+          {
+            "id": "key-1-synth-bass-r1",
+            "start": 91.6,
+            "end": 101.3
+          },
+          {
+            "id": "key-1-synth-bass-r2",
+            "start": 101.9,
+            "end": 113.3
+          },
+          {
+            "id": "key-1-synth-bass-r3",
+            "start": 116.2,
+            "end": 136.5
+          },
+          {
+            "id": "key-1-synth-bass-r4",
+            "start": 151.3,
+            "end": 184
+          }
+        ]
+      },
+      {
+        "id": "key-2-lead-vocal",
+        "name": "Lead Vocal",
+        "category": "vocals",
+        "color": "#ec4899",
+        "x": 0,
+        "y": 39,
+        "z": 0,
+        "width": 206,
+        "height": 170,
+        "volume": 100,
+        "saturation": 10,
+        "reverb": 34,
+        "compression": 49,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-2-lead-vocal-r0",
+            "start": 31.6,
+            "end": 87.5
+          },
+          {
+            "id": "key-2-lead-vocal-r1",
+            "start": 91.1,
+            "end": 122.8
+          },
+          {
+            "id": "key-2-lead-vocal-r2",
+            "start": 132.7,
+            "end": 272
+          }
+        ]
+      },
+      {
+        "id": "key-3-snare",
+        "name": "Snare",
+        "category": "drums",
+        "color": "#f97316",
+        "x": 0,
+        "y": 57,
+        "z": 9,
+        "width": 167,
+        "height": 113,
+        "volume": 91,
+        "saturation": 0,
+        "reverb": 0,
+        "compression": 0,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-3-snare-r0",
+            "start": 39,
+            "end": 71.8
+          },
+          {
+            "id": "key-3-snare-r1",
+            "start": 82.2,
+            "end": 87.5
+          },
+          {
+            "id": "key-3-snare-r2",
+            "start": 91.6,
+            "end": 101.3
+          },
+          {
+            "id": "key-3-snare-r3",
+            "start": 101.9,
+            "end": 105.9
+          },
+          {
+            "id": "key-3-snare-r4",
+            "start": 124.5,
+            "end": 136.5
+          }
+        ]
+      },
+      {
+        "id": "key-4-kick",
+        "name": "Kick",
+        "category": "drums",
+        "color": "#ef4444",
+        "x": 0,
+        "y": 19,
+        "z": 3,
+        "width": 280,
+        "height": 116,
+        "volume": 97,
+        "saturation": 52,
+        "reverb": 0,
+        "compression": 0,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-4-kick-r0",
+            "start": 36.9,
+            "end": 87.5
+          },
+          {
+            "id": "key-4-kick-r1",
+            "start": 91.6,
+            "end": 101.3
+          },
+          {
+            "id": "key-4-kick-r2",
+            "start": 101.9,
+            "end": 108.2
+          },
+          {
+            "id": "key-4-kick-r3",
+            "start": 122.7,
+            "end": 136.5
+          }
+        ]
+      },
+      {
+        "id": "key-5-pulsing-siren-synth",
+        "name": "Pulsing Siren Synth",
+        "category": "keys_synth",
+        "color": "#79abfb",
+        "x": -15,
+        "y": 69,
+        "z": 20,
+        "width": 516,
+        "height": 73,
+        "volume": 80,
+        "saturation": 0,
+        "reverb": 0,
+        "compression": 0,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-5-pulsing-siren-synth-r0",
+            "start": 39,
+            "end": 55.6
+          },
+          {
+            "id": "key-5-pulsing-siren-synth-r1",
+            "start": 122.7,
+            "end": 136.5
+          }
+        ]
+      },
+      {
+        "id": "key-6-clap",
+        "name": "Clap",
+        "category": "drums",
+        "color": "#fd883a",
+        "x": 0,
+        "y": 76,
+        "z": 45,
+        "width": 140,
+        "height": 100,
+        "volume": 55,
+        "saturation": 0,
+        "reverb": 0,
+        "compression": 0,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-6-clap-r0",
+            "start": 22.7,
+            "end": 39
+          },
+          {
+            "id": "key-6-clap-r1",
+            "start": 82.2,
+            "end": 87.5
+          },
+          {
+            "id": "key-6-clap-r2",
+            "start": 108.2,
+            "end": 113.3
+          },
+          {
+            "id": "key-6-clap-r3",
+            "start": 122.7,
+            "end": 124.5
+          }
+        ]
+      },
+      {
+        "id": "key-7-triangle",
+        "name": "Triangle",
+        "category": "drums",
+        "color": "#fef08a",
+        "x": 39,
+        "y": 100,
+        "z": 45,
+        "width": 120,
+        "height": 100,
+        "volume": 55,
+        "saturation": 0,
+        "reverb": 0,
+        "compression": 0,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-7-triangle-r0",
+            "start": 22.7,
+            "end": 71.8
+          },
+          {
+            "id": "key-7-triangle-r1",
+            "start": 82.2,
+            "end": 87.5
+          },
+          {
+            "id": "key-7-triangle-r2",
+            "start": 91.6,
+            "end": 101.3
+          },
+          {
+            "id": "key-7-triangle-r3",
+            "start": 101.9,
+            "end": 105.9
+          },
+          {
+            "id": "key-7-triangle-r4",
+            "start": 108.2,
+            "end": 113.3
+          },
+          {
+            "id": "key-7-triangle-r5",
+            "start": 124.5,
+            "end": 136.5
+          }
+        ]
+      },
+      {
+        "id": "key-8-bongo-electronic-",
+        "name": "Bongo (electronic)",
+        "category": "drums",
+        "color": "#d68751",
+        "x": -37,
+        "y": 65,
+        "z": 40,
+        "width": 135,
+        "height": 100,
+        "volume": 60,
+        "saturation": 0,
+        "reverb": 0,
+        "compression": 0,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-8-bongo-electronic--r0",
+            "start": 22.7,
+            "end": 71.8
+          },
+          {
+            "id": "key-8-bongo-electronic--r1",
+            "start": 82.2,
+            "end": 87.5
+          },
+          {
+            "id": "key-8-bongo-electronic--r2",
+            "start": 91.6,
+            "end": 101.3
+          },
+          {
+            "id": "key-8-bongo-electronic--r3",
+            "start": 101.9,
+            "end": 105.9
+          },
+          {
+            "id": "key-8-bongo-electronic--r4",
+            "start": 108.2,
+            "end": 113.3
+          },
+          {
+            "id": "key-8-bongo-electronic--r5",
+            "start": 124.5,
+            "end": 136.5
+          }
+        ]
+      },
+      {
+        "id": "key-9-sample-vocals",
+        "name": "Sample Vocals",
+        "category": "fx",
+        "color": "#3f35d0",
+        "x": 0,
+        "y": 40,
+        "z": 50,
+        "width": 521,
+        "height": 146,
+        "volume": 50,
+        "saturation": 0,
+        "reverb": 0,
+        "compression": 0,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-9-sample-vocals-r0",
+            "start": 0,
+            "end": 2.9
+          },
+          {
+            "id": "key-9-sample-vocals-r1",
+            "start": 20.3,
+            "end": 51.4
+          },
+          {
+            "id": "key-9-sample-vocals-r2",
+            "start": 87.5,
+            "end": 91.6
+          },
+          {
+            "id": "key-9-sample-vocals-r3",
+            "start": 122.7,
+            "end": 136.5
+          }
+        ]
+      },
+      {
+        "id": "key-10-cowbell",
+        "name": "Cowbell",
+        "category": "drums",
+        "color": "#bbe916",
+        "x": 19,
+        "y": 78,
+        "z": 51,
+        "width": 232,
+        "height": 124,
+        "volume": 49,
+        "saturation": 0,
+        "reverb": 0,
+        "compression": 0,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-10-cowbell-r0",
+            "start": 39,
+            "end": 71.8
+          },
+          {
+            "id": "key-10-cowbell-r1",
+            "start": 82.2,
+            "end": 87.5
+          },
+          {
+            "id": "key-10-cowbell-r2",
+            "start": 91.6,
+            "end": 101.3
+          },
+          {
+            "id": "key-10-cowbell-r3",
+            "start": 101.9,
+            "end": 105.9
+          },
+          {
+            "id": "key-10-cowbell-r4",
+            "start": 124.5,
+            "end": 272
+          }
+        ]
+      },
+      {
+        "id": "key-11-sample-horns",
+        "name": "Sample Horns",
+        "category": "drums",
+        "color": "#16b4e9",
+        "x": 0,
+        "y": 50,
+        "z": 45,
+        "width": 378,
+        "height": 100,
+        "volume": 55,
+        "saturation": 0,
+        "reverb": 0,
+        "compression": 0,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-11-sample-horns-r0",
+            "start": 52.8,
+            "end": 55.6
+          },
+          {
+            "id": "key-11-sample-horns-r1",
+            "start": 69.4,
+            "end": 71.8
+          },
+          {
+            "id": "key-11-sample-horns-r2",
+            "start": 85.8,
+            "end": 87.5
+          },
+          {
+            "id": "key-11-sample-horns-r3",
+            "start": 105.9,
+            "end": 108.2
+          }
+        ]
+      },
+      {
+        "id": "key-12-bond-gun-sfx",
+        "name": "Bond Gun SFX",
+        "category": "fx",
+        "color": "#16b4e9",
+        "x": 0,
+        "y": 52,
+        "z": 7,
+        "width": 180,
+        "height": 300,
+        "volume": 93,
+        "saturation": 0,
+        "reverb": 0,
+        "compression": 0,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-12-bond-gun-sfx-r0",
+            "start": 113.3,
+            "end": 116.2
+          }
+        ]
+      },
+      {
+        "id": "key-13-shaker",
+        "name": "Shaker",
+        "category": "drums",
+        "color": "#f59e0b",
+        "x": -12,
+        "y": 100,
+        "z": 68,
+        "width": 192,
+        "height": 140,
+        "volume": 32,
+        "saturation": 0,
+        "reverb": 0,
+        "compression": 0,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-13-shaker-r0",
+            "start": 136.5,
+            "end": 272
+          }
+        ]
+      },
+      {
+        "id": "key-14-sample-salsa-band",
+        "name": "Sample Salsa Band",
+        "category": "fx",
+        "color": "#16b4e9",
+        "x": 0,
+        "y": 47,
+        "z": 13,
+        "width": 600,
+        "height": 300,
+        "volume": 87,
+        "saturation": 0,
+        "reverb": 0,
+        "compression": 0,
+        "notes": "",
+        "regions": [
+          {
+            "id": "key-14-sample-salsa-band-r0",
+            "start": 1.5,
+            "end": 20.3
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "song-2",
-    "youtubeId": "adLGHcj_fmA",
+    "youtubeId": "IYFqc9gk4qI",
     "title": "Leave the Door Open",
     "artist": "Silk Sonic",
     "bubbles": []
