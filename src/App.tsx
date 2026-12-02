@@ -983,6 +983,9 @@ export default function App() {
         {/* Tab 1: Mix Sandbox */}
         {activeTab === 'sandbox' && (
           <div className="w-full h-full flex flex-col overflow-hidden relative">
+            <div className="flex-1 min-h-0 flex overflow-hidden relative">
+            {/* Song bar, palette and stage; the inspector runs full height on the right */}
+            <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
             {/* Which of my 3 songs, and what song it is */}
             {review ? (
               <MySongsBar
@@ -1010,8 +1013,8 @@ export default function App() {
                 theme={theme}
               />
             )}
-            {/* Upper Workspace: Palette + 75-80% Stage + Inspector */}
-            <div className="flex-1 flex overflow-hidden relative">
+            {/* Palette + Stage */}
+            <div className="flex-1 min-h-0 flex overflow-hidden relative">
               {/* Collapsible Instrument Palette */}
               <Palette
                 onAddBubble={handleAddBubble}
@@ -1055,6 +1058,8 @@ export default function App() {
                   currentTime={currentTime}
                 />
               </div>
+            </div>
+            </div>
 
               {/* Collapsible Track Inspector */}
               <Inspector
@@ -1092,6 +1097,7 @@ export default function App() {
               onSelectRegion={(reg) => setSelectedTimelineRegion(reg)}
               onRequestDeleteRegion={requestDeleteTimelineRegion}
               onUpdateBubble={handleUpdateBubble}
+              onUpdateBubbles={handleUpdateBubbles}
               onAddBubble={handleAddBubble}
               currentTime={currentTime}
               songDuration={songDuration}

@@ -49,6 +49,8 @@ interface TimelineProps {
   onSelectRegion?: (target: { bubbleId: string; regionId: string } | null) => void;
   onRequestDeleteRegion?: (bubble: SoundBubble, region: TimelineRegion) => void;
   onUpdateBubble: (updated: SoundBubble) => void;
+  /** Update several tracks at once (moving or trimming a group of blocks). */
+  onUpdateBubbles?: (updated: SoundBubble[]) => void;
   onAddBubble?: (template: any) => void;
   currentTime: number;
   songDuration: number;
@@ -68,6 +70,7 @@ export const Timeline: React.FC<TimelineProps> = ({
   onSelectRegion,
   onRequestDeleteRegion,
   onUpdateBubble,
+  onUpdateBubbles,
   onAddBubble,
   currentTime,
   songDuration,
@@ -95,7 +98,22 @@ export const Timeline: React.FC<TimelineProps> = ({
     mode: 'move' | 'resize-left' | 'resize-right';
     /** Times an edge can snap to: other blocks' edges, the playhead, the start and end. */
     targets: number[];
+    /** Every block being moved or trimmed (the grabbed one and the rest of the selection). */
+    group: { bubbleId: string; regionId: string; start: number; end: number }[];
   } | null>(null);
+
+  // ---- Selecting several blocks: Shift/Ctrl/Cmd+click, or drag a box over empty lanes ----
+  const keyOf = (bubbleId: string, regionId: string) => `${bubbleId}|${regionId}`;
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  // Keep in step with the one selected block the rest of the app knows about.
+  React.useEffect(() => {
+    if (!selectedRegion) setPicked((p) => (p.size ? new Set() : p));
+    else {
+      const k = keyOf(selectedRegion.bubbleId, selectedRegion.regionId);
+      setPicked((p) => (p.has(k) ? p : new Set([k])));
+    }
+  }, [selectedRegion?.bubbleId, selectedRegion?.regionId]);
+  const [box, setBox] = useState<{ x0: number; y0: number; x1: number; y1: number; add: boolean; base: Set<string> } | null>(null);
   /** Where the dragged edge snapped (shown as a guide line), if anywhere. */
   const [snapAt, setSnapAt] = useState<number | null>(null);
 
@@ -125,46 +143,73 @@ export const Timeline: React.FC<TimelineProps> = ({
         return best;
       };
 
-      const bubble = bubbles.find((b) => b.id === dragRegion.bubbleId);
-      if (!bubble) return;
+      const { initialStart: s0, initialEnd: e0, mode, group } = dragRegion;
+      // How far each block in the group may go: everything stays inside the song, at least MIN_LEN long.
+      let lo = -Infinity;
+      let hi = Infinity;
+      for (const g of group) {
+        if (mode === 'move') {
+          lo = Math.max(lo, -g.start);
+          hi = Math.min(hi, safeDuration - g.end);
+        } else if (mode === 'resize-left') {
+          lo = Math.max(lo, -g.start);
+          hi = Math.min(hi, g.end - MIN_LEN - g.start);
+        } else {
+          lo = Math.max(lo, g.start + MIN_LEN - g.end);
+          hi = Math.min(hi, safeDuration - g.end);
+        }
+      }
 
-      const { initialStart: s0, initialEnd: e0, mode } = dragRegion;
-      let start = s0;
-      let end = e0;
+      // Snap using the grabbed block's edges.
+      let delta = deltaSec;
       let snapped: number | null = null;
-
       if (mode === 'move') {
-        const len = e0 - s0;
-        start = s0 + deltaSec;
-        end = start + len;
-        const a = near(start);
-        const b = near(end);
-        if (a !== null && (b === null || Math.abs(a - start) <= Math.abs(b - end))) {
-          start = a;
+        const a = near(s0 + delta);
+        const b = near(e0 + delta);
+        if (a !== null && (b === null || Math.abs(a - (s0 + delta)) <= Math.abs(b - (e0 + delta)))) {
+          delta = a - s0;
           snapped = a;
         } else if (b !== null) {
-          start = b - len;
+          delta = b - e0;
           snapped = b;
         }
-        start = Math.max(0, Math.min(safeDuration - len, start));
-        end = start + len;
       } else if (mode === 'resize-left') {
-        start = s0 + deltaSec;
-        const a = near(start);
-        if (a !== null) start = snapped = a;
-        start = Math.max(0, Math.min(e0 - MIN_LEN, start));
+        const a = near(s0 + delta);
+        if (a !== null) {
+          delta = a - s0;
+          snapped = a;
+        }
       } else {
-        end = e0 + deltaSec;
-        const b = near(end);
-        if (b !== null) end = snapped = b;
-        end = Math.max(s0 + MIN_LEN, Math.min(safeDuration, end));
+        const b = near(e0 + delta);
+        if (b !== null) {
+          delta = b - e0;
+          snapped = b;
+        }
       }
+      const clamped = Math.max(lo, Math.min(hi, delta));
+      if (clamped !== delta) snapped = null;
+      delta = clamped;
       setSnapAt(snapped);
 
-      const updatedRegions = (bubble.regions || []).map((r) =>
-        r.id !== dragRegion.regionId ? r : { ...r, start: Math.round(start * 10) / 10, end: Math.round(end * 10) / 10 }
-      );
-      onUpdateBubble({ ...bubble, regions: updatedRegions });
+      const r10 = (t: number) => Math.round(t * 10) / 10;
+      const moved = new Map<string, { start: number; end: number }>();
+      for (const g of group) {
+        moved.set(keyOf(g.bubbleId, g.regionId), {
+          start: r10(mode === 'resize-right' ? g.start : g.start + delta),
+          end: r10(mode === 'resize-left' ? g.end : g.end + delta),
+        });
+      }
+      const changed = bubbles
+        .filter((b) => group.some((g) => g.bubbleId === b.id))
+        .map((b) => ({
+          ...b,
+          regions: (b.regions || []).map((r) => {
+            const m = moved.get(keyOf(b.id, r.id));
+            return m ? { ...r, ...m } : r;
+          }),
+        }));
+      if (changed.length > 1 && onUpdateBubbles) onUpdateBubbles(changed);
+      else changed.forEach((b) => onUpdateBubble(b));
     };
 
     const handleUp = () => {
@@ -180,7 +225,7 @@ export const Timeline: React.FC<TimelineProps> = ({
       window.removeEventListener('pointermove', handleMove);
       window.removeEventListener('pointerup', handleUp);
     };
-  }, [dragRegion, bubbles, safeDuration, onUpdateBubble]);
+  }, [dragRegion, bubbles, safeDuration, onUpdateBubble, onUpdateBubbles]);
 
   const formatSeconds = (sec: number) => {
     if (isNaN(sec) || sec < 0) return '0:00';
@@ -242,8 +287,33 @@ export const Timeline: React.FC<TimelineProps> = ({
   ) => {
     e.stopPropagation();
     if (e.button !== 0) return;
+    if (readOnly) {
+      onSelectBubble(bubble.id);
+      return;
+    }
+    const k = keyOf(bubble.id, region.id);
+
+    // Shift/Ctrl/Cmd+click: add this block to the selection, or take it out.
+    if (e.shiftKey || e.metaKey || e.ctrlKey) {
+      const next = new Set(picked);
+      if (next.has(k)) next.delete(k);
+      else next.add(k);
+      setPicked(next);
+      const first = [...next][0];
+      if (next.has(k)) {
+        onSelectBubble(bubble.id);
+        onSelectRegion?.({ bubbleId: bubble.id, regionId: region.id });
+      } else if (first) {
+        const [bId, rId] = first.split('|');
+        onSelectRegion?.({ bubbleId: bId, regionId: rId });
+      } else onSelectRegion?.(null);
+      return;
+    }
+
     onSelectBubble(bubble.id);
-    if (readOnly) return;
+    // Grabbing a block that's part of a selection moves/trims the whole selection.
+    const groupKeys = picked.has(k) && picked.size > 1 ? picked : new Set([k]);
+    if (groupKeys.size === 1) setPicked(groupKeys);
     onSelectRegion?.({ bubbleId: bubble.id, regionId: region.id });
 
     // Alt+click: a copy of this block at the playhead (like the + button, same length).
@@ -252,10 +322,12 @@ export const Timeline: React.FC<TimelineProps> = ({
       return;
     }
 
+    const group: { bubbleId: string; regionId: string; start: number; end: number }[] = [];
     const targets = [0, safeDuration, currentTime];
     bubbles.forEach((b) =>
       (b.regions || []).forEach((r) => {
-        if (r.id !== region.id || b.id !== bubble.id) targets.push(r.start, r.end);
+        if (groupKeys.has(keyOf(b.id, r.id))) group.push({ bubbleId: b.id, regionId: r.id, start: r.start, end: r.end });
+        else targets.push(r.start, r.end);
       })
     );
     setDragRegion({
@@ -266,7 +338,52 @@ export const Timeline: React.FC<TimelineProps> = ({
       initialEnd: region.end,
       mode,
       targets,
+      group,
     });
+  };
+
+  // Drag a box over empty lanes to select every block it touches (hold Shift to add to the selection).
+  const handleLanesPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (readOnly || e.button !== 0) return;
+    const add = e.shiftKey || e.metaKey || e.ctrlKey;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setBox({ x0: e.clientX, y0: e.clientY, x1: e.clientX, y1: e.clientY, add, base: add ? picked : new Set() });
+  };
+  const handleLanesPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!box) return;
+    const nb = { ...box, x1: e.clientX, y1: e.clientY };
+    setBox(nb);
+    const L = Math.min(nb.x0, nb.x1);
+    const R = Math.max(nb.x0, nb.x1);
+    const T = Math.min(nb.y0, nb.y1);
+    const B = Math.max(nb.y0, nb.y1);
+    if (R - L < 3 && B - T < 3) return;
+    const next = new Set(box.base);
+    lanesRef.current?.querySelectorAll<HTMLElement>('[data-region]').forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.right >= L && r.left <= R && r.bottom >= T && r.top <= B) next.add(el.dataset.region!);
+    });
+    setPicked(next);
+  };
+  const handleLanesPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!box) return;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+    const tiny = Math.abs(box.x1 - box.x0) < 3 && Math.abs(box.y1 - box.y0) < 3;
+    setBox(null);
+    if (tiny) {
+      // A plain click on an empty lane clears the selection.
+      if (!box.add) {
+        setPicked(new Set());
+        onSelectRegion?.(null);
+      }
+      return;
+    }
+    const first = [...picked][0];
+    if (first) {
+      const [bId, rId] = first.split('|');
+      onSelectBubble(bId);
+      onSelectRegion?.({ bubbleId: bId, regionId: rId });
+    } else onSelectRegion?.(null);
   };
 
   // Double-click a block: cut it in two where you clicked.
@@ -386,7 +503,7 @@ export const Timeline: React.FC<TimelineProps> = ({
           <span className={`text-[10px] font-mono hidden md:inline truncate ${theme === 'light' ? 'text-slate-500' : 'text-slate-400'}`}>
             {readOnly
               ? 'When each part plays in the song · click or drag the ruler to move the playhead'
-              : 'Drag or resize blocks (they snap to other blocks) · Double-click a block to cut it · Alt+click a block to copy it to the playhead · + adds a block at the playhead'}
+              : 'Drag or resize blocks (they snap) · Shift+click or drag a box to select several · Double-click to cut · Alt+click to copy to the playhead · + adds a block'}
           </span>
         </div>
         <div className={`flex items-center gap-1 shrink-0 ${theme === 'light' ? 'text-slate-500' : 'text-slate-400'}`}>
@@ -394,6 +511,19 @@ export const Timeline: React.FC<TimelineProps> = ({
           <ChevronDown className="w-4 h-4" />
         </div>
       </div>
+
+      {/* Selection box */}
+      {box && (Math.abs(box.x1 - box.x0) >= 3 || Math.abs(box.y1 - box.y0) >= 3) && (
+        <div
+          className="fixed z-50 pointer-events-none border border-sky-300 bg-sky-300/10 rounded-sm"
+          style={{
+            left: Math.min(box.x0, box.x1),
+            top: Math.min(box.y0, box.y1),
+            width: Math.abs(box.x1 - box.x0),
+            height: Math.abs(box.y1 - box.y0),
+          }}
+        />
+      )}
 
       {/* Main Track Workspace */}
       <div className="flex-1 flex overflow-hidden">
@@ -497,7 +627,11 @@ export const Timeline: React.FC<TimelineProps> = ({
           <div
             ref={lanesRef}
             onScroll={() => syncScroll(lanesRef, namesRef)}
-            className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar relative"
+            onPointerDown={handleLanesPointerDown}
+            onPointerMove={handleLanesPointerMove}
+            onPointerUp={handleLanesPointerUp}
+            onPointerCancel={handleLanesPointerUp}
+            className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar relative touch-none"
           >
 
             {tracks.map((bubble) => {
@@ -505,7 +639,6 @@ export const Timeline: React.FC<TimelineProps> = ({
               return (
                 <div
                   key={bubble.id}
-                  onClick={() => onSelectRegion?.(null)}
                   className={`h-7 border-b border-slate-800/40 relative flex items-center ${
                     selectedId === bubble.id ? 'bg-indigo-950/20' : ''
                   }`}
@@ -519,15 +652,15 @@ export const Timeline: React.FC<TimelineProps> = ({
                     const leftPct = (s / safeDuration) * 100;
                     const widthPct = ((e - s) / safeDuration) * 100;
                     const isActiveNow = currentTime >= region.start && currentTime <= region.end;
-                    const isRegionSelected =
-                      selectedRegion?.bubbleId === bubble.id && selectedRegion?.regionId === region.id;
+                    const isRegionSelected = picked.has(keyOf(bubble.id, region.id));
 
                     return (
                       <div
                         key={region.id}
+                        data-region={keyOf(bubble.id, region.id)}
                         onPointerDown={(e) => handlePointerDownRegion(e, bubble, region, 'move')}
                         onDoubleClick={(e) => handleCutRegion(e, bubble, region)}
-                        title={readOnly ? `${bubble.name}: ${formatSeconds(region.start)}–${formatSeconds(region.end)}` : 'Drag to move · double-click to cut · Alt+click to copy to the playhead'}
+                        title={readOnly ? `${bubble.name}: ${formatSeconds(region.start)}–${formatSeconds(region.end)}` : 'Drag to move · Shift+click to select several · double-click to cut · Alt+click to copy to the playhead'}
                         style={{
                           left: `${leftPct}%`,
                           width: `${widthPct}%`,
