@@ -428,6 +428,20 @@ export default function App() {
     [bubbles, requestDeleteBubble]
   );
 
+  // Blocks selected together on the timeline (Shift+click or a drag box).
+  // Kept in a ref so the Delete key always sees the latest selection.
+  const timelinePicked = useRef<{ bubbleId: string; regionId: string }[]>([]);
+  const setTimelinePicked = useCallback((list: { bubbleId: string; regionId: string }[]) => {
+    timelinePicked.current = list;
+  }, []);
+  const requestDeleteTimelineRegions = useCallback(
+    (regions: { bubbleId: string; regionId: string }[]) => {
+      const names = [...new Set(regions.map((r) => bubbles.find((b) => b.id === r.bubbleId)?.name || 'Track'))];
+      setDeleteConfirmState({ type: 'timeline-regions', regions, bubbleNames: names });
+    },
+    [bubbles]
+  );
+
   const requestDeleteTimelineRegion = useCallback(
     (bubble: SoundBubble, region: TimelineRegion) => {
       const formatTime = (sec: number) => {
@@ -473,6 +487,17 @@ export default function App() {
       if (selectedTimelineRegion?.regionId === regionId) {
         setSelectedTimelineRegion(null);
       }
+    } else if (deleteConfirmState.type === 'timeline-regions') {
+      const gone = new Set(deleteConfirmState.regions.map((r) => `${r.bubbleId}|${r.regionId}`));
+      applyUpdate((prev) =>
+        prev.map((b) => {
+          const regions = b.regions || [];
+          return regions.some((r) => gone.has(`${b.id}|${r.id}`))
+            ? { ...b, regions: regions.filter((r) => !gone.has(`${b.id}|${r.id}`)) }
+            : b;
+        })
+      );
+      setSelectedTimelineRegion(null);
     }
 
     setDeleteConfirmState(null);
@@ -853,13 +878,15 @@ export default function App() {
         if (!isInput && activeTab === 'sandbox' && bubbles.length > 0) {
           e.preventDefault();
           setSelectedBubbleIds(bubbles.map((b) => b.id));
+          setSelectedTimelineRegion(null);
         }
       }
 
       // Deselect All: Escape
       if (e.key === 'Escape') {
-        if (!isInput && selectedBubbleIds.length > 0) {
-          setSelectedBubbleIds([]);
+        if (!isInput) {
+          if (selectedBubbleIds.length > 0) setSelectedBubbleIds([]);
+          setSelectedTimelineRegion(null);
         }
       }
 
@@ -893,6 +920,12 @@ export default function App() {
       // Delete Selected Bubble(s) or Arrangement Region: Backspace / Delete
       if (e.key === 'Backspace' || e.key === 'Delete') {
         if (!isInput && activeTab === 'sandbox') {
+          // Several timeline blocks selected: delete all of them (not the instruments).
+          if (selectedTimelineRegion && timelinePicked.current.length > 1) {
+            e.preventDefault();
+            requestDeleteTimelineRegions(timelinePicked.current);
+            return;
+          }
           // If the user has just been interacting with an Arrangement Timeline bubble, delete that timeline region, not the instrument
           if (selectedTimelineRegion) {
             const bubble = bubbles.find((b) => b.id === selectedTimelineRegion.bubbleId);
@@ -942,6 +975,7 @@ export default function App() {
     handleDuplicateMultipleBubbles,
     selectedTimelineRegion,
     requestDeleteTimelineRegion,
+    requestDeleteTimelineRegions,
     requestDeleteMultipleBubbles,
     review,
   ]);
@@ -1097,6 +1131,8 @@ export default function App() {
               }}
               onSelectRegion={(reg) => setSelectedTimelineRegion(reg)}
               onRequestDeleteRegion={requestDeleteTimelineRegion}
+              onRequestDeleteRegions={requestDeleteTimelineRegions}
+              onPickedChange={setTimelinePicked}
               onUpdateBubble={handleUpdateBubble}
               onUpdateBubbles={handleUpdateBubbles}
               onAddBubble={handleAddBubble}

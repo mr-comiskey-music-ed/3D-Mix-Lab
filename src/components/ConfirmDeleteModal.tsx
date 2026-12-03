@@ -19,6 +19,11 @@ export type ConfirmDeleteState =
       bubbleName: string;
       regionId: string;
       timeRange?: string;
+    }
+  | {
+      type: 'timeline-regions';
+      regions: { bubbleId: string; regionId: string }[];
+      bubbleNames: string[];
     };
 
 interface ConfirmDeleteModalProps {
@@ -79,6 +84,10 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({
       state.timeRange ? ` (${state.timeRange})` : ''
     }?`;
     subMessage = 'Only this timeline region block will be removed. The instrument itself will remain active in your mix.';
+  } else if (state.type === 'timeline-regions') {
+    title = `Delete ${state.regions.length} Arrangement Blocks`;
+    message = `Are you sure you want to delete the ${state.regions.length} selected arrangement blocks?`;
+    subMessage = `From: ${state.bubbleNames.join(', ')}. Only these blocks will be removed. The instruments stay in your mix.`;
   }
 
   return (
@@ -98,7 +107,7 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({
       >
         <div className="flex items-start gap-3.5">
           <div className="p-2.5 rounded-full bg-red-500/10 border border-red-500/20 text-red-500 shrink-0">
-            {state.type === 'timeline-region' ? (
+            {state.type === 'timeline-region' || state.type === 'timeline-regions' ? (
               <Trash2 className="w-5 h-5" />
             ) : (
               <AlertTriangle className="w-5 h-5" />
