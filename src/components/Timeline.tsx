@@ -48,6 +48,10 @@ interface TimelineProps {
   onSelectBubble: (id: string | null) => void;
   onSelectRegion?: (target: { bubbleId: string; regionId: string } | null) => void;
   onRequestDeleteRegion?: (bubble: SoundBubble, region: TimelineRegion) => void;
+  /** Delete several selected blocks at once (Delete key, or a block's trash button while several are selected). */
+  onRequestDeleteRegions?: (regions: { bubbleId: string; regionId: string }[]) => void;
+  /** Told whenever the set of selected blocks changes. */
+  onPickedChange?: (regions: { bubbleId: string; regionId: string }[]) => void;
   onUpdateBubble: (updated: SoundBubble) => void;
   /** Update several tracks at once (moving or trimming a group of blocks). */
   onUpdateBubbles?: (updated: SoundBubble[]) => void;
@@ -69,6 +73,8 @@ export const Timeline: React.FC<TimelineProps> = ({
   onSelectBubble,
   onSelectRegion,
   onRequestDeleteRegion,
+  onRequestDeleteRegions,
+  onPickedChange,
   onUpdateBubble,
   onUpdateBubbles,
   onAddBubble,
@@ -113,6 +119,14 @@ export const Timeline: React.FC<TimelineProps> = ({
       setPicked((p) => (p.has(k) ? p : new Set([k])));
     }
   }, [selectedRegion?.bubbleId, selectedRegion?.regionId]);
+  React.useEffect(() => {
+    onPickedChange?.(
+      [...picked].map((k) => {
+        const [bubbleId, regionId] = k.split('|');
+        return { bubbleId, regionId };
+      })
+    );
+  }, [picked]);
   const [box, setBox] = useState<{ x0: number; y0: number; x1: number; y1: number; add: boolean; base: Set<string> } | null>(null);
   /** Where the dragged edge snapped (shown as a guide line), if anywhere. */
   const [snapAt, setSnapAt] = useState<number | null>(null);
@@ -268,6 +282,16 @@ export const Timeline: React.FC<TimelineProps> = ({
 
   const handleDeleteRegion = (bubble: SoundBubble, region: TimelineRegion, e: React.MouseEvent) => {
     e.stopPropagation();
+    // Part of a bigger selection: delete the whole selection.
+    if (onRequestDeleteRegions && picked.size > 1 && picked.has(keyOf(bubble.id, region.id))) {
+      onRequestDeleteRegions(
+        [...picked].map((k) => {
+          const [bubbleId, regionId] = k.split('|');
+          return { bubbleId, regionId };
+        })
+      );
+      return;
+    }
     if (onRequestDeleteRegion) {
       onRequestDeleteRegion(bubble, region);
     } else {
