@@ -110,6 +110,11 @@ export interface MySong {
   bubbles: SoundBubble[];
   /** Loaded from someone's code (Teacher tools → Import a code). Stays set after editing. */
   imported?: boolean;
+  /**
+   * An MP3 (or other audio file) from the student's computer, for songs YouTube won't play at
+   * school. Only its name and length are kept — the file itself never leaves their computer.
+   */
+  audioFile?: { name: string; duration: number } | null;
 }
 
 /** A teacher-chosen "Diagram a Song" song: a YouTube video plus the answer-key diagram. */

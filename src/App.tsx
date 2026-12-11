@@ -64,6 +64,9 @@ export function sanitizeSongs(value: unknown): MySong[] {
       artist: typeof s.artist === 'string' ? s.artist : '',
       bubbles: sanitizeBubbles(s.bubbles, []),
       ...(s.imported ? { imported: true } : {}),
+      ...(s.audioFile && typeof s.audioFile.name === 'string' && Number(s.audioFile.duration) > 0
+        ? { audioFile: { name: s.audioFile.name.slice(0, 120), duration: Math.round(Number(s.audioFile.duration)) } }
+        : {}),
     };
   });
 }
@@ -116,6 +119,7 @@ export default function App() {
     duration: 210,
     videoTitle: null,
     videoAuthor: null,
+    file: null,
   });
 
   // Challenge Scores (stars earned per challenge)
@@ -295,6 +299,39 @@ export default function App() {
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [audioSource.youtubeId, audioSource.videoTitle, activeSong, review]);
+
+  // An MP3 loaded while diagramming a song with no file yet becomes that song's file (its name
+  // and length — the file stays on the student's computer). Title/artist are guessed from the
+  // file name when the boxes are empty, e.g. "Fleetwood Mac - The Chain.mp3".
+  const loadedFileName = audioSource.file?.name ?? null;
+  const loadedFileLength = audioSource.file?.duration ?? null;
+  useEffect(() => {
+    if (review || activeTab !== 'sandbox' || !loadedFileName || !loadedFileLength) return;
+    const song = mySongs[activeSong];
+    if (!song || song.audioFile) return;
+    const guess = guessSongInfo(loadedFileName.replace(/\.[a-z0-9]{2,4}$/i, '').replace(/_+/g, ' '), null);
+    setMySongs((list) =>
+      list.map((s, i) =>
+        i === activeSong && !s.audioFile
+          ? {
+              ...s,
+              audioFile: { name: loadedFileName, duration: loadedFileLength },
+              title: s.title.trim() ? s.title : guess.title,
+              artist: s.artist.trim() ? s.artist : guess.artist,
+            }
+          : s
+      )
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadedFileName, loadedFileLength, activeSong, activeTab, review]);
+
+  /** The student says the MP3 now in the player is the right one for this song. */
+  const adoptLoadedFile = useCallback(() => {
+    if (!loadedFileName || !loadedFileLength) return;
+    setMySongs((list) =>
+      list.map((s, i) => (i === activeSong ? { ...s, audioFile: { name: loadedFileName, duration: loadedFileLength } } : s))
+    );
+  }, [activeSong, loadedFileName, loadedFileLength]);
 
   // Bubble Manipulation Handlers
   // Drags, sliders, resizes and timeline edits: one undo step per gesture.
@@ -793,7 +830,7 @@ export default function App() {
   );
 
   const updateMySongInfo = useCallback(
-    (patch: Partial<Pick<MySong, 'youtubeId' | 'title' | 'artist'>>) => {
+    (patch: Partial<Pick<MySong, 'youtubeId' | 'title' | 'artist' | 'audioFile'>>) => {
       setMySongs((prev) =>
         prev.map((s, i) => {
           if (i !== activeSong) return s;
@@ -1045,6 +1082,9 @@ export default function App() {
                   if (id) audioEngine.loadYouTubeVideo(id);
                 }}
                 loadedYouTubeId={audioSource.youtubeId}
+                loadedFile={audioSource.file}
+                onLoadFile={(file) => audioEngine.loadAudioFile(file)}
+                onUseLoadedFile={adoptLoadedFile}
                 theme={theme}
               />
             )}
