@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { MySong, StudentSubmission, RosterStudentRow, ThemeMode } from '../types';
 import { isSongDone, isSongStarted } from './MySongsBar';
+import { needsSongName } from '../utils/mySongs';
 import { TeacherTools } from './TeacherTools';
 import {
   encodeStudentSubmission,
@@ -191,13 +192,24 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
                         Song {i + 1}: {s.title.trim() ? `${s.title.trim()}${s.artist.trim() ? ` — ${s.artist.trim()}` : ''}` : '(no title)'}
                       </span>
                       <span className={`font-bold shrink-0 ${isSongDone(s) ? 'text-emerald-400' : isSongStarted(s) ? 'text-amber-300' : 'text-slate-600'}`}>
-                        {s.bubbles.length} instruments{!s.youtubeId && isSongStarted(s) ? ' · no link' : ''}
+                        {s.bubbles.length} instruments
+                        {s.youtubeId ? '' : s.audioFile ? ' · MP3' : isSongStarted(s) ? ' · no song' : ''}
                       </span>
                     </div>
                   ))}
+                  {mySongs.some(needsSongName) && (
+                    <p className="text-[11px] text-amber-300 font-sans font-semibold pt-1">
+                      ⚠ Add the song title and artist for{' '}
+                      {mySongs
+                        .map((s, i) => (needsSongName(s) ? `Song ${i + 1}` : ''))
+                        .filter(Boolean)
+                        .join(' and ')}{' '}
+                      (in the bar above the stage) so your teacher knows which song it is.
+                    </p>
+                  )}
                   {mySongs.some((s) => isSongStarted(s) && !isSongDone(s)) && (
                     <p className="text-[10px] text-amber-300/90 font-sans pt-1">
-                      Each song needs a YouTube link, a title and at least one instrument to count as done. You can still turn in what you have.
+                      Each song needs a YouTube link or MP3, a title, an artist and at least one instrument to count as done. You can still turn in what you have.
                     </p>
                   )}
                   <div className="flex justify-between text-slate-400 pt-1.5 border-t border-slate-800/80">
@@ -387,7 +399,14 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
                           const done = songs.filter(isSongDone).length;
                           return (
                             <span
-                              title={songs.map((s, i) => `Song ${i + 1}: ${s.title || '(no title)'}${s.artist ? ` — ${s.artist}` : ''}`).join('\n')}
+                              title={songs
+                                .map(
+                                  (s, i) =>
+                                    `Song ${i + 1}: ${s.title || '(no title)'}${s.artist ? ` — ${s.artist}` : ''}${
+                                      s.audioFile && !s.youtubeId ? ` (MP3: ${s.audioFile.name})` : ''
+                                    }`
+                                )
+                                .join('\n')}
                               className={done === songs.length && done > 0 ? 'text-emerald-300 font-bold' : done ? 'text-amber-300' : 'text-slate-600'}
                             >
                               {done} / {songs.length || 3}

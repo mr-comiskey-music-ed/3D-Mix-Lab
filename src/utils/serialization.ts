@@ -3,6 +3,7 @@ import { SoundBubble, StudentSubmission, RosterStudentRow, TimelineRegion, MySon
 import { MIXING_CHALLENGES } from '../data/challenges';
 import { SongResult } from './songMatch';
 import { DIAGRAM_SONGS } from '../data/diagramSongs';
+import { isSongDone, songSearchUrl } from './mySongs';
 import { TOTAL_CHECKS, checksIn, challengePercent } from './progress';
 import { flagCopies } from './similarity';
 
@@ -128,24 +129,29 @@ export interface SubmissionExtras {
 const diagramLength = (bubbles: SoundBubble[]) =>
   Math.round(Math.max(0, ...bubbles.flatMap((b) => (b.regions || []).map((r) => r.end)))) || 210;
 
-// [youtube id, title, artist, length, packed bubbles, imported (1, only when set)]
-type PackedSong = [string, string, string, number, PackedBubble[], number?];
+// [youtube id, title, artist, length, packed bubbles, imported (1/0), MP3 [file name, seconds]]
+// The last two are left off when not needed.
+type PackedSong = [string, string, string, number, PackedBubble[], number?, [string, number]?];
 
 function packSong(s: MySong): PackedSong {
   const d = diagramLength(s.bubbles);
   const row: PackedSong = [s.youtubeId || '', s.title.trim(), s.artist.trim(), d, s.bubbles.map((b) => packBubble(b, d))];
-  if (s.imported) row.push(1);
+  if (s.imported || s.audioFile) row.push(s.imported ? 1 : 0);
+  if (s.audioFile) row.push([s.audioFile.name, s.audioFile.duration]);
   return row;
 }
 
 function unpackSong(row: PackedSong, i: number): MySong {
-  const [youtubeId, title, artist, d, bubbles, imported] = row;
+  const [youtubeId, title, artist, d, bubbles, imported, file] = row;
   return {
     youtubeId: youtubeId || null,
     title: String(title || ''),
     artist: String(artist || ''),
     bubbles: (bubbles || []).map((b, j) => unpackBubble(b, j, Number(d) || 210, `song${i + 1}`)),
     ...(imported === 1 ? { imported: true } : {}),
+    ...(Array.isArray(file) && file[0] && Number(file[1]) > 0
+      ? { audioFile: { name: String(file[0]), duration: Number(file[1]) } }
+      : {}),
   };
 }
 
@@ -434,14 +440,20 @@ export function generateRosterCSV(rows: RosterStudentRow[]): string {
   const explainHeaders = MIXING_CHALLENGES.map((c) => `${c.title.split(':')[0].replace('Challenge ', 'Ch. ')} explanation`);
   const mySongHeaders = [1, 2, 3].flatMap((n) => [`My Song ${n} title`, `My Song ${n} artist`, `My Song ${n} link`, `My Song ${n} instruments`]);
   const headers = ['Student Name', 'My Songs done', ...mySongHeaders, ...songHeaders, ...challengeHeaders, 'Checks Passed', 'Total Checks', 'Challenges %', 'Status', 'Submitted', 'Flags', ...explainHeaders];
-  const isDone = (s?: MySong) => !!(s && s.youtubeId && s.title.trim() && s.bubbles.length);
+  const isDone = (s?: MySong) => !!(s && isSongDone(s));
   const lines = rows.map((r) =>
     [
       r.studentName,
       r.submission.mySongs ? r.submission.mySongs.filter(isDone).length : '',
       ...[0, 1, 2].flatMap((i) => {
         const s = r.submission.mySongs?.[i];
-        return s ? [s.title, s.artist, s.youtubeId ? `https://youtu.be/${s.youtubeId}` : '', s.bubbles.length] : ['', '', '', ''];
+        if (!s) return ['', '', '', ''];
+        const link = s.youtubeId
+          ? `https://youtu.be/${s.youtubeId}`
+          : s.audioFile
+          ? `MP3 (${s.audioFile.name}) - search: ${songSearchUrl(s)}`
+          : '';
+        return [s.title, s.artist, link, s.bubbles.length];
       }),
       ...DIAGRAM_SONGS.flatMap((t) => {
         const res = r.submission.songResults?.[t.id];

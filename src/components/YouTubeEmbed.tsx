@@ -4,6 +4,7 @@ import {
   X,
   Minimize2,
   ExternalLink,
+  ShieldAlert,
 } from 'lucide-react';
 import { audioEngine } from '../utils/audioEngine';
 
@@ -17,6 +18,8 @@ declare global {
 interface YouTubeEmbedProps {
   youtubeId: string | null;
   videoTitle: string | null;
+  /** The student's own title/artist for this song, used to suggest a search if the video is blocked. */
+  songSearchTerm?: string;
   isPlaying: boolean;
   onUnload: () => void;
   isExpanded: boolean;
@@ -26,6 +29,7 @@ interface YouTubeEmbedProps {
 export const YouTubeEmbed: React.FC<YouTubeEmbedProps> = ({
   youtubeId,
   videoTitle,
+  songSearchTerm,
   isPlaying,
   onUnload,
   isExpanded,
@@ -34,6 +38,8 @@ export const YouTubeEmbed: React.FC<YouTubeEmbedProps> = ({
   const [isApiReady, setIsApiReady] = React.useState(false);
   const playerRef = useRef<any>(null);
   const hostRef = useRef<HTMLDivElement>(null);
+  // YouTube's error code for the current video, if it refused to play.
+  const [errorCode, setErrorCode] = React.useState<number | null>(null);
 
   // 1. Ensure YouTube Iframe API is loaded
   useEffect(() => {
@@ -73,6 +79,7 @@ export const YouTubeEmbed: React.FC<YouTubeEmbedProps> = ({
   //    loaded straight after another could find nothing to attach to — leaving no player at all.
   useEffect(() => {
     const host = hostRef.current;
+    setErrorCode(null);
     if (!isApiReady || !youtubeId || !host) return;
 
     const mount = document.createElement('div');
@@ -105,6 +112,7 @@ export const YouTubeEmbed: React.FC<YouTubeEmbedProps> = ({
           },
           onError: (err: any) => {
             console.warn('YouTube Player Event Error:', err);
+            setErrorCode(typeof err?.data === 'number' ? err.data : -1);
           },
         },
       });
@@ -120,6 +128,12 @@ export const YouTubeEmbed: React.FC<YouTubeEmbedProps> = ({
       host.innerHTML = '';
     };
   }, [isApiReady, youtubeId]);
+
+  // If the video is blocked while the player is collapsed, open it so the student sees why.
+  useEffect(() => {
+    if (errorCode !== null && !isExpanded) onToggleExpand();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [errorCode]);
 
   if (!youtubeId) return null;
 
@@ -180,7 +194,59 @@ export const YouTubeEmbed: React.FC<YouTubeEmbedProps> = ({
       {/* Video Iframe Container */}
       <div className="w-full flex-1 bg-black relative">
         <div ref={hostRef} id="youtube-iframe-host" className="w-full h-full" />
+        {errorCode !== null && (
+          <BlockedVideoMessage
+            errorCode={errorCode}
+            searchTerm={(() => {
+              if (songSearchTerm) return songSearchTerm;
+              const t = videoTitle ? videoTitle.replace(/^YouTube:\s*/, '') : '';
+              return t === youtubeId ? '' : t; // a bare video ID is no use as a search
+            })()}
+          />
+        )}
       </div>
+    </div>
+  );
+};
+
+/**
+ * Shown over the player when YouTube refuses to play a video. On school accounts this is
+ * almost always YouTube Restricted Mode (set by the school's Google admin), which judges
+ * each upload separately — so a different upload of the same song often works.
+ */
+const BlockedVideoMessage: React.FC<{ errorCode: number; searchTerm: string }> = ({
+  errorCode,
+  searchTerm,
+}) => {
+  const blocked = errorCode === 100 || errorCode === 101 || errorCode === 150 || errorCode === -1;
+  const query = `${searchTerm || 'song name'} official audio`;
+  return (
+    <div className="absolute inset-0 bg-slate-950 flex flex-col gap-1.5 p-3 overflow-y-auto text-[11px] leading-snug text-slate-300">
+      <div className="flex items-center gap-1.5 text-amber-300 font-semibold text-xs">
+        <ShieldAlert className="w-4 h-4 shrink-0" />
+        {blocked ? 'This video is blocked here' : "This video won't play"}
+      </div>
+      {blocked ? (
+        <p>
+          Your school's YouTube settings may block this upload, or the owner doesn't allow it to play
+          in other sites. Other uploads of the same song often work.
+        </p>
+      ) : (
+        <p>YouTube couldn't play this video. Try reloading, or use a different upload of the song.</p>
+      )}
+      <p className="text-slate-200">
+        <span className="font-semibold">Try this:</span> search YouTube for{' '}
+        <a
+          href={`https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-sky-400 underline hover:text-sky-300"
+        >
+          "{query}"
+        </a>{' '}
+        and paste that link instead. Look for one that says "Provided to YouTube by…".
+      </p>
+      <p className="text-slate-500">Still stuck? Ask your teacher to approve the video.</p>
     </div>
   );
 };

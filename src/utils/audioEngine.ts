@@ -8,6 +8,8 @@ export interface AudioSourceInfo {
   /** The YouTube video's own title and channel name, once the player knows them. */
   videoTitle: string | null;
   videoAuthor: string | null;
+  /** An audio file the student loaded from their computer (duration once the browser has read it). */
+  file: { name: string; duration: number | null } | null;
 }
 
 export type AudioSubscriber = (
@@ -29,6 +31,7 @@ export function extractYouTubeId(urlOrId: string): string | null {
 }
 
 class VisualMixAudioEngine {
+  private localFile: { name: string; duration: number | null } | null = null;
   private isPlaying: boolean = false;
   private currentTime: number = 0;
   private songDuration: number = 210; // Default 3:30 (210s)
@@ -76,6 +79,7 @@ class VisualMixAudioEngine {
       duration: this.songDuration,
       videoTitle: this.videoTitle,
       videoAuthor: this.videoAuthor,
+      file: this.localFile ? { ...this.localFile } : null,
     };
   }
 
@@ -374,10 +378,12 @@ class VisualMixAudioEngine {
     this.audioEl = audio;
     this.sourceType = 'audio';
     this.sourceName = file.name;
+    this.localFile = { name: file.name, duration: null };
     this.currentTime = 0;
 
     audio.addEventListener('loadedmetadata', () => {
       if (audio.duration && !isNaN(audio.duration)) {
+        if (this.localFile) this.localFile.duration = Math.round(audio.duration);
         this.setSongDuration(audio.duration);
       }
     });
@@ -448,6 +454,7 @@ class VisualMixAudioEngine {
     this.youtubeId = null;
     this.videoTitle = null;
     this.videoAuthor = null;
+    this.localFile = null;
     this.scrubbing = false;
     this.ytPlayer = null;
     this.currentTime = 0;
