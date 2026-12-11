@@ -1208,6 +1208,12 @@ export default function App() {
       <YouTubeEmbed
         youtubeId={audioSource.youtubeId}
         videoTitle={audioSource.name}
+        songSearchTerm={(() => {
+          const song = mySongs[activeSong];
+          return song && song.youtubeId === audioSource.youtubeId
+            ? [song.title, song.artist].map((x) => x.trim()).filter(Boolean).join(' ')
+            : '';
+        })()}
         isPlaying={isPlaying}
         onUnload={() => audioEngine.unloadCurrentMedia()}
         isExpanded={isYouTubeExpanded}
