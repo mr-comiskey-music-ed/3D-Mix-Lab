@@ -1,0 +1,82 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>3D Mix Lab — Stage plot, gel spheres</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#16181a;--ink2:#555b60;--paper:#f6f7f5;--line:#d5d8d4;--yel:#ffd400}
+*{box-sizing:border-box;margin:0}body{width:1366px;height:768px;overflow:hidden;background:var(--paper);color:var(--ink);font:14px/1.4 Archivo,sans-serif;display:grid;grid-template-columns:88px 1fr}
+.rail{background:var(--yel);display:flex;flex-direction:column;padding:14px 0;gap:4px;border-right:2px solid var(--ink)}
+.logo{font-weight:800;font-stretch:62%;font-size:23px;line-height:.9;text-align:center;margin-bottom:14px;text-transform:uppercase}
+.rail a{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;font-weight:700;font-size:11.5px;text-align:center;line-height:1.15}
+.rail a svg{width:22px;height:22px}.rail a.on{background:var(--ink);color:var(--yel)}.rail .sp{flex:1}
+.wrap{display:grid;grid-template-rows:54px 1fr 236px;min-height:0}
+.top{display:flex;align-items:center;gap:14px;padding:0 18px;border-bottom:1px solid var(--line);background:#fff}
+.top h1{font-size:22px;font-weight:800;font-stretch:68%;text-transform:uppercase}
+.seg{display:flex;border:1.5px solid var(--ink);border-radius:6px;overflow:hidden}.seg span{padding:4px 11px;font-weight:600;font-size:12.5px;border-right:1.5px solid var(--ink)}.seg span:last-child{border-right:0}.seg .on{background:var(--ink);color:#fff}
+.meta{margin-left:auto;display:flex;gap:8px;align-items:center}.f{border:1.5px solid var(--line);border-radius:6px;padding:3px 9px;font-size:12.5px;min-width:130px}.f small{display:block;font-size:9.5px;color:var(--ink2);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.mid{display:grid;grid-template-columns:1fr 292px;min-height:0}
+svg.room{width:100%;height:100%;display:block}
+.ed{background:#fff;border-left:1px solid var(--line);padding:14px 16px;display:grid;gap:9px;align-content:start}
+.ed .t{display:flex;align-items:center;gap:8px;font-weight:800;font-stretch:68%;text-transform:uppercase;font-size:18px}.ed .t i{width:8px;height:20px;background:#e0457b}
+.ed .s{font-size:12.5px;color:var(--ink2);margin-top:-6px}
+.row{display:grid;grid-template-columns:50px 1fr 84px;gap:8px;align-items:center;font-size:12.5px;font-weight:600}input[type=range]{accent-color:var(--ink);width:100%}.row output{text-align:right}
+.note{padding:8px 10px;background:#fff6bf;border:1.5px solid #c9a700;border-radius:6px;font-size:12.5px}
+.arr{background:#fff;border-top:2px solid var(--ink);display:grid;grid-template-rows:34px 1fr;min-height:0}
+.ah{display:flex;align-items:center;gap:12px;padding:0 14px;background:var(--ink);color:#fff}
+.ah b{font-stretch:68%;text-transform:uppercase;font-size:15px;letter-spacing:.03em}
+.play{width:24px;height:24px;border-radius:50%;background:var(--yel);border:0;display:grid;place-items:center}
+.ah .tm{font-variant-numeric:tabular-nums;font-weight:600;font-size:13px}.ah .sp{flex:1}
+.src span{border:1px solid #555b60;border-radius:5px;padding:2px 8px;font-size:11.5px;font-weight:600;margin-left:5px}.src .on{background:#fff;color:var(--ink)}
+.grid{display:grid;grid-template-columns:168px 1fr;min-height:0;position:relative}
+.names div{height:19px;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;padding:0 10px;border-bottom:1px solid #eceeeb}
+.names div.sel{background:#fff6bf}.names i{width:5px;height:12px}.names span{margin-left:auto;color:var(--ink2);font-weight:700;font-size:11px}
+.names .hd{height:20px;font-size:10.5px;color:var(--ink2);text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--ink)}
+.lanes{position:relative;border-left:1px solid var(--ink)}
+.secs{display:flex;height:20px;border-bottom:1px solid var(--ink)}.secs div{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:3px 6px;border-right:1px solid var(--line);color:var(--ink2);overflow:hidden;white-space:nowrap}
+.lane{height:19px;position:relative;border-bottom:1px solid #eceeeb}.lane b{position:absolute;top:3px;bottom:3px;border-radius:3px;opacity:.85}
+.lane.sel{background:#fff6bf}
+.ph{position:absolute;top:0;bottom:0;width:2px;background:#e2372b}
+</style></head><body>
+<nav class="rail"><div class="logo">3D<br>Mix<br>Lab</div>
+ <a class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7" cy="17" r="3"/><circle cx="18" cy="15" r="3"/><path d="M10 17V5l11-2v12"/></svg>My 3 Songs</a>
+ <a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><rect x="2" y="14" width="5" height="7" rx="1"/><rect x="17" y="14" width="5" height="7" rx="1"/></svg>Diagram a Song</a>
+ <a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V4h11l-1 4h6v9h-9l1-4H4"/></svg>Challenges</a>
+ <a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Examples</a><div class="sp"></div>
+ <a><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>Turn In</a></nav>
+<div class="wrap">
+ <div class="top"><h1>Song 1 of 3</h1><div class="seg"><span class="on">1 · Dreams</span><span>2</span><span>3</span></div>
+  <div class="meta"><div class="f"><small>Title</small>Dreams</div><div class="f"><small>Artist</small>Fleetwood Mac</div><div class="seg"><span>Front</span><span>Bird's-Eye</span><span class="on">3D</span></div></div></div>
+ <div class="mid"><svg class="room" id="room"></svg>
+  <aside class="ed"><div class="t"><i></i>Ch 1 · Lead Vocal</div><div class="s">Vocals · in the whole song</div>
+   <div class="row">Pan<input type="range" value="50"><output>C</output></div>
+   <div class="row">Width<input type="range" value="18"><output>Narrow</output></div>
+   <div class="row">Range<input type="range" value="55"><output>L-Mids–Hi-Mids</output></div>
+   <div class="row">Depth<input type="range" value="12"><output>Front</output></div>
+   <div class="note"><b>Listen again:</b> Kick, Snare and Hi-Hat are in. Is there a tambourine or shaker in the chorus?</div></aside></div>
+ <div class="arr"><div class="ah"><button class="play" aria-label="Play"><svg width="10" height="10" viewBox="0 0 14 14"><path d="M3 1.5v11l9-5.5z" fill="#16181a"/></svg></button><b>Arrangement</b><span class="tm">1:42 / 4:17</span><span class="sp"></span><span style="font-size:12px;color:#b9bec2">Dreams · Fleetwood Mac</span><span class="src"><span class="on">YouTube</span><span>Audio file</span></span></div>
+  <div class="grid"><div class="names" id="names"></div><div class="lanes" id="lanes"></div></div></div>
+</div>
+<script src="data.js"></script><script src="vol.js"></script>
+<script>
+const tape={vocals:'#e0457b',drums:'#f07a22',bass:'#7a4fd0',guitars:'#2f9e5b',keys:'#1c94b8'};
+// arrangement (seconds of 257)
+const secs=[['Intro',0,12],['Verse 1',12,52],['Chorus',52,82],['Verse 2',82,122],['Chorus',122,152],['Bridge',152,192],['Chorus',192,232],['Outro',232,257]];
+const regs={vox:[[12,232]],kick:[[0,257]],bass:[[12,257]],snare:[[0,257]],hat:[[0,257]],bvl:[[52,82],[122,152],[192,232]],bvr:[[52,82],[122,152],[192,232]],gtr:[[12,232]],swell:[[0,12],[82,122],[152,192],[232,257]],pad:[[52,82],[122,257]]};
+const T=257,order=[...VOL].sort((a,b)=>a.ch-b.ch);
+document.getElementById('names').innerHTML='<div class="hd">Instrument</div>'+order.map(i=>`<div class="${i.id==='vox'?'sel':''}"><i style="background:${tape[i.cat]}"></i>${i.name}<span>${i.ch}</span></div>`).join('');
+document.getElementById('lanes').innerHTML='<div class="secs">'+secs.map(([n,a,b])=>`<div style="width:${(b-a)/T*100}%">${n}</div>`).join('')+'</div>'+order.map(i=>`<div class="lane ${i.id==='vox'?'sel':''}">${regs[i.id].map(([a,b])=>`<b style="left:${a/T*100}%;width:${(b-a)/T*100}%;background:${tape[i.cat]}"></b>`).join('')}</div>`).join('')+`<div class="ph" style="left:${102/T*100}%"></div>`;
+let defs='<defs><filter id="blur"><feGaussianBlur stdDeviation="7"/></filter>';
+Object.entries(tape).forEach(([k,c])=>{defs+=`<radialGradient id="g-${k}" cx="36%" cy="30%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".18" stop-color="${c}" stop-opacity=".55"/><stop offset=".75" stop-color="${c}" stop-opacity=".72"/><stop offset="1" stop-color="${c}" stop-opacity=".95"/></radialGradient>`});
+defs+='</defs>';
+drawVolRoom(document.getElementById('room'),{W:1000,H:478,defs,x0:128,x1:872,y0:14,y1:462,K:.32,eye:.52,
+ ceil:'#fafbfa',floor:'#e1e5e0',left:'#eef0ed',right:'#eaece9',back:'#fff',
+ edge:'stroke="#16181a" stroke-width="1.6"',bandLine:'stroke="#16181a" stroke-opacity=".1"',
+ bandLabels:P=>{let s='';MOCK.bands.forEach((b,i)=>{const y=P(-1,1-(i+.5)/6,0)[1];s+=`<text x="116" y="${y-1}" text-anchor="end" font-family="Archivo" font-stretch="68%" font-weight="800" font-size="15" fill="#16181a">${b.name.toUpperCase()}</text><text x="116" y="${y+13}" text-anchor="end" font-family="Archivo" font-size="11" fill="#555b60">${b.hz}</text><text x="884" y="${y-1}" font-family="Archivo" font-weight="700" font-size="13" fill="#16181a">${b.good}</text>`+(b.bad?`<text x="884" y="${y+13}" font-family="Archivo" font-size="11.5" fill="#555b60">vs. ${b.bad}</text>`:'')});
+  [['FRONT',.04],['MIDDLE',.4],['BACK',.76]].forEach(([t,z])=>{const a=P(1,0,z);s+=`<text x="${a[0]-8}" y="${a[1]-5}" text-anchor="end" font-family="Archivo" font-stretch="68%" font-weight="800" font-size="${12-z*3}" fill="#555b60" letter-spacing=".05em">${t}</text>`});return s},
+ vol:(it,b,sel)=>{const c=tape[it.cat],cx=b.x+b.w/2,cy=b.y+b.h/2,rx=b.w/2*1.08,ry=b.h/2*1.08,fs=Math.max(11.5,15*b.s),tw=it.name.length*fs*.5+8,back=it.depth==='B';
+  const ly=back?cy+ry*.55:cy-ry*.25;
+  return `<g><ellipse cx="${b.fx}" cy="${b.fy}" rx="${rx*.9}" ry="${7+6*b.s}" fill="${c}" fill-opacity=".35" filter="url(#blur)"/><line x1="${cx}" y1="${cy+ry}" x2="${b.fx}" y2="${b.fy}" stroke="#16181a" stroke-opacity=".25" stroke-dasharray="2 3"/>
+  <ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#g-${it.cat})" stroke="${sel?'#16181a':c}" stroke-width="${sel?2.5:1.2}"/>
+  <path d="M${cx-rx} ${cy} A${rx} ${ry*.28} 0 0 0 ${cx+rx} ${cy}" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1"/><ellipse cx="${cx}" cy="${cy}" rx="${rx*.32}" ry="${ry}" fill="none" stroke="#fff" stroke-opacity=".3"/>
+  ${sel?`<ellipse cx="${cx}" cy="${cy}" rx="${rx+6}" ry="${ry+6}" fill="none" stroke="#ffd400" stroke-width="3"/>`:''}
+  <rect x="${cx-tw/2}" y="${ly-fs*.8}" width="${tw}" height="${fs*1.45}" fill="${c}" rx="1"/><text x="${cx}" y="${ly+fs*.32}" text-anchor="middle" font-family="Archivo" font-stretch="75%" font-weight="700" font-size="${fs}" fill="#fff">${it.name.toUpperCase()}</text></g>`}
+});
+</script></body></html>
