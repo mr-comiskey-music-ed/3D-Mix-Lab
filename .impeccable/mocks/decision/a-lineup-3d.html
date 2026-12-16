@@ -1,0 +1,120 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>3D Mix Lab — Lineup</title>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800;900&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#241446;--ink2:#5a4c7a;--ground:#f3f1fb;--panel:#fff;--line:#ddd6ee;--sun:#ffd23f;--hot:#ff5a36;--plum:#241446;}
+*{box-sizing:border-box;margin:0}body{width:1366px;height:768px;overflow:hidden;background:var(--ground);color:var(--ink);font:14px/1.4 Figtree,sans-serif;display:grid;grid-template-rows:56px 52px 1fr;}
+.disp{font-family:'Big Shoulders Display',sans-serif;text-transform:uppercase;letter-spacing:.01em}
+header{background:var(--plum);color:#fff;display:flex;align-items:center;gap:28px;padding:0 20px}
+.logo{font-size:26px;font-weight:900;line-height:1}.logo span{color:var(--sun)}
+nav{display:flex;gap:4px;height:100%}nav a{display:flex;align-items:center;padding:0 14px;color:#cfc6e8;font-weight:600;text-decoration:none;border-bottom:4px solid transparent;height:100%}
+nav a.on{color:#fff;border-color:var(--sun)}
+header .sp{flex:1}.btn{border:1px solid #6b5a96;color:#fff;background:none;border-radius:8px;padding:7px 12px;font:600 13px Figtree}
+.songs{display:flex;align-items:stretch;gap:0;background:#fff;border-bottom:1px solid var(--line);padding:0 12px}
+.song{display:flex;align-items:center;gap:10px;padding:0 18px;border-right:1px solid var(--line);color:var(--ink2)}
+.song b{font-family:'Big Shoulders Display';font-size:22px;font-weight:900;color:var(--ink2)}
+.song.on{background:var(--ground);color:var(--ink);box-shadow:inset 0 -4px 0 var(--hot)}.song.on b{color:var(--hot)}
+.song small{display:block;font-size:12px}
+.src{display:flex;gap:6px;align-items:center;margin-left:16px}.chip{border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:600;background:#fff;color:var(--ink)}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tr{margin-left:auto;display:flex;align-items:center;gap:12px}.play{width:34px;height:34px;border-radius:50%;background:var(--hot);border:0;display:grid;place-items:center}
+.bar{width:220px;height:6px;border-radius:3px;background:var(--line);position:relative}.bar i{position:absolute;inset:0 60% 0 0;background:var(--ink);border-radius:3px}
+.time{font-variant-numeric:tabular-nums;font-weight:600;font-size:13px}
+main{display:grid;grid-template-columns:212px 1fr 318px;min-height:0}
+aside.pal{background:#fff;border-right:1px solid var(--line);padding:14px 12px;overflow:hidden}
+h3{font-size:12px;font-weight:700;color:var(--ink2);margin:0 0 8px}
+select{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:8px;font:500 13px Figtree;color:var(--ink);background:#fff;margin-bottom:10px}
+.pi{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:8px;font-weight:500}.pi:hover{background:var(--ground)}
+.dot{width:10px;height:10px;border-radius:50%}.pi .add{margin-left:auto;color:var(--ink2);font-size:18px;line-height:1}
+.stage{position:relative;padding:14px 16px 12px}
+.views{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;background:#fff;border:1px solid var(--line);border-radius:9px;padding:3px;gap:2px;z-index:2}
+.views span{padding:5px 11px;border-radius:7px;font-size:12.5px;font-weight:600;color:var(--ink2)}.views .on{background:var(--ink);color:#fff}
+svg{width:100%;height:100%;display:block}
+aside.lu{background:#fff;border-left:1px solid var(--line);padding:16px 18px;overflow:hidden;display:flex;flex-direction:column;gap:10px}
+.lu h2{font-size:34px;font-weight:900;line-height:.9}.lu .sub{font-size:12.5px;color:var(--ink2)}
+.tier{border-top:1px solid var(--line);padding-top:8px}.tier h4{font:700 11.5px Figtree;color:var(--ink2);margin-bottom:2px}
+.names{font-family:'Big Shoulders Display';text-transform:uppercase;font-weight:800;line-height:1.05}
+.t1 .names{font-size:30px}.t2 .names{font-size:19px;color:#3d2e63}.t3 .names{font-size:14px;color:var(--ink2)}
+.names .sel{background:var(--sun);padding:0 4px;border-radius:3px}
+.ctl{background:var(--ground);border-radius:10px;padding:12px;display:grid;gap:10px}
+.row{display:grid;grid-template-columns:52px 1fr 44px;align-items:center;gap:8px;font-size:12.5px;font-weight:600}
+input[type=range]{width:100%;accent-color:var(--hot)}
+.row output{text-align:right;font-variant-numeric:tabular-nums}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}.seg span{flex:1;text-align:center;padding:5px 0;font-size:12px;font-weight:600}.seg .on{background:var(--ink);color:#fff}
+.hint{font-size:12px;color:var(--ink2)}
+.nudge{border:1.5px solid #f0a500;background:#fff8e1;border-radius:10px;padding:10px 12px;font-size:12.5px;color:#4a3500}
+.nudge b{display:block;margin-bottom:2px}
+</style></head><body>
+<header><div class="logo disp">3D Mix <span>Lab</span></div>
+<nav><a class="on">My 3 Songs</a><a>Diagram a Song</a><a>Challenges</a><a>Examples</a><a>Turn In</a></nav><div class="sp"></div>
+<button class="btn">Undo</button><button class="btn">Tour</button></header>
+<div class="songs">
+ <div class="song on"><b>1</b><div><strong>Dreams</strong><small>Fleetwood Mac</small></div></div>
+ <div class="song"><b>2</b><div><strong>Add a song</strong><small>not started</small></div></div>
+ <div class="song"><b>3</b><div><strong>Add a song</strong><small>not started</small></div></div>
+ <div class="src"><span class="chip on">YouTube</span><span class="chip">Audio file</span></div>
+ <div class="tr"><button class="play" aria-label="Play"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 1.5v11l9-5.5z" fill="#fff"/></svg></button><div class="bar"><i></i></div><span class="time">1:42 / 4:17</span></div>
+</div>
+<main>
+ <aside class="pal"><h3>Add an instrument</h3><select><option>All instruments</option></select>
+  <div class="pi"><i class="dot" style="background:#e0457b"></i>Lead Vocal<span class="add">+</span></div>
+  <div class="pi"><i class="dot" style="background:#e0457b"></i>Backing Vocals<span class="add">+</span></div>
+  <div class="pi"><i class="dot" style="background:#f07a22"></i>Kick<span class="add">+</span></div>
+  <div class="pi"><i class="dot" style="background:#f07a22"></i>Snare<span class="add">+</span></div>
+  <div class="pi"><i class="dot" style="background:#f07a22"></i>Hi-Hat<span class="add">+</span></div>
+  <div class="pi"><i class="dot" style="background:#f07a22"></i>Tambourine<span class="add">+</span></div>
+  <div class="pi"><i class="dot" style="background:#7a4fd0"></i>Bass<span class="add">+</span></div>
+  <div class="pi"><i class="dot" style="background:#2f9e5b"></i>Electric Guitar<span class="add">+</span></div>
+  <div class="pi"><i class="dot" style="background:#2f9e5b"></i>Acoustic Guitar<span class="add">+</span></div>
+  <div class="pi"><i class="dot" style="background:#1c94b8"></i>Organ / Pad<span class="add">+</span></div>
+  <div class="pi"><i class="dot" style="background:#1c94b8"></i>Piano<span class="add">+</span></div>
+  <div class="pi"><i class="dot" style="background:#3f7fd8"></i>Strings<span class="add">+</span></div>
+ </aside>
+ <section class="stage"><div class="views"><span>Front</span><span>Bird's-Eye</span><span class="on">3D</span></div><svg id="room"></svg></section>
+ <aside class="lu">
+  <div><h2 class="disp">The Lineup</h2><div class="sub">Front of the mix gets top billing.</div></div>
+  <div class="tier t1"><h4>Front</h4><div class="names"><span class="sel">Lead Vocal</span> · Kick · Bass</div></div>
+  <div class="tier t2"><h4>Middle</h4><div class="names">Snare · Hi-Hat · Backing Vox L · Backing Vox R · Rhythm Guitar</div></div>
+  <div class="tier t3"><h4>Back</h4><div class="names">Guitar Swells · Organ Pad</div></div>
+  <div class="ctl">
+   <div class="row">Pan<input type="range" value="50"><output>C</output></div>
+   <div class="row">Height<input type="range" value="58"><output>Mids</output></div>
+   <div class="row">Depth<div class="seg"><span class="on">Front</span><span>Middle</span><span>Back</span></div><span></span></div>
+   <div class="hint">Lead vocals usually live in the Mids and Hi-Mids, right up front.</div>
+  </div>
+  <div class="nudge"><b>Listen again around the chorus</b>You have Kick, Snare and Hi-Hat. Is there a tambourine or shaker too?</div>
+ </aside>
+</main>
+<script src="data.js"></script>
+<script>
+const fills=['#ffd23f','#ffb53d','#ff8f4a','#f0627c','#b44c9a','#5b3a8e'];
+const shade=(h,a)=>{const n=parseInt(h.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const t=[36,20,70];r=Math.round(r+(t[0]-r)*a);g=Math.round(g+(t[1]-g)*a);b=Math.round(b+(t[2]-b)*a);return `rgb(${r},${g},${b})`};
+const W=820,H=640,V=[410,270],FX0=150,FX1=670,FY0=60,FY1=610,K=0.38;
+const P=(X,Yn,Z)=>{const fx=(FX0+FX1)/2+X*(FX1-FX0)/2,fy=FY1-Yn*(FY1-FY0),s=1-K*Z;return [V[0]+(fx-V[0])*s,V[1]+(fy-V[1])*s]};
+const poly=(pts,fill,extra='')=>`<polygon points="${pts.map(p=>p.join(',')).join(' ')}" fill="${fill}" ${extra}/>`;
+let g='<defs><radialGradient id="sph" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#f3eefc"/><stop offset="1" stop-color="#b9a9dc"/></radialGradient><radialGradient id="sphS" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#7a63b0"/><stop offset=".6" stop-color="#2f1c5c"/><stop offset="1" stop-color="#160a30"/></radialGradient></defs>';
+const B=MOCK.bands;
+B.forEach((b,i)=>{const t=1-i/6,bt=1-(i+1)/6;
+ g+=poly([P(-1,t,1),P(1,t,1),P(1,bt,1),P(-1,bt,1)],fills[i]);
+ g+=poly([P(-1,t,0),P(-1,t,1),P(-1,bt,1),P(-1,bt,0)],shade(fills[i],.14));
+ g+=poly([P(1,t,0),P(1,t,1),P(1,bt,1),P(1,bt,0)],shade(fills[i],.22));
+ const yc=(P(-1,(t+bt)/2,0))[1];
+ g+=`<text x="${FX0-14}" y="${yc-3}" text-anchor="end" font-family="Big Shoulders Display" font-weight="800" font-size="19" fill="#241446">${b.name.toUpperCase()}</text><text x="${FX0-14}" y="${yc+15}" text-anchor="end" font-family="Figtree" font-size="12" fill="#5a4c7a">${b.hz}</text>`;
+ g+=`<text x="${FX1+14}" y="${yc-3}" font-family="Figtree" font-weight="700" font-size="14" fill="#241446">${b.good}</text>`+(b.bad?`<text x="${FX1+14}" y="${yc+15}" font-family="Figtree" font-size="12.5" fill="#5a4c7a">vs. ${b.bad}</text>`:'');
+});
+g+=poly([P(-1,0,0),P(1,0,0),P(1,0,1),P(-1,0,1)],'#2e1b57');
+[1/3,2/3].forEach((z,k)=>{const a=P(-1,0,z),b=P(1,0,z);g+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#fff" stroke-opacity=".28" stroke-dasharray="4 6"/>`});
+[-.5,0,.5].forEach(x=>{const a=P(x,0,0),b=P(x,0,1);g+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#fff" stroke-opacity="${x?'.12':'.3'}"/>`});
+[['FRONT',1/6],['MIDDLE',.5],['BACK',5/6]].forEach(([t,z])=>{const a=P(-1,0,z);g+=`<text x="${a[0]+10}" y="${a[1]+(z<.3?-6:-4)}" font-family="Big Shoulders Display" font-weight="800" font-size="${13-z*3}" fill="#fff" fill-opacity=".7" letter-spacing=".06em">${t}</text>`});
+[['Left',-1],['Center',0],['Right',1]].forEach(([t,x])=>{const a=P(x,0,0);g+=`<text x="${a[0]}" y="${a[1]+18}" text-anchor="${x<0?'start':x>0?'end':'middle'}" font-family="Figtree" font-weight="700" font-size="12" fill="#5a4c7a">${t}</text>`});
+const Z={F:.1,M:.48,B:.86},R={F:23,M:21,B:19},FS={F:21,M:15,B:12};
+[...MOCK.inst].sort((a,b)=>Z[b.depth]-Z[a.depth]).forEach(it=>{const X=it.pan/100*.88,Yn=it.y/6,z=Z[it.depth],s=1-K*z,sel=it.id===MOCK.selected;
+ const [x,y]=P(X,Yn,z),[fx,fy]=P(X,0,z),r=R[it.depth]*s;
+ g+=`<ellipse cx="${fx}" cy="${fy}" rx="${r*1.05}" ry="${r*.32}" fill="#0d0520" fill-opacity=".55"/>`;
+ g+=`<line x1="${x}" y1="${y+r}" x2="${fx}" y2="${fy}" stroke="#241446" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="2 3"/>`;
+ if(sel)g+=`<circle cx="${x}" cy="${y}" r="${r+6}" fill="none" stroke="#241446" stroke-width="2.5"/>`;
+ g+=`<circle cx="${x}" cy="${y}" r="${r}" fill="url(#${sel?'sphS':'sph'})" stroke="#241446" stroke-width="1.5"/>`;
+ const fs=FS[it.depth],dark=Yn<.34;
+ g+=`<text x="${x}" y="${y-r-6}" text-anchor="middle" font-family="Big Shoulders Display" font-weight="${it.depth==='F'?900:800}" font-size="${fs}" fill="${dark?'#fff':'#241446'}" paint-order="stroke" stroke="${dark?'rgba(36,20,70,.7)':'rgba(255,255,255,.6)'}" stroke-width="3">${it.name.toUpperCase()}</text>`;
+});
+const svg=document.getElementById('room');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=g;
+</script></body></html>
