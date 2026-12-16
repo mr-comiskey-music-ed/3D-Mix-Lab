@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>3D Mix Lab — Liner notes</title>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;900&display=swap" rel="stylesheet"><style>
+*{box-sizing:border-box;margin:0}body{width:1366px;height:768px;overflow:hidden;display:grid}
+.hdr{display:flex;align-items:center;gap:20px;padding:0 18px;grid-area:hdr}.hdr .sp{flex:1}
+nav{display:flex;gap:4px}nav a{padding:6px 11px;border-radius:6px;font-weight:600;font-size:13.5px}
+.songs{display:flex;gap:6px}.views{display:flex}
+.roomw{grid-area:room;min-height:0;padding:6px 10px}svg{width:100%;height:100%;display:block}
+.ed{grid-area:ed;display:flex;flex-direction:column;gap:9px;padding:14px 16px;min-height:0;overflow:hidden}
+.row{display:grid;grid-template-columns:48px 1fr 88px;gap:8px;align-items:center;font-size:12.5px;font-weight:600}.row input{width:100%}.row output{text-align:right;font-weight:500}
+.arr{grid-area:arr;display:grid;grid-template-columns:160px 1fr;overflow:hidden;min-height:0;position:relative}
+.names div{height:18px;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;padding:0 10px;white-space:nowrap}
+.names i{width:9px;height:9px;border-radius:50%;flex:none}.names .hd{height:22px;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;font-weight:700}
+.names .addrow{font-weight:500;opacity:.7}
+.lanes{position:relative}.ruler{height:22px;position:relative}.ruler span{position:absolute;top:5px;font-size:10.5px;font-variant-numeric:tabular-nums;padding-left:4px}
+.lane{height:18px;position:relative}.lane b{position:absolute;top:4px;bottom:4px;border-radius:3px}
+.ph{position:absolute;top:0;bottom:0;width:2px}
+.tp{display:flex;align-items:center;gap:10px;z-index:3}.tm{font-variant-numeric:tabular-nums;font-weight:600;font-size:13px}
+.nudge{font-size:12.5px;line-height:1.4}
+body{background:#eef1f2;color:#1b2a4a;font:14px/1.4 'Schibsted Grotesk',sans-serif;grid-template:58px 1fr 214px/300px 1fr;grid-template-areas:"hdr hdr" "ed room" "ed arr"}
+.hdr{border-bottom:2px solid #1b2a4a}.logo{font-weight:900;font-size:22px;letter-spacing:-.02em}.logo b{color:#ff48b0}
+nav a{color:#4d5b78;border-radius:999px}nav a.on{background:#1b2a4a;color:#fff}
+.songs span,.views span{border:1.5px solid #1b2a4a;border-radius:999px;padding:3px 11px;font-size:12.5px;font-weight:500}.songs .on,.views .on{background:#ff48b0;border-color:#ff48b0;color:#fff}.views{gap:4px}
+.ed{border-right:2px solid #1b2a4a;background:#f7f9fa}.edtitle{font-weight:900;font-size:30px;letter-spacing:-.03em;line-height:1}.edsub{color:#4d5b78;font-size:13px;margin-top:-4px}
+.row input{accent-color:#ff48b0}.nudge{background:#ffe800;border:1.5px solid #1b2a4a;border-radius:10px;padding:9px 11px}
+.cred{font-size:12.5px;border-top:2px solid #1b2a4a;padding-top:8px;margin-top:4px}.cred div{display:flex;gap:6px;align-items:baseline;padding:1.5px 0}.cred .d{flex:1;border-bottom:1.5px dotted #9aa6b8}.cred .v{color:#4d5b78}
+.arr{border-top:2px solid #1b2a4a}.names .hd{color:#4d5b78}.ruler{color:#4d5b78;border-bottom:1.5px solid #1b2a4a}.names .sel,.lane.sel{background:#ffe80066}
+.lane b{mix-blend-mode:multiply;opacity:.85}.ph{background:#ff48b0}.names i{mix-blend-mode:multiply}
+.tp{position:absolute;right:10px;top:-1px}.play{width:20px;height:20px;border-radius:50%;background:#1b2a4a;border:0;display:grid;place-items:center}</style></head><body>
+<header class="hdr"><div class="logo">3D Mix <b>Lab</b></div><nav><a class="on">My 3 Songs</a><a>Diagram a Song</a><a>Challenges</a><a>Examples</a><a>Turn In</a></nav><div class="sp"></div><div class="songs"><span class="on">1 Dreams</span><span>2</span><span>3</span></div><div class="views"><span>Front</span><span>Bird's-Eye</span><span class="on">3D</span></div></header>
+<div class="roomw"><svg id="room"></svg></div>
+<aside class="ed"><div class="edtitle">Lead Vocal</div><div class="edsub">Vocals · Front · Center</div>
+<div class="row">Pan<input type="range" value="50"><output>Center</output></div>
+<div class="row">Width<input type="range" value="18"><output>Narrow</output></div>
+<div class="row">Range<input type="range" value="55"><output>L-Mids–Hi-Mids</output></div>
+<div class="row">Depth<input type="range" value="12"><output>Front</output></div>
+<div class="nudge"><b>Listen again:</b> Kick, Snare and Hi-Hat are in. Is there a tambourine or shaker in the chorus?</div><div class="cred"><div><b>Dreams</b><span class="d"></span><span class="v">Fleetwood Mac, 1977</span></div><div>Diagrammed by<span class="d"></span><span class="v">you</span></div><div>Instruments<span class="d"></span><span class="v">10</span></div><div>Overlaps to check<span class="d"></span><span class="v">3</span></div></div></aside>
+<section class="arr"><div class="tp"><button class="play" aria-label="Play"><svg width="12" height="12" viewBox="0 0 14 14"><path d="M3 1.5v11l9-5.5z" fill="#fff"/></svg></button><span class="tm">1:42 / 4:17</span></div><div class="names" id="names"></div><div class="lanes" id="lanes"></div></section>
+<script src="data.js"></script><script src="vol.js"></script><script>window.TH={colors:{vocals:'#ff48b0',drums:'#ff6c2f',bass:'#765ba7',guitars:'#00a95c',keys:'#0078bf'},
+grad:(k,c)=>`<radialGradient id="g-${k}" cx="34%" cy="28%" r="80%"><stop offset="0" stop-color="${c}" stop-opacity=".35"/><stop offset=".6" stop-color="${c}" stop-opacity=".72"/><stop offset="1" stop-color="${c}" stop-opacity=".9"/></radialGradient>`,
+room:{W:1000,H:500,x0:128,x1:872,y0:10,y1:490,K:.32,eye:.52,extraDefs:'<pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.1" fill="#1b2a4a" fill-opacity=".18"/></pattern>',ceil:'#f4f6f7',floor:'url(#dots)',line:'stroke="#1b2a4a" stroke-opacity=".14"',edge:'stroke="#1b2a4a" stroke-width="2"',
+ band:i=>({back:i%2?'#f4f6f7':'#fbfcfc',side:i%2?'#e1e6ea':'#e8ecef'}),label:(b,y,xl,xr)=>`<text x="${xl}" y="${y-1}" text-anchor="end" font-family="Schibsted Grotesk" font-weight="900" font-size="15" fill="#1b2a4a">${b.name}</text><text x="${xl}" y="${y+14}" text-anchor="end" font-family="Schibsted Grotesk" font-size="11.5" fill="#4d5b78">${b.hz}</text><text x="${xr}" y="${y-1}" font-family="Schibsted Grotesk" font-weight="700" font-size="13.5" fill="#1b2a4a">${b.good}</text>`+(b.bad?`<text x="${xr}" y="${y+14}" font-family="Schibsted Grotesk" font-size="12" fill="#4d5b78">vs. ${b.bad}</text>`:'')},
+sphere:(it,c,x,y,rx,ry,s,sel)=>{const fs=Math.max(12,16*s);return `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#g-${it.cat})" style="mix-blend-mode:multiply"/><ellipse cx="${x-rx*.32}" cy="${y-ry*.42}" rx="${rx*.22}" ry="${ry*.12}" fill="#fff" fill-opacity=".55" transform="rotate(-18 ${x-rx*.32} ${y-ry*.42})"/>${sel?`<ellipse cx="${x}" cy="${y}" rx="${rx+4}" ry="${ry+4}" fill="none" stroke="#1b2a4a" stroke-width="2.5"/>`:''}<text x="${x}" y="${y+fs*.35}" text-anchor="middle" font-family="Schibsted Grotesk" font-weight="900" font-size="${fs}" fill="#1b2a4a">${it.name}</text>`}};</script><script src="engine.js"></script></body></html>

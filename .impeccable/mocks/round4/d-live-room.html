@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>3D Mix Lab — Live room</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap" rel="stylesheet"><style>
+*{box-sizing:border-box;margin:0}body{width:1366px;height:768px;overflow:hidden;display:grid}
+.hdr{display:flex;align-items:center;gap:20px;padding:0 18px;grid-area:hdr}.hdr .sp{flex:1}
+nav{display:flex;gap:4px}nav a{padding:6px 11px;border-radius:6px;font-weight:600;font-size:13.5px}
+.songs{display:flex;gap:6px}.views{display:flex}
+.roomw{grid-area:room;min-height:0;padding:6px 10px}svg{width:100%;height:100%;display:block}
+.ed{grid-area:ed;display:flex;flex-direction:column;gap:9px;padding:14px 16px;min-height:0;overflow:hidden}
+.row{display:grid;grid-template-columns:48px 1fr 88px;gap:8px;align-items:center;font-size:12.5px;font-weight:600}.row input{width:100%}.row output{text-align:right;font-weight:500}
+.arr{grid-area:arr;display:grid;grid-template-columns:160px 1fr;overflow:hidden;min-height:0;position:relative}
+.names div{height:18px;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;padding:0 10px;white-space:nowrap}
+.names i{width:9px;height:9px;border-radius:50%;flex:none}.names .hd{height:22px;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;font-weight:700}
+.names .addrow{font-weight:500;opacity:.7}
+.lanes{position:relative}.ruler{height:22px;position:relative}.ruler span{position:absolute;top:5px;font-size:10.5px;font-variant-numeric:tabular-nums;padding-left:4px}
+.lane{height:18px;position:relative}.lane b{position:absolute;top:4px;bottom:4px;border-radius:3px}
+.ph{position:absolute;top:0;bottom:0;width:2px}
+.tp{display:flex;align-items:center;gap:10px;z-index:3}.tm{font-variant-numeric:tabular-nums;font-weight:600;font-size:13px}
+.nudge{font-size:12.5px;line-height:1.4}
+body{background:#231a15;color:#f3e6cf;font:14px/1.4 'Bricolage Grotesque',sans-serif;grid-template:56px 1fr 214px/78px 1fr 290px;grid-template-areas:"rail hdr hdr" "rail room ed" "rail arr arr"}
+.rail{grid-area:rail;background:#ffb547;color:#231a15;display:flex;flex-direction:column;align-items:center;gap:14px;padding-top:12px;font-weight:800;font-size:11px;text-align:center}
+.rail .lg{font-size:20px;line-height:.9;letter-spacing:-.02em}.rail a{padding:8px 4px;width:100%}.rail a.on{background:#231a15;color:#ffb547}
+.hdr{border-bottom:1px solid #4a3a2f}.hdr h1{font-size:22px;font-weight:800;letter-spacing:-.02em}.hdr h1 span{color:#c9b28f;font-weight:500;font-size:15px;margin-left:8px}
+.songs span,.views span{padding:4px 11px;font-size:12.5px;font-weight:600;border-radius:999px;color:#c9b28f}.songs .on,.views .on{background:#f3e6cf;color:#231a15}
+.ed{background:#2c211b;border-left:1px solid #4a3a2f}.edtitle{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1}.edsub{color:#c9b28f;font-size:13px;margin-top:-4px}
+.row input{accent-color:#ffb547}.row output{color:#c9b28f}.nudge{background:#3d2e22;border:1.5px solid #ffb547;border-radius:10px;padding:9px 11px}
+.arr{background:#1c1511;border-top:1px solid #4a3a2f}.names .hd,.ruler{color:#a8916f}.names .sel,.lane.sel{background:#3d2e22}.lane,.names div{border-bottom:1px solid #2a201a}.ph{background:#ffb547}
+.tp{position:absolute;right:10px;top:1px}.play{width:20px;height:20px;border-radius:50%;background:#ffb547;border:0;display:grid;place-items:center}</style></head><body>
+<nav class="rail"><div class="lg">3D<br>MIX<br>LAB</div><a class="on">My 3 Songs</a><a>Diagram a Song</a><a>Challenges</a><a>Examples</a><a>Turn In</a></nav><header class="hdr"><h1>Dreams<span>Fleetwood Mac · Song 1 of 3</span></h1><div class="sp"></div><div class="songs"><span class="on">1</span><span>2</span><span>3</span></div><div class="views"><span>Front</span><span>Bird's-Eye</span><span class="on">3D</span></div></header>
+<div class="roomw"><svg id="room"></svg></div>
+<aside class="ed"><div class="edtitle">Lead Vocal</div><div class="edsub">Vocals · Front · Center</div>
+<div class="row">Pan<input type="range" value="50"><output>Center</output></div>
+<div class="row">Width<input type="range" value="18"><output>Narrow</output></div>
+<div class="row">Range<input type="range" value="55"><output>L-Mids–Hi-Mids</output></div>
+<div class="row">Depth<input type="range" value="12"><output>Front</output></div>
+<div class="nudge"><b>Listen again:</b> Kick, Snare and Hi-Hat are in. Is there a tambourine or shaker in the chorus?</div></aside>
+<section class="arr"><div class="tp"><button class="play" aria-label="Play"><svg width="12" height="12" viewBox="0 0 14 14"><path d="M3 1.5v11l9-5.5z" fill="#231a15"/></svg></button><span class="tm">1:42 / 4:17</span></div><div class="names" id="names"></div><div class="lanes" id="lanes"></div></section>
+<script src="data.js"></script><script src="vol.js"></script><script>window.TH={colors:{vocals:'#ff6f91',drums:'#ffa040',bass:'#a98bff',guitars:'#5fd38d',keys:'#53c3e8'},grad:(k,c)=>`<radialGradient id="g-${k}" cx="36%" cy="30%" r="75%"><stop offset="0" stop-color="#fff4dc" stop-opacity=".95"/><stop offset=".2" stop-color="${c}" stop-opacity=".6"/><stop offset=".8" stop-color="${c}" stop-opacity=".7"/><stop offset="1" stop-color="${c}" stop-opacity=".9"/></radialGradient>`,
+room:{W:1000,H:500,x0:128,x1:872,y0:10,y1:490,K:.32,eye:.52,extraDefs:'<pattern id="rug" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#6a2a24"/><path d="M0 7h14M7 0v14" stroke="#7d362e" stroke-width="2"/></pattern>',ceil:'#2a1f18',floor:'url(#rug)',line:'stroke="#ffb547" stroke-opacity=".12"',shadow:'#000',shadowOp:.55,
+ band:i=>({back:i%2?'#523a2a':'#5b4130',side:i%2?'#3d2b20':'#443024',side2:i%2?'#36261c':'#3d2b20'}),label:(b,y,xl,xr)=>`<text x="${xl}" y="${y-1}" text-anchor="end" font-family="Bricolage Grotesque" font-weight="800" font-size="15" fill="#f3e6cf">${b.name}</text><text x="${xl}" y="${y+14}" text-anchor="end" font-family="Bricolage Grotesque" font-size="11.5" fill="#a8916f">${b.hz}</text><text x="${xr}" y="${y-1}" font-family="Bricolage Grotesque" font-weight="700" font-size="13.5" fill="#f3e6cf">${b.good}</text>`+(b.bad?`<text x="${xr}" y="${y+14}" font-family="Bricolage Grotesque" font-size="12" fill="#a8916f">vs. ${b.bad}</text>`:'')},
+sphere:(it,c,x,y,rx,ry,s,sel)=>{const fs=Math.max(12,16*s);return `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#g-${it.cat})" stroke="${sel?'#ffb547':c}" stroke-width="${sel?3:1.2}"/><path d="M${x-rx} ${y} A${rx} ${ry*.28} 0 0 0 ${x+rx} ${y}" fill="none" stroke="#fff" stroke-opacity=".4"/><ellipse cx="${x}" cy="${y}" rx="${rx*.32}" ry="${ry}" fill="none" stroke="#fff" stroke-opacity=".28"/><text x="${x}" y="${y+fs*.35}" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="800" font-size="${fs}" fill="#fff" paint-order="stroke" stroke="rgba(35,26,21,.75)" stroke-width="3">${it.name}</text>`}};</script><script src="engine.js"></script></body></html>
