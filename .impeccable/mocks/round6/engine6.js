@@ -4,11 +4,11 @@
 const P0=window.PAL, tape=window.TC, T=257, NOW=102;
 const regs={vox:[[12,232]],kick:[[0,257]],bass:[[12,257]],snare:[[0,257]],hat:[[0,257]],bvl:[[52,82],[122,152],[192,232]],bvr:[[52,82],[122,152],[192,232]],gtr:[[12,232]],swell:[[0,12],[82,122],[152,192],[232,257]],pad:[[52,82],[122,257]]};
 const FX=Object.assign({gtr:{sat:65},kick:{sat:20},vox:{rev:55},bvl:{rev:40},bvr:{rev:40},swell:{rev:80},pad:{rev:60},snare:{rev:30}},window.FXOVR||{});
-const active=id=>regs[id].some(([a,b])=>NOW>=a&&NOW<b);
+const SELID=window.SEL||'vox';const active=id=>regs[id].some(([a,b])=>NOW>=a&&NOW<b);
 const order=[...VOL].sort((a,b)=>a.ch-b.ch);
 // arrangement
-document.getElementById('names').innerHTML='<div class="hd">Instruments</div>'+order.map(i=>`<div class="${i.id==='vox'?'sel':''} ${active(i.id)?'':'off'}"><i style="background:${tape[i.cat]}"></i>${i.name}</div>`).join('')+'<div class="addrow">+ Add instrument</div>';
-document.getElementById('lanes').innerHTML='<div class="ruler">'+[0,30,60,90,120,150,180,210].map(t=>`<span style="left:${t/T*100}%">${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}</span>`).join('')+'</div>'+order.map(i=>`<div class="lane ${i.id==='vox'?'sel':''}">${regs[i.id].map(([a,b])=>`<b style="left:${a/T*100}%;width:${(b-a)/T*100}%;background:${tape[i.cat]}"></b>`).join('')}</div>`).join('')+`<div class="ph" style="left:${NOW/T*100}%"></div>`;
+document.getElementById('names').innerHTML='<div class="hd">Instruments</div>'+order.map(i=>`<div class="${i.id===SELID?'sel':''} ${active(i.id)?'':'off'}"><i style="background:${tape[i.cat]}"></i>${i.name}</div>`).join('')+'<div class="addrow">+ Add instrument</div>';
+document.getElementById('lanes').innerHTML='<div class="ruler">'+[0,30,60,90,120,150,180,210].map(t=>`<span style="left:${t/T*100}%">${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}</span>`).join('')+'</div>'+order.map(i=>`<div class="lane ${i.id===SELID?'sel':''}">${regs[i.id].map(([a,b])=>`<b style="left:${a/T*100}%;width:${(b-a)/T*100}%;background:${tape[i.cat]}"></b>`).join('')}</div>`).join('')+`<div class="ph" style="left:${NOW/T*100}%"></div>`;
 // room
 const W=1000,H=500,x0=128,x1=872,y0=10,y1=490,K=.34,eye=.52,cx=(x0+x1)/2,ey=y1-eye*(y1-y0),V=[cx,ey];
 const sc=z=>1-K*z;
@@ -39,10 +39,11 @@ let lab='';MOCK.bands.forEach((b,i)=>{const y=P(-1,1-(i+.5)/6,0)[1];lab+=`<text 
 const N=3.4;
 const sq=(x,y,rx,ry,spike,seed)=>{let d='',m=72;for(let i=0;i<=m;i++){const t=i/m*2*Math.PI,c=Math.cos(t),s=Math.sin(t);let k=1;if(spike){const r=Math.sin(seed*13.1+i*7.7)*.5+.5;k=i%2?1+spike*(.07+.06*r):1-spike*.02;}
  d+=(i?'L':'M')+(x+rx*k*Math.sign(c)*Math.pow(Math.abs(c),2/N)).toFixed(1)+' '+(y+ry*k*Math.sign(s)*Math.pow(Math.abs(s),2/N)).toFixed(1);}return d+'Z'};
-const B=[...VOL].map(it=>{const z=DEPTHZ[it.depth],a=P((it.pan-it.w)/100*.95,it.hi/6,z),b=P((it.pan+it.w)/100*.95,it.lo/6,z);
+const SRC=VOL.map(it=>Object.assign({},it,(window.MINE||{})[it.id]||{}));const box=it=>{const z=DEPTHZ[it.depth],a=P((it.pan-it.w)/100*.95,it.hi/6,z),b=P((it.pan+it.w)/100*.95,it.lo/6,z);return {z,x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,rx:(b[0]-a[0])/2*1.03,ry:(b[1]-a[1])/2*1.03}};
+const B=[...SRC].map(it=>{const z=DEPTHZ[it.depth],a=P((it.pan-it.w)/100*.95,it.hi/6,z),b=P((it.pan+it.w)/100*.95,it.lo/6,z);
  return {it,z,x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,rx:(b[0]-a[0])/2*1.03,ry:(b[1]-a[1])/2*1.03,on:active(it.id),c:tape[it.cat],f:FX[it.id]||{}}}).sort((a,b)=>b.z-a.z);B.forEach((o,i)=>o.idx=i);
 let bub='';
-B.forEach((o,idx)=>{const {it,x,y,rx,ry,c,f,z}=o,sel=it.id==='vox',id='q'+idx;
+B.forEach((o,idx)=>{const {it,x,y,rx,ry,c,f,z}=o,sel=it.id===SELID,id='q'+idx;
  const shadowP=P(it.pan/100*.95,0,z);
  bub+=`<ellipse cx="${shadowP[0]}" cy="${shadowP[1]}" rx="${rx*.85}" ry="${7+5*sc(z)}" fill="${ink}" fill-opacity="${o.on?.28:.04}" filter="url(#b4)"/>`;
  if(!o.on){bub+=`<path d="${sq(x,y,rx,ry,0,0)}" fill="#b8bccb" fill-opacity=".06" stroke="#8d92a6" stroke-opacity=".28" stroke-width="1.4" stroke-dasharray="5 4"/>`;return;}
@@ -74,5 +75,9 @@ const placed=[];let lb='';
  const col=o.on?ink:'#7c8197';
  lb+=`<g opacity="${o.on?1:.45}"><rect x="${pos[0]-w/2}" y="${pos[1]-h/2}" width="${w}" height="${h}" rx="${h/2}" fill="${fill}" stroke="${o.on?ink:'#9aa0b4'}" stroke-opacity="${o.on?1:.35}" stroke-width="${front?1.4:1.8}" ${front||!o.on?'stroke-dasharray="3 2"':''}/><text x="${pos[0]}" y="${pos[1]+fs*.35}" text-anchor="middle" font-family="Rubik" font-weight="700" font-size="${fs}" fill="${col}">${o.it.name}</text></g>`;
 });
-const svg=document.getElementById('room');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=defs+room+lab+bub+lb;
+const svg=document.getElementById('room');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);let ans='';if(window.SHOWANS){VOL.forEach(it=>{const m=B.find(o=>o.it.id===it.id);if(!m||!m.on)return;const a=box(it);const moved=Math.hypot(a.x-m.x,a.y-m.y)>8||Math.abs(a.rx-m.rx)>6||Math.abs(a.ry-m.ry)>6;if(!moved&&!window.ANSONLY)return;
+ if(window.ANSONLY){return;}
+ ans+=`<path d="${sq(a.x,a.y,a.rx,a.ry,0,0)}" fill="${m.c}" fill-opacity=".10" stroke="${ink}" stroke-width="2.2" stroke-dasharray="7 5"/>`;
+ const dx=a.x-m.x,dy=a.y-m.y,L=Math.hypot(dx,dy);if(L>24){const ux=dx/L,uy=dy/L,sx=m.x+ux*10,sy=m.y+uy*10,ex=a.x-ux*12,ey2=a.y-uy*12;ans+=`<line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey2}" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/><path d="M${ex+ux*9} ${ey2+uy*9} L${ex-uy*6} ${ey2+ux*6} L${ex+uy*6} ${ey2-ux*6}Z" fill="${ink}"/>`;}});}
+svg.innerHTML=defs+room+lab+bub+ans+lb;
 })();
