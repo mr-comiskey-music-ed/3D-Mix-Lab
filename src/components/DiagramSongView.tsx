@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { DiagramSong, SoundBubble, ViewMode, ThemeMode } from '../types';
+import { DiagramSong, SoundBubble, ViewMode, ThemeMode, PAN_LIMIT } from '../types';
 import { DIAGRAM_SONGS } from '../data/diagramSongs';
 import { Stage3D } from './Stage3D';
-import { Inspector } from './Inspector';
+import { Slider, panWord, freqWord, depthWord } from './Inspector';
 import { Timeline } from './Timeline';
 import { audioEngine } from '../utils/audioEngine';
 import { loadJSON, saveJSON } from '../utils/storage';
@@ -179,255 +179,33 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
     );
   }
 
+  const hint = (m: { hints: string[] }) => {
+    if (!m.hints.length) return null;
+    const h = m.hints.map((x) => x.replace(' in the song', ''));
+    const txt = h.length > 1 ? `${h.slice(0, -1).join(', ')} and ${h[h.length - 1]}` : h[0];
+    return `It ${txt}.`;
+  };
+  const sel = selected;
+
   return (
-    <div id="diagram-song-view" className="w-full h-full flex flex-col overflow-hidden">
-      <div className="flex-1 min-h-0 flex overflow-hidden relative">
-      {/* Song picker, instructions and stage; the inspector runs full height on the right */}
-      <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
-      {/* Song picker */}
-      <div className={`h-12 border-b px-4 flex items-center gap-1.5 shrink-0 overflow-x-auto ${light ? 'bg-slate-50 border-slate-200' : 'bg-slate-950/90 border-slate-800'}`}>
-        <Headphones className="w-4 h-4 text-sky-400 shrink-0 mr-1" />
-        {songs.map((t, i) => {
-          const r = results[t.id];
-          return (
-            <button
-              key={t.id}
-              onClick={() => pickSong(i)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 flex items-center gap-1.5 transition ${
-                t.id === song.id
-                  ? 'bg-indigo-600 text-white'
-                  : light
-                  ? 'bg-white border border-slate-200 text-slate-600 hover:text-slate-900'
-                  : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white'
-              }`}
-            >
-              <Music2 className="w-3.5 h-3.5" />
-              <span>{label(t)}</span>
-              {r && <span className="text-[10px] font-mono text-emerald-300">{r.match}%</span>}
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="flex-1 flex overflow-hidden">
-        {/* Left: what to do, then how you did */}
-        <div className={`w-72 shrink-0 border-r flex flex-col overflow-y-auto p-4 gap-4 text-xs ${panel}`}>
-          <div>
-            <h2 className={`text-sm font-bold ${light ? 'text-slate-900' : 'text-white'}`}>{label(song)}</h2>
-            {song.artist.trim() && <p className="text-slate-400 mt-0.5">{song.artist}</p>}
-          </div>
-
-          {song.youtubeId && song.youtubeId !== loadedYouTubeId && (
-            <button
-              onClick={() => audioEngine.loadYouTubeVideo(song.youtubeId)}
-              className={`w-full py-2 rounded-lg font-semibold flex items-center justify-center gap-1.5 border ${
-                light ? 'bg-slate-100 border-slate-200 hover:bg-slate-200' : 'bg-slate-900 border-slate-700 hover:bg-slate-800 text-slate-200'
-              }`}
-            >
-              <Youtube className="w-4 h-4 text-red-400" />
-              <span>Load the song</span>
-            </button>
-          )}
-
-          {!hasKey ? (
-            <p className={`rounded-lg border p-3 ${light ? 'border-slate-200 bg-slate-50' : 'border-slate-800 bg-slate-900/60'}`}>
-              Your teacher is still setting up this song's instruments. Listen to it for now and check back soon.
-            </p>
-          ) : (
-            <>
-              <div className="space-y-1.5">
-                <p>
-                  Listen to the song and place each instrument where you <em>hear</em> it:
-                </p>
-                <ul className="space-y-1 pl-3 list-disc marker:text-slate-500">
-                  <li><b>Left ↔ right</b>: where it's panned</li>
-                  <li><b>Low ↔ high</b>: its main frequency range</li>
-                  <li><b>Front ↔ back</b>: how loud and close it feels (use the depth slider or Bird's-Eye)</li>
-                </ul>
-                <p className="text-slate-400">Wider sounds (stereo spread) and effects are up to you. They aren't scored.</p>
-              </div>
-
-              {/* Step 1: Submit for a score and two tips */}
-              {!revealed && !check && (
-                <div className="space-y-1.5">
-                  <button onClick={doCheck} className="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold">
-                    Submit
-                  </button>
-                  <p className="text-slate-400">You'll get a score and a couple of tips. Then you can keep working once, or finalize.</p>
-                </div>
-              )}
-
-              {/* After Submit: score + broad tips, then keep working or finalize */}
-              {!revealed && check && (
-                <div className="space-y-3">
-                  <div className={`rounded-lg border p-3 space-y-2 ${light ? 'border-slate-200 bg-slate-50' : 'border-slate-800 bg-slate-900/60'}`}>
-                    <div className="flex items-baseline justify-between">
-                      <span className="text-slate-400">{check.keepWorking ? 'Your score when you submitted' : 'Your score'}</span>
-                      <span className={`text-lg font-bold ${tone(check.score)}`}>{check.score}%</span>
-                    </div>
-                    {check.tips.length > 0 ? (
-                      <ul className="space-y-1.5">
-                        {check.tips.map((t, i) => (
-                          <li key={i} className="flex gap-1.5">
-                            <span className="text-amber-300 shrink-0">•</span>
-                            <span>{t}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="text-emerald-400/90">Everything is close. Nice listening!</p>
-                    )}
-                  </div>
-                  {!check.keepWorking && (
-                    <button onClick={keepWorking} className="w-full py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold">
-                      Keep Working for More Points
-                    </button>
-                  )}
-                  {check.keepWorking && <p className="text-slate-400">Adjust your diagram, then finalize when you're happy with it.</p>}
-                  {!confirmReveal ? (
-                    <button
-                      onClick={() => setConfirmReveal(true)}
-                      className={`w-full py-2.5 rounded-lg font-bold ${
-                        check.keepWorking
-                          ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
-                          : light
-                          ? 'border border-slate-300 hover:bg-slate-100'
-                          : 'border border-slate-600 hover:bg-white/5 text-slate-200'
-                      }`}
-                    >
-                      Finalize Submission
-                    </button>
-                  ) : (
-                    <div className={`rounded-lg border p-3 space-y-2 ${light ? 'border-emerald-300 bg-emerald-50' : 'border-emerald-700/60 bg-emerald-950/30'}`}>
-                      <p className={light ? 'text-emerald-900' : 'text-emerald-200'}>
-                        This locks in your score and shows the answer. Ready?
-                      </p>
-                      <div className="flex gap-2">
-                        <button onClick={doReveal} className="flex-1 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white font-bold">
-                          Yes, finalize
-                        </button>
-                        <button onClick={() => setConfirmReveal(false)} className="flex-1 py-1.5 rounded-md border border-slate-600 hover:bg-white/5">
-                          Not yet
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Finalized: full breakdown and the answer */}
-              {revealed && (
-                <div className="space-y-3">
-                  <div className={`rounded-lg border p-3 ${light ? 'border-slate-200 bg-slate-50' : 'border-slate-800 bg-slate-900/60'}`}>
-                    <div className="flex items-baseline justify-between">
-                      <span className="text-slate-400">Final score</span>
-                      <span className={`text-lg font-bold ${tone(result!.match)}`}>{result!.match}%</span>
-                    </div>
-                    {result!.firstCheck !== undefined && result!.firstCheck !== result!.match && (
-                      <div className="flex items-baseline justify-between mt-1">
-                        <span className="text-slate-400">When you first submitted</span>
-                        <span className="font-bold text-slate-300">{result!.firstCheck}%</span>
-                      </div>
-                    )}
-                    {live.overall !== (check?.finalRaw ?? result!.match) && (
-                      <div className="flex items-baseline justify-between mt-1">
-                        <span className="text-slate-400">Your diagram now</span>
-                        <span className={`font-bold ${tone(live.overall)}`}>{live.overall}%</span>
-                      </div>
-                    )}
-                  </div>
-
-                  <button
-                    onClick={() => setShowAnswer((v) => !v)}
-                    className={`w-full py-1.5 rounded-lg border flex items-center justify-center gap-1.5 font-semibold ${
-                      light ? 'border-slate-200 hover:bg-slate-100' : 'border-slate-700 hover:bg-slate-800'
-                    }`}
-                  >
-                    {showAnswer ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                    <span>{showAnswer ? 'Hide the answer' : 'Show the answer'}</span>
-                  </button>
-                  {showAnswer && (
-                    <div
-                      role="group"
-                      aria-label="What to show"
-                      className={`grid grid-cols-2 gap-1 p-1 rounded-lg border ${light ? 'border-slate-200 bg-slate-50' : 'border-slate-700 bg-slate-950'}`}
-                    >
-                      {[
-                        { v: false, label: 'Mine + answer' },
-                        { v: true, label: 'Answer only' },
-                      ].map((o) => (
-                        <button
-                          key={o.label}
-                          aria-pressed={answerOnly === o.v}
-                          onClick={() => setAnswerOnly(o.v)}
-                          className={`py-1 rounded-md font-semibold ${
-                            answerOnly === o.v
-                              ? 'bg-indigo-600 text-white'
-                              : light
-                                ? 'text-slate-600 hover:bg-slate-200'
-                                : 'text-slate-300 hover:bg-slate-800'
-                          }`}
-                        >
-                          {o.label}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  {showAnswer && (
-                    <p className="text-slate-400">
-                      {answerOnly
-                        ? "This is the song's real diagram. Switch back to see yours next to it."
-                        : 'Dashed outlines show where each sound sits in the song.'}
-                    </p>
-                  )}
-
-                  <ul className="space-y-2">
-                    {live.instruments.map((m) => (
-                      <li key={m.id} className="flex gap-2">
-                        <span className="w-2.5 h-2.5 rounded-full mt-1 shrink-0" style={{ background: m.color }} />
-                        <div className="flex-1 min-w-0">
-                          <div className="flex justify-between gap-2">
-                            <button onClick={() => setSelectedId(m.id)} className={`font-semibold truncate text-left ${light ? 'text-slate-900' : 'text-white'}`}>
-                              {m.name}
-                            </button>
-                            <span className={`font-mono font-bold ${tone(m.overall)}`}>{m.overall}%</span>
-                          </div>
-                          {m.hints.length > 0 ? (
-                            <p className="text-slate-400">It {m.hints.length > 1 ? `${m.hints.slice(0, -1).join(', ')} and ${m.hints[m.hints.length - 1]}` : m.hints[0]}.</p>
-                          ) : (
-                            <p className="text-emerald-400/90 flex items-center gap-1">
-                              <CheckCircle2 className="w-3 h-3" /> Right where it sits in the song.
-                            </p>
-                          )}
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </>
-          )}
-
-          {hasKey && (
-            <div className="mt-auto pt-2">
-              {!confirmReset ? (
-                <button onClick={() => setConfirmReset(true)} className="text-slate-400 hover:text-slate-200 flex items-center gap-1.5">
-                  <RotateCcw className="w-3.5 h-3.5" /> Start this diagram over
-                </button>
-              ) : (
-                <div className="flex items-center gap-2">
-                  <span className="text-slate-400">Clear your placements?</span>
-                  <button onClick={doReset} className="px-2 py-1 rounded bg-rose-600 text-white font-semibold">Clear</button>
-                  <button onClick={() => setConfirmReset(false)} className="px-2 py-1 rounded border border-slate-600">Keep</button>
-                </div>
-              )}
-              {revealed && <p className="text-slate-500 mt-1">Starting over doesn't change your score.</p>}
-            </div>
-          )}
+    <div id="diagram-song-view" className="w-full h-full flex gap-2.5 px-3 pb-2.5 overflow-hidden">
+      {/* Left: song picker, stage, arrangement */}
+      <div className="flex-1 min-w-0 flex flex-col gap-2.5 overflow-hidden">
+        <div className="flex items-center gap-1.5 shrink-0 overflow-x-auto no-scrollbar" role="group" aria-label="Songs to diagram">
+          {songs.map((t, i) => {
+            const r = results[t.id];
+            const c = checks[t.id];
+            const pct = r ? r.match : c ? c.score : null;
+            return (
+              <button key={t.id} onClick={() => pickSong(i)} className={`ml-pill ${t.id === song.id ? 'on' : ''}`} aria-pressed={t.id === song.id}>
+                ♫ {label(t)}
+                {pct !== null && <em>{pct}%</em>}
+              </button>
+            );
+          })}
         </div>
 
-        {/* Stage */}
-        <div className="flex-1 min-w-0 relative">
+        <div className="ml-card flex-1 min-h-0 relative overflow-hidden">
           {answerView ? (
             // The song's real diagram on its own (view only)
             <Stage3D
@@ -462,42 +240,224 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
             />
           )}
           {answerView && (
-            <div className="absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-indigo-600/90 text-white text-xs font-semibold shadow pointer-events-none">
-              Answer only
-            </div>
+            <div className="absolute top-3 left-1/2 -translate-x-1/2 ml-pill on pointer-events-none">The song's real diagram</div>
           )}
         </div>
 
-      </div>
+        {/* The song's arrangement (set by your teacher, view only) */}
+        <div className="ml-card-wrap">
+          <Timeline
+            bubbles={answerView ? song?.bubbles || [] : mine}
+            selectedId={answerView ? null : selectedId}
+            onSelectBubble={(id) => !answerView && setSelectedId(id)}
+            onUpdateBubble={() => {}}
+            currentTime={currentTime}
+            songDuration={songDuration}
+            onSeek={(t) => audioEngine.seek(t)}
+            isOpen={timelineOpen}
+            onToggleOpen={() => setTimelineOpen((v) => !v)}
+            theme={theme}
+            readOnly
+          />
+        </div>
       </div>
 
-        <Inspector
-          selectedBubble={selected}
-          onUpdateBubble={updateOne}
-          onDuplicateBubble={() => {}}
-          onDeleteBubble={() => {}}
-          isOpen={inspectorOpen}
-          onToggleOpen={() => setInspectorOpen((v) => !v)}
-          theme={theme}
-          showGuidance={false}
-          showNotes={false}
-        />
-      </div>
+      {/* Right: the song, how to place things, the selected sound, then Submit */}
+      <aside className="ml-card w-80 shrink-0 h-full flex flex-col overflow-y-auto" style={{ padding: '14px 16px', gap: 9 }}>
+        <div>
+          <h2 className="ml-display" style={{ fontSize: 19 }}>
+            {label(song)}
+          </h2>
+          {song.artist.trim() && <p className="ml-muted" style={{ fontSize: 12.5 }}>{song.artist}</p>}
+        </div>
+        {song.youtubeId &&
+          (song.youtubeId === loadedYouTubeId ? (
+            <div className="flex items-center gap-2 ml-muted" style={{ fontSize: 12 }}>
+              <span className="ml-btn" style={{ padding: '2px 10px', fontSize: 12 }}>
+                <span className="w-2 h-2 rounded-full" style={{ background: '#2fc77a' }} /> Song loaded
+              </span>
+              from YouTube
+            </div>
+          ) : (
+            <button onClick={() => audioEngine.loadYouTubeVideo(song.youtubeId)} className="ml-btn self-start">
+              <Youtube className="w-3.5 h-3.5" /> Load the song
+            </button>
+          ))}
 
-      {/* The song's arrangement (view only), across the full width */}
-      <Timeline
-          bubbles={answerView ? song?.bubbles || [] : mine}
-          selectedId={answerView ? null : selectedId}
-          onSelectBubble={(id) => !answerView && setSelectedId(id)}
-          onUpdateBubble={() => {}}
-          currentTime={currentTime}
-          songDuration={songDuration}
-          onSeek={(t) => audioEngine.seek(t)}
-          isOpen={timelineOpen}
-          onToggleOpen={() => setTimelineOpen((v) => !v)}
-          theme={theme}
-          readOnly
-        />
+        {!hasKey ? (
+          <p className="ml-muted" style={{ fontSize: 12.5 }}>
+            Your teacher is still setting up this song's instruments. Listen to it for now and check back soon.
+          </p>
+        ) : (
+          <>
+            {!revealed && (
+              <div className="ml-grp">
+                <h3>Place each instrument where you hear it</h3>
+                <div className="grid gap-1.5" style={{ fontSize: 12.5 }}>
+                  <div className="flex items-center gap-2"><span className="ml-ax">X</span><span><b>Left / right:</b> where it's panned</span></div>
+                  <div className="flex items-center gap-2"><span className="ml-ax">Y</span><span><b>Low / high:</b> its main frequency range</span></div>
+                  <div className="flex items-center gap-2"><span className="ml-ax">Z</span><span><b>Front / back:</b> how loud and close it feels</span></div>
+                </div>
+              </div>
+            )}
+
+            {!revealed && (
+              sel ? (
+                <div className="ml-grp">
+                  <h3>
+                    <span className="flex items-center gap-1.5 normal-case tracking-normal" style={{ fontSize: 12.5 }}>
+                      <span className="w-2.5 h-2.5 rounded-full" style={{ background: sel.color, border: '1.5px solid var(--ink)' }} />
+                      {sel.name}
+                    </span>
+                    <span className="ml-xyz">X / Y / Z</span>
+                  </h3>
+                  <Slider id="ds-pan" axis="X" name="Pan" sub="stereo position" value={sel.x} word={panWord(sel.x)} min={-PAN_LIMIT} max={PAN_LIMIT} scale={['L', 'Center', 'R']} onChange={(v) => updateOne({ ...sel, x: Math.abs(v) <= 2 ? 0 : v })} />
+                  <Slider id="ds-freq" axis="Y" name="Frequency" sub="main pitch range" value={sel.y} word={freqWord(sel.y)} min={0} max={100} scale={['Low', 'Mid', 'High']} onChange={(v) => updateOne({ ...sel, y: v })} />
+                  <Slider id="ds-depth" axis="Z" name="Depth" sub="volume & distance" value={sel.z} word={depthWord(sel.z)} min={0} max={100} scale={['Front (loud)', 'Mid', 'Back (quiet)']} onChange={(v) => updateOne({ ...sel, z: v, volume: 100 - v })} />
+                  <p className="ml-muted" style={{ fontSize: 12 }}>Width and effects are up to you. They aren't scored.</p>
+                </div>
+              ) : (
+                <div className="ml-grp">
+                  <p className="ml-muted" style={{ fontSize: 12.5 }}>
+                    Click a bubble to place it, or drag it on the stage. Use Bird's-Eye to set how far back it sits.
+                  </p>
+                </div>
+              )
+            )}
+
+            {/* Step 1: Submit for a score and two tips */}
+            {!revealed && !check && (
+              <div className="mt-auto grid gap-1.5">
+                <button onClick={doCheck} className="ml-primary">Submit</button>
+                <p className="ml-muted text-center" style={{ fontSize: 12 }}>
+                  You'll get a score and two tips. Then you can keep working once, or finalize.
+                </p>
+              </div>
+            )}
+
+            {/* After Submit: score + broad tips, then keep working or finalize */}
+            {!revealed && check && (
+              <>
+                <div className="ml-nudge flex items-baseline justify-between" style={{ padding: '8px 12px' }}>
+                  <span className="font-semibold" style={{ fontSize: 12.5 }}>{check.keepWorking ? 'Score when you submitted' : 'Your score'}</span>
+                  <b className="ml-display" style={{ fontSize: 28 }}>{check.score}%</b>
+                </div>
+                {check.tips.length > 0 ? (
+                  <ul className="grid gap-1.5" style={{ fontSize: 12.5 }}>
+                    {check.tips.map((t, i) => (
+                      <li key={i} className="flex gap-1.5"><b>→</b><span>{t}</span></li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p style={{ fontSize: 12.5 }}>Everything is close. Nice listening!</p>
+                )}
+                <p className="ml-muted" style={{ fontSize: 12 }}>These are hints, not answers. Listen again, then move things.</p>
+                <div className="mt-auto grid gap-2">
+                  {!check.keepWorking && <button onClick={keepWorking} className="ml-primary">Keep working</button>}
+                  {check.keepWorking && <p className="ml-muted text-center" style={{ fontSize: 12 }}>Adjust your diagram, then finalize when you're happy with it.</p>}
+                  {!confirmReveal ? (
+                    <button onClick={() => setConfirmReveal(true)} className={check.keepWorking ? 'ml-primary' : 'ml-secondary'}>
+                      Finalize submission
+                    </button>
+                  ) : (
+                    <div className="ml-nudge grid gap-2">
+                      <p>This locks in your score and shows the answer. Ready?</p>
+                      <div className="flex gap-2">
+                        <button onClick={doReveal} className="ml-btn flex-1" style={{ background: 'var(--sun)' }}>Yes, finalize</button>
+                        <button onClick={() => setConfirmReveal(false)} className="ml-btn flex-1">Not yet</button>
+                      </div>
+                    </div>
+                  )}
+                  {!check.keepWorking && <p className="ml-muted text-center" style={{ fontSize: 12 }}>You get one more try. Finalizing locks your score and shows the answer.</p>}
+                </div>
+              </>
+            )}
+
+            {/* Finalized: score, the answer, and each instrument */}
+            {revealed && (
+              <>
+                <div className="ml-nudge flex items-center justify-between" style={{ padding: '8px 12px' }}>
+                  <span style={{ fontSize: 12.5 }}>
+                    <b>Final score</b>
+                    {result!.firstCheck !== undefined && result!.firstCheck !== result!.match && (
+                      <span className="block ml-muted" style={{ fontSize: 11 }}>First try: {result!.firstCheck}%</span>
+                    )}
+                    {live.overall !== (check?.finalRaw ?? result!.match) && (
+                      <span className="block ml-muted" style={{ fontSize: 11 }}>Your diagram now: {live.overall}%</span>
+                    )}
+                  </span>
+                  <b className="ml-display" style={{ fontSize: 28 }}>{result!.match}%</b>
+                </div>
+                <div className="grid grid-cols-2 p-0.5 rounded-full" style={{ border: '2px solid var(--ink)', fontSize: 12, fontWeight: 600 }} role="group" aria-label="What to show">
+                  {[
+                    { v: 'mine', label: 'Mine + answer' },
+                    { v: 'answer', label: 'Answer only' },
+                  ].map((o) => {
+                    const on = o.v === 'answer' ? showAnswer && answerOnly : showAnswer && !answerOnly;
+                    return (
+                      <button
+                        key={o.v}
+                        aria-pressed={on}
+                        onClick={() => {
+                          setShowAnswer(true);
+                          setAnswerOnly(o.v === 'answer');
+                        }}
+                        className="py-1 rounded-full"
+                        style={on ? { background: 'var(--ink)', color: '#fff' } : undefined}
+                      >
+                        {o.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="flex items-center justify-between">
+                  <p className="ml-muted" style={{ fontSize: 12 }}>
+                    {answerOnly ? "This is the song's real diagram." : 'Dashed outlines show where each sound really sits. Arrows show which way to move.'}
+                  </p>
+                  <button onClick={() => setShowAnswer((v) => !v)} className="ml-link shrink-0 ml-2" title={showAnswer ? 'Hide the answer' : 'Show the answer'}>
+                    {showAnswer ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                <ul className="grid" style={{ fontSize: 12 }}>
+                  {[...live.instruments]
+                    .sort((a, b) => a.overall - b.overall)
+                    .map((m) => (
+                      <li key={m.id} className="grid items-start gap-2 py-1" style={{ gridTemplateColumns: '10px 1fr 38px', borderTop: '1px solid var(--hair)' }}>
+                        <span className="w-2.5 h-2.5 rounded-full mt-1" style={{ background: m.color, border: '1.5px solid var(--ink)' }} />
+                        <span>
+                          <button onClick={() => setSelectedId(m.id)} className="font-bold text-left hover:underline">{m.name}</button>
+                          <span className="block ml-muted" style={{ fontSize: 11.5 }}>
+                            {hint(m) ?? (
+                              <>
+                                <CheckCircle2 className="inline w-3 h-3 -mt-0.5" /> Right where it sits.
+                              </>
+                            )}
+                          </span>
+                        </span>
+                        <b className="text-right">{m.overall}%</b>
+                      </li>
+                    ))}
+                </ul>
+              </>
+            )}
+
+            <div className={revealed ? 'mt-auto' : ''}>
+              {!confirmReset ? (
+                <button onClick={() => setConfirmReset(true)} className="ml-link flex items-center gap-1.5 mx-auto">
+                  <RotateCcw className="w-3 h-3" /> Start this diagram over
+                </button>
+              ) : (
+                <div className="flex items-center justify-center gap-2" style={{ fontSize: 12 }}>
+                  <span>Clear your placements?</span>
+                  <button onClick={doReset} className="ml-btn" style={{ padding: '2px 10px' }}>Clear</button>
+                  <button onClick={() => setConfirmReset(false)} className="ml-btn" style={{ padding: '2px 10px' }}>Keep</button>
+                </div>
+              )}
+              {revealed && <p className="ml-muted text-center mt-1" style={{ fontSize: 11.5 }}>Starting over doesn't change your score.</p>}
+            </div>
+          </>
+        )}
+      </aside>
     </div>
   );
 };

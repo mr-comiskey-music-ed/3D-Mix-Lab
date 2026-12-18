@@ -97,7 +97,8 @@ export default function App() {
   // Navigation & View State
   const [activeTab, setActiveTab] = useState<ActiveTab>('sandbox');
   const [viewMode, setViewMode] = useState<ViewMode>('front');
-  const [theme, setTheme] = useState<ThemeMode>('dark');
+  // One look now (the 2026 redesign): light panels on cobalt.
+  const [theme, setTheme] = useState<ThemeMode>('light');
 
   // Modals
   const [isTourOpen, setIsTourOpen] = useState(false);
@@ -1022,11 +1023,7 @@ export default function App() {
   return (
     <div
       id="visual-mix-lab-app"
-      className={`w-screen h-screen flex flex-col overflow-hidden select-none font-sans ${
-        theme === 'dark'
-          ? 'bg-slate-950 text-slate-100'
-          : 'bg-slate-100 text-slate-900'
-      }`}
+      className="ml-app w-screen h-screen flex flex-col overflow-hidden select-none font-sans"
     >
       {/* 1. Persistent Top Header */}
       <Header
@@ -1054,10 +1051,10 @@ export default function App() {
       <main className="flex-1 flex overflow-hidden relative">
         {/* Tab 1: Mix Sandbox */}
         {activeTab === 'sandbox' && (
-          <div className="w-full h-full flex flex-col overflow-hidden relative">
-            <div className="flex-1 min-h-0 flex overflow-hidden relative">
-            {/* Song bar, palette and stage; the inspector runs full height on the right */}
-            <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
+          <div className="w-full h-full flex gap-2.5 px-3 pb-2.5 overflow-hidden relative">
+            {/* Song bar, palette and stage, then the arrangement; the editor runs full height on the right */}
+            <div className="flex-1 min-w-0 flex flex-col gap-2.5 overflow-hidden">
+            <div className="ml-card-wrap">
             {/* Which of my 3 songs, and what song it is */}
             {review ? (
               <MySongsBar
@@ -1088,8 +1085,9 @@ export default function App() {
                 theme={theme}
               />
             )}
+            </div>
             {/* Palette + Stage */}
-            <div className="flex-1 min-h-0 flex overflow-hidden relative">
+            <div className="ml-card flex-1 min-h-0 flex overflow-hidden relative">
               {/* Collapsible Instrument Palette */}
               <Palette
                 onAddBubble={handleAddBubble}
@@ -1134,6 +1132,31 @@ export default function App() {
                 />
               </div>
             </div>
+            <div className="ml-card-wrap">
+            {/* DAW Arrangement Timeline Drawer */}
+            <Timeline
+              bubbles={bubbles}
+              selectedId={selectedBubbleId}
+              selectedRegion={selectedTimelineRegion}
+              onSelectBubble={(id) => {
+                setSelectedBubbleIds(id ? [id] : []);
+                setSelectedTimelineRegion(null);
+              }}
+              onSelectRegion={(reg) => setSelectedTimelineRegion(reg)}
+              onRequestDeleteRegion={requestDeleteTimelineRegion}
+              onRequestDeleteRegions={requestDeleteTimelineRegions}
+              onPickedChange={setTimelinePicked}
+              onUpdateBubble={handleUpdateBubble}
+              onUpdateBubbles={handleUpdateBubbles}
+              onAddBubble={handleAddBubble}
+              currentTime={currentTime}
+              songDuration={songDuration}
+              onSeek={(s) => audioEngine.seek(s)}
+              isOpen={isTimelineOpen}
+              onToggleOpen={() => setIsTimelineOpen(!isTimelineOpen)}
+              theme={theme}
+            />
+            </div>
             </div>
 
               {/* Collapsible Track Inspector */}
@@ -1158,31 +1181,7 @@ export default function App() {
                 onToggleOpen={() => setIsInspectorOpen(!isInspectorOpen)}
                 theme={theme}
               />
-            </div>
 
-            {/* DAW Arrangement Timeline Drawer */}
-            <Timeline
-              bubbles={bubbles}
-              selectedId={selectedBubbleId}
-              selectedRegion={selectedTimelineRegion}
-              onSelectBubble={(id) => {
-                setSelectedBubbleIds(id ? [id] : []);
-                setSelectedTimelineRegion(null);
-              }}
-              onSelectRegion={(reg) => setSelectedTimelineRegion(reg)}
-              onRequestDeleteRegion={requestDeleteTimelineRegion}
-              onRequestDeleteRegions={requestDeleteTimelineRegions}
-              onPickedChange={setTimelinePicked}
-              onUpdateBubble={handleUpdateBubble}
-              onUpdateBubbles={handleUpdateBubbles}
-              onAddBubble={handleAddBubble}
-              currentTime={currentTime}
-              songDuration={songDuration}
-              onSeek={(s) => audioEngine.seek(s)}
-              isOpen={isTimelineOpen}
-              onToggleOpen={() => setIsTimelineOpen(!isTimelineOpen)}
-              theme={theme}
-            />
           </div>
         )}
 
@@ -1261,6 +1260,7 @@ export default function App() {
       />
 
       {/* 3. Docked Bottom Media Scrubber (Persistent Across All Views) */}
+      <div className="px-3 pb-2.5 shrink-0"><div className="ml-card-wrap">
       <MediaScrubber
         isPlaying={isPlaying}
         onTogglePlay={() => audioEngine.togglePlay()}
@@ -1277,6 +1277,7 @@ export default function App() {
         onToggleExpandYouTube={() => setIsYouTubeExpanded((prev) => !prev)}
         theme={theme}
       />
+      </div></div>
 
       {/* Teacher review bar: who you're looking at, their scores, previous/next */}
       {review && activeTab === 'sandbox' && (

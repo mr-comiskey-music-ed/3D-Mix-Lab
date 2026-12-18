@@ -25,6 +25,8 @@ export interface Camera {
 }
 
 export const DR = 1.5;
+/** How big bubbles are drawn relative to their width / frequency-range numbers. */
+export const BUBBLE_SCALE = 2.6;
 export const PAN_WORLD = 0.86;
 
 // ---------- Frequency bands ----------
@@ -61,7 +63,7 @@ export const bandOfY = (y: number) => {
 export function roomHeight(width: number, height: number): number {
   const usableW = Math.max(200, width - 16);
   const usableH = Math.max(200, height - 70);
-  return Math.max(0.8, Math.min(1.6, (2 * usableH) / usableW));
+  return Math.max(1.05, Math.min(1.6, (2 * usableH) / usableW));
 }
 
 // ---------- Bubbles in the room ----------
@@ -74,8 +76,9 @@ export function worldOf(b: SoundBubble, HR: number): Vec3 {
 
 /** Half-sizes of a bubble's ellipsoid: width = stereo spread, height = frequency span, plus real depth. */
 export function axesOf(b: SoundBubble): Vec3 {
-  const a = Math.max(20, b.width) / 1000;
-  const h = Math.max(20, b.height) / 1000;
+  // Drawn about twice the old size so a full mix fills the room, as it does to the ear.
+  const a = (Math.max(20, b.width) / 1000) * BUBBLE_SCALE;
+  const h = (Math.max(20, b.height) / 1000) * BUBBLE_SCALE;
   const c = Math.max(Math.min(a, h), ((a + h) / 2) * 0.75);
   return [a, h, c];
 }
@@ -132,13 +135,13 @@ const boxCorners = (HR: number): Vec3[] => {
   return out;
 };
 
-export function cameraFor(view: ViewMode, width: number, height: number, HR: number): Camera {
+export function cameraFor(view: ViewMode, width: number, height: number, HR: number, side = 4): Camera {
   if (view === 'front') {
     // Straight on from the listener's seat; the front opening fills the stage.
-    return makeCamera([0, HR * 0.5, -1.18], [0, HR * 0.5, 1], {
+    return makeCamera([0, HR * 0.5, -2.4], [0, HR * 0.5, 1], {
       width,
       height,
-      pad: { l: 4, r: 4, t: 8, b: 30 },
+      pad: { l: side, r: side, t: 12, b: 30 },
       points: [[-1, 0, 0], [1, 0, 0], [-1, HR, 0], [1, HR, 0]],
     });
   }

@@ -91,9 +91,7 @@ export const MySongsBar: React.FC<MySongsBarProps> = ({
   return (
     <div
       id="my-songs-bar"
-      className={`border-b px-3 py-2 flex flex-wrap items-center gap-x-3 gap-y-2 shrink-0 ${
-        light ? 'bg-slate-50 border-slate-200' : 'bg-slate-950/90 border-slate-800'
-      }`}
+className="bg-white px-3 py-2 flex flex-wrap items-center gap-x-2.5 gap-y-2 shrink-0"
     >
       {/* Which song */}
       <div className="flex items-center gap-1">
@@ -125,7 +123,7 @@ export const MySongsBar: React.FC<MySongsBarProps> = ({
         <div className="flex flex-col">
           <input
             aria-label="YouTube link"
-            className={`${input} w-56 ${linkError ? 'border-rose-500' : ''}`}
+            className={`${input} w-44 ${linkError ? 'border-rose-500' : ''}`}
             placeholder="Paste the YouTube link"
             value={linkText}
             readOnly={readOnly}
@@ -141,7 +139,7 @@ export const MySongsBar: React.FC<MySongsBarProps> = ({
         </div>
         <input
           aria-label="Song title"
-          className={`${input} w-44 ${nameBox(!song.title.trim())}`}
+          className={`${input} w-32 ${nameBox(!song.title.trim())}`}
           placeholder={missingName ? 'Song title (needed)' : 'Song title'}
           value={song.title}
           readOnly={readOnly}
@@ -150,7 +148,7 @@ export const MySongsBar: React.FC<MySongsBarProps> = ({
         />
         <input
           aria-label="Artist"
-          className={`${input} w-36 ${nameBox(!song.artist.trim())}`}
+          className={`${input} w-28 ${nameBox(!song.artist.trim())}`}
           placeholder={missingName ? 'Artist (needed)' : 'Artist'}
           value={song.artist}
           readOnly={readOnly}

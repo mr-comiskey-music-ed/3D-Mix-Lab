@@ -1,0 +1,498 @@
+/**
+ * The "sticker" look for the mix room (2026 redesign).
+ *
+ *  - The room is a pale, all-grey box whose surfaces and edges go smoothly out of focus toward
+ *    the back wall, so it reads as a space in your head rather than a real room.
+ *  - Each sound is a glossy, see-through squircle with an ink outline and faint meridian lines.
+ *    Distortion makes the edge spiky and staticky; reverb leaves a blurry trail toward the back.
+ *  - Sounds that aren't playing right now almost disappear.
+ *  - Names sit on top in pills that dodge each other; a name behind another sound moves into
+ *    the part of its bubble you can still see, or takes on a tint of the sound in front.
+ */
+import React from 'react';
+import { SoundBubble, ViewMode } from '../types';
+import { BANDS, Camera, DR, Vec3, fractionOfHz } from './roomMath';
+
+export const INK = '#0f1533';
+export const COBALT = '#1f4fff';
+const MUTED = '#5d5a6b';
+
+/** How square the bubbles are (2 = ellipse, higher = squarer). */
+export const SQ_N = 3.4;
+
+// ---------- Squircles ----------
+/**
+ * A squircle centered on (0,0). `spike` (0–1) turns the edge into a spiky, staticky one for
+ * distortion; `seed` keeps each sound's spikes its own.
+ */
+export function squircle(rx: number, ry: number, spike = 0, seed = 0): string {
+  const m = spike ? Math.max(48, Math.min(120, Math.round((rx + ry) * 0.45) * 2)) : 72;
+  let d = '';
+  for (let i = 0; i <= m; i++) {
+    const t = (i / m) * 2 * Math.PI;
+    const c = Math.cos(t);
+    const s = Math.sin(t);
+    let k = 1;
+    if (spike) {
+      const r = Math.sin(seed * 13.1 + i * 7.7) * 0.5 + 0.5;
+      k = i % 2 ? 1 + spike * (0.07 + 0.06 * r) : 1 - spike * 0.02;
+    }
+    const x = rx * k * Math.sign(c) * Math.pow(Math.abs(c), 2 / SQ_N);
+    const y = ry * k * Math.sign(s) * Math.pow(Math.abs(s), 2 / SQ_N);
+    d += `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`;
+  }
+  return d + 'Z';
+}
+
+/** Is a screen point inside a (rotated) squircle? */
+export function insideSquircle(cx: number, cy: number, rx: number, ry: number, rotDeg: number, px: number, py: number) {
+  const r = (-rotDeg * Math.PI) / 180;
+  const dx = px - cx;
+  const dy = py - cy;
+  const u = (dx * Math.cos(r) - dy * Math.sin(r)) / Math.max(1, rx);
+  const v = (dx * Math.sin(r) + dy * Math.cos(r)) / Math.max(1, ry);
+  return Math.pow(Math.abs(u), SQ_N) + Math.pow(Math.abs(v), SQ_N) <= 1;
+}
+
+const hashId = (id: string) => {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0;
+  return Math.abs(h) % 1000;
+};
+
+// ---------- Filters shared by the stage ----------
+/** Blur filters: `${uid}-b0..8` (reverb trails, shadows), `${uid}-s0..SL-1` (room depth). */
+export const ROOM_SLICES = 24;
+export function StickerDefs({ uid }: { uid: string }) {
+  return (
+    <>
+      {Array.from({ length: 9 }, (_, i) => (
+        <filter key={`b${i}`} id={`${uid}-b${i}`} x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation={i * 1.6} />
+        </filter>
+      ))}
+      <filter id={`${uid}-far`} x="-20%" y="-20%" width="140%" height="140%">
+        <feGaussianBlur stdDeviation={0.9} />
+      </filter>
+    </>
+  );
+}
+
+// ---------- The room ----------
+const SURF = {
+  floor: '#f2f2f6',
+  ceil: '#f7f7fa',
+  sideA: '#efeff4',
+  sideB: '#f4f4f8',
+  back: '#fbfbfd',
+  grid: INK,
+  gridOp: 0.1,
+};
+
+interface RoomProps {
+  cam: Camera;
+  view: ViewMode;
+  HR: number;
+  uid: string;
+  width: number;
+  height: number;
+  /** Labels from roomGrid (used in 3D and bird's-eye). */
+  labels: { x: number; y: number; text: string; size: number; weight: number; o: number; anchor: 'start' | 'middle' | 'end' }[];
+}
+
+const pts = (cam: Camera, a: Vec3[]) =>
+  a
+    .map((p) => {
+      const q = cam.project(p);
+      return `${q.x.toFixed(1)},${q.y.toFixed(1)}`;
+    })
+    .join(' ');
+
+/**
+ * The room as a pale box, drawn in thin slices from back to front so the blur toward the back
+ * wall is smooth rather than stepped. Edges are drawn after all the fills so the grid never
+ * breaks them up.
+ */
+export const StickerRoom = React.memo(function StickerRoom({ cam, view, HR, uid, width, height, labels }: RoomProps) {
+  const P = (p: Vec3) => cam.project(p);
+  const bandY = [0, ...BANDS.map((b) => fractionOfHz(b.hi) * HR)];
+  const SL = view === 'top' ? 1 : ROOM_SLICES;
+  const fills: React.ReactNode[] = [];
+  const edges: React.ReactNode[] = [];
+  const line = (a: Vec3, b: Vec3, key: string, stroke: string, op: number, w = 1) => {
+    const A = P(a);
+    const B = P(b);
+    return <line key={key} x1={A.x} y1={A.y} x2={B.x} y2={B.y} stroke={stroke} strokeOpacity={op} strokeWidth={w} strokeLinecap="round" />;
+  };
+  const walls = view === 'front' ? [-1, 1] : view === '3d' ? [1] : [];
+  const blurOf = (k: number) => (view === 'top' ? 0 : (2.9 * k) / SL);
+
+  // Bird's-eye: the floor plan with its three zones.
+  if (view === 'top') {
+    const zones = [0, 0.33, 0.66, 1];
+    for (let i = 0; i < 3; i++) {
+      const z0 = zones[i] * DR;
+      const z1 = zones[i + 1] * DR;
+      fills.push(<polygon key={`z${i}`} points={pts(cam, [[-1, 0, z0], [1, 0, z0], [1, 0, z1], [-1, 0, z1]])} fill={i % 2 ? SURF.sideA : SURF.floor} />);
+      if (i) fills.push(line([-1, 0, z0], [1, 0, z0], `zl${i}`, SURF.grid, 0.18));
+    }
+    [-0.5, 0, 0.5].forEach((x) => fills.push(line([x, 0, 0], [x, 0, DR], `xl${x}`, SURF.grid, x === 0 ? 0.16 : 0.08)));
+    edges.push(<polygon key="out" points={pts(cam, [[-1, 0, 0], [1, 0, 0], [1, 0, DR], [-1, 0, DR]])} fill="none" stroke={INK} strokeWidth={2.5} strokeLinejoin="round" />);
+  } else {
+    for (let k = SL - 1; k >= 0; k--) {
+      const za = (k / SL) * DR;
+      const zb = Math.min(1, (k + 1) / SL + 0.012) * DR;
+      const s: React.ReactNode[] = [];
+      s.push(<polygon key="f" points={pts(cam, [[-1, 0, za], [1, 0, za], [1, 0, zb], [-1, 0, zb]])} fill={SURF.floor} />);
+      if (view === 'front') s.push(<polygon key="c" points={pts(cam, [[-1, HR, za], [1, HR, za], [1, HR, zb], [-1, HR, zb]])} fill={SURF.ceil} />);
+      walls.forEach((x) =>
+        BANDS.forEach((_, i) =>
+          s.push(
+            <polygon
+              key={`w${x}${i}`}
+              points={pts(cam, [[x, bandY[i + 1], za], [x, bandY[i + 1], zb], [x, bandY[i], zb], [x, bandY[i], za]])}
+              fill={i % 2 ? SURF.sideA : SURF.sideB}
+            />
+          )
+        )
+      );
+      walls.forEach((x) => bandY.slice(1, -1).forEach((y, i) => s.push(line([x, y, za], [x, y, zb], `g${x}${i}`, SURF.grid, SURF.gridOp))));
+      if ((k + 1) % (SL / 4) === 0 && k < SL - 1) s.push(line([-1, 0, ((k + 1) / SL) * DR], [1, 0, ((k + 1) / SL) * DR], 'fl', SURF.grid, SURF.gridOp * 1.2));
+      const bl = blurOf(k);
+      fills.push(
+        <g key={`s${k}`} filter={bl > 0.05 ? `url(#${uid}-s${k})` : undefined}>
+          {s}
+        </g>
+      );
+      const corners: [number, number][] = view === 'front' ? [[-1, 0], [1, 0], [-1, HR], [1, HR]] : [[-1, 0], [1, 0], [1, HR], [-1, HR]];
+      edges.unshift(
+        <g key={`e${k}`} filter={bl > 0.05 ? `url(#${uid}-s${k})` : undefined}>
+          {corners.map(([X, Y], i) => line([X, Y, za], [X, Y, zb], `c${i}`, INK, view === '3d' && X === -1 && Y === HR ? 0.35 : 1, 2.5))}
+        </g>
+      );
+    }
+    // back wall, blurriest
+    const backPts = pts(cam, [[-1, 0, DR], [1, 0, DR], [1, HR, DR], [-1, HR, DR]]);
+    fills.unshift(
+      <g key="back" filter={`url(#${uid}-s${SL - 1})`}>
+        <polygon points={backPts} fill={SURF.back} />
+        {bandY.slice(1, -1).map((y, i) => line([-1, y, DR], [1, y, DR], `bg${i}`, SURF.grid, SURF.gridOp * 1.2))}
+      </g>
+    );
+    edges.push(
+      <g key="backedge" filter={`url(#${uid}-s${SL - 1})`}>
+        <polygon points={backPts} fill="none" stroke={INK} strokeWidth={2.5} strokeLinejoin="round" />
+      </g>
+    );
+    if (view === '3d') {
+      edges.push(
+        <polygon
+          key="front"
+          points={pts(cam, [[-1, 0, 0], [1, 0, 0], [1, HR, 0], [-1, HR, 0]])}
+          fill="none"
+          stroke={INK}
+          strokeOpacity={0.35}
+          strokeWidth={1.5}
+          strokeLinejoin="round"
+        />
+      );
+    }
+  }
+
+  // Labels: band names down the left, what each band sounds like down the right.
+  const out: React.ReactNode[] = [];
+  if (view === 'front') {
+    const x0 = P([-1, 0, 0]).x;
+    const x1 = P([1, 0, 0]).x;
+    BANDS.forEach((b, i) => {
+      const y = P([-1, (bandY[i] + bandY[i + 1]) / 2, 0]).y;
+      out.push(
+        <g key={`bl${i}`}>
+          <text x={x0 - 12} y={y - 1} textAnchor="end" fontWeight={700} fontSize={14} fill={INK}>
+            {b.name.replace('Lows/Bass', 'Lows')}
+          </text>
+          <text x={x0 - 12} y={y + 13} textAnchor="end" fontSize={11} fill={MUTED}>
+            {b.hz}
+          </text>
+          <text x={x1 + 12} y={y - 1} fontWeight={700} fontSize={13} fill={INK}>
+            {b.good.replace('Presence/Clarity', 'Presence')}
+          </text>
+          {b.bad && (
+            <text x={x1 + 12} y={y + 13} fontSize={11} fill={MUTED}>
+              vs. {b.bad.replace('Harshness', 'Harsh')}
+            </text>
+          )}
+        </g>
+      );
+    });
+  } else {
+    labels.forEach((l, i) =>
+      out.push(
+        <text key={`l${i}`} x={l.x} y={l.y} textAnchor={l.anchor} fontSize={l.size} fontWeight={l.weight >= 600 ? 700 : 500} fill={l.weight >= 600 ? INK : MUTED} fillOpacity={Math.min(1, l.o + 0.15)}>
+          {l.text}
+        </text>
+      )
+    );
+  }
+
+  return (
+    <svg width={width} height={height} className="absolute inset-0 pointer-events-none" style={{ fontFamily: "'Rubik', system-ui, sans-serif" }} aria-hidden>
+      <defs>
+        {Array.from({ length: SL }, (_, k) => (
+          <filter key={k} id={`${uid}-s${k}`} x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation={blurOf(k).toFixed(2)} />
+          </filter>
+        ))}
+      </defs>
+      {fills}
+      {edges}
+      {out}
+    </svg>
+  );
+});
+
+// ---------- One sound ----------
+export interface TrailStep {
+  x: number;
+  y: number;
+  rx: number;
+  ry: number;
+  op: number;
+  blur: number;
+}
+export interface StickerShape {
+  b: SoundBubble;
+  cx: number;
+  cy: number;
+  rx: number;
+  ry: number;
+  rot: number;
+  depth: number;
+  floor: { x: number; y: number; rx: number; ry: number; rot: number } | null;
+  trail: TrailStep[];
+}
+
+/** Reverb trail: blurred copies of the bubble, growing as they recede toward the back wall. */
+export function reverbTrail(cam: Camera, C: Vec3, rx: number, ry: number, reverb: number, view: ViewMode): TrailStep[] {
+  if (reverb <= 0) return [];
+  const R = reverb / 100;
+  const p = cam.project(C);
+  const zEnd = Math.min(DR, C[2] + R * (DR - C[2]));
+  const n = Math.max(2, Math.round(reverb / 14));
+  const out: TrailStep[] = [];
+  for (let j = n; j >= 1; j--) {
+    const zz = C[2] + ((zEnd - C[2]) * j) / n;
+    const q = cam.project([C[0], C[1], zz]);
+    const k = q.s / p.s;
+    const grow = 1 + (0.32 * j) / n;
+    out.push({
+      x: q.x,
+      y: q.y - (view === 'top' ? 0 : ry * 0.5 * (j / n) * R),
+      rx: rx * k * grow,
+      ry: ry * k * grow,
+      op: 0.34 - (0.18 * j) / n,
+      blur: Math.min(8, 2 + Math.round((6 * j) / n)),
+    });
+  }
+  return out;
+}
+
+export const StickerSound = React.memo(function StickerSound({
+  d,
+  dimmed,
+  selected,
+  uid,
+  maskId,
+}: {
+  d: StickerShape;
+  dimmed: boolean;
+  selected: boolean;
+  uid: string;
+  maskId?: string;
+}) {
+  const { b, cx, cy, rx, ry, rot } = d;
+  const tf = `translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${rot.toFixed(2)})`;
+  const shadow = d.floor && (
+    <ellipse
+      cx={d.floor.x}
+      cy={d.floor.y}
+      rx={d.floor.rx * 0.9}
+      ry={Math.max(4, d.floor.ry)}
+      transform={`rotate(${d.floor.rot.toFixed(2)} ${d.floor.x.toFixed(1)} ${d.floor.y.toFixed(1)})`}
+      fill={INK}
+      fillOpacity={dimmed ? 0.03 : 0.2}
+      filter={`url(#${uid}-b4)`}
+    />
+  );
+  if (dimmed) {
+    return (
+      <g pointerEvents="none">
+        {shadow}
+        <path
+          d={squircle(rx, ry)}
+          transform={tf}
+          fill="#b8bccb"
+          fillOpacity={0.06}
+          stroke="#8d92a6"
+          strokeOpacity={0.28}
+          strokeWidth={1.4}
+          strokeDasharray="5 4"
+        />
+      </g>
+    );
+  }
+  const S = b.saturation / 100;
+  const seed = hashId(b.id);
+  const shape = squircle(rx, ry, S > 0.04 ? S : 0, seed);
+  const clipId = `${uid}-clip-${b.id}`;
+  const gradId = `${uid}-grad-${b.id}`;
+  return (
+    <g pointerEvents="none" mask={maskId ? `url(#${maskId})` : undefined}>
+      <defs>
+        <radialGradient id={gradId} cx="36%" cy="30%" r="80%">
+          <stop offset="0" stopColor={b.color} stopOpacity={0.74} />
+          <stop offset="1" stopColor={b.color} stopOpacity={0.92} />
+        </radialGradient>
+        <clipPath id={clipId}>
+          <path d={shape} transform={tf} />
+        </clipPath>
+      </defs>
+      {shadow}
+      {d.trail.map((t, i) => (
+        <path
+          key={i}
+          d={squircle(t.rx, t.ry)}
+          transform={`translate(${t.x.toFixed(1)} ${t.y.toFixed(1)}) rotate(${rot.toFixed(2)})`}
+          fill={b.color}
+          fillOpacity={t.op}
+          filter={`url(#${uid}-b${t.blur})`}
+        />
+      ))}
+      <g filter={d.depth > 70 ? `url(#${uid}-far)` : undefined}>
+        <path d={shape} transform={tf} fill={`url(#${gradId})`} stroke={INK} strokeWidth={selected ? 4 : 2.2} strokeLinejoin="round" />
+        <g clipPath={`url(#${clipId})`}>
+          <g transform={tf} fill="none" stroke="#fff" strokeWidth={1.1} strokeOpacity={0.45}>
+            <path d={squircle(rx * 0.38, ry)} />
+            <path d={squircle(rx * 0.75, ry)} strokeOpacity={0.25} />
+            <path d={`M${-rx} 0 Q0 ${ry * 0.35} ${rx} 0`} />
+            <path d={`M${-rx} ${-ry * 0.5} Q0 ${-ry * 0.32} ${rx} ${-ry * 0.5}`} strokeOpacity={0.25} />
+            <path d={`M${-rx} ${ry * 0.5} Q0 ${ry * 0.8} ${rx} ${ry * 0.5}`} strokeOpacity={0.25} />
+          </g>
+          {S > 0.04 && (
+            <g transform={tf} fill={INK} fillOpacity={0.35}>
+              {Array.from({ length: Math.round(12 + S * 40) }, (_, j) => {
+                const a = (((Math.sin(j * 12.9898 + seed) * 43758.5453) % 1) + 1) % 1;
+                const c = (((Math.sin(j * 78.233 + seed) * 12345.678) % 1) + 1) % 1;
+                return <rect key={j} x={(a * 2 - 1) * rx * 0.9} y={(c * 2 - 1) * ry * 0.9} width={2.2} height={2.2} />;
+              })}
+            </g>
+          )}
+        </g>
+        <ellipse
+          cx={-rx * 0.42}
+          cy={-ry * 0.55}
+          rx={Math.max(2, rx * 0.18)}
+          ry={Math.max(1.5, ry * 0.09)}
+          transform={`${tf} rotate(-18 ${-rx * 0.42} ${-ry * 0.55})`}
+          fill="#fff"
+          fillOpacity={0.85}
+        />
+      </g>
+    </g>
+  );
+});
+
+// ---------- Names ----------
+export interface LabelSpot {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  fs: number;
+  /** The sound in front whose tint this name takes (it couldn't get clear of it). */
+  behind?: string;
+  dim: boolean;
+}
+
+/**
+ * Where each sound's name goes. `order` is the paint order (first = underneath). Playing sounds
+ * place first, nearest first; a name whose middle is covered by a playing sound in front moves
+ * into the part of its own bubble you can still see; if there's none, it tries just above or
+ * below, then keeps its spot and takes on a tint of the sound in front.
+ */
+export function placeLabels(order: StickerShape[], isDim: (b: SoundBubble) => boolean, scaleOf: (d: StickerShape) => number): Record<string, LabelSpot> {
+  const idx = new Map(order.map((d, i) => [d.b.id, i]));
+  const placed: { x: number; y: number; w: number; h: number }[] = [];
+  const out: Record<string, LabelSpot> = {};
+  const inside = (o: StickerShape, x: number, y: number) => insideSquircle(o.cx, o.cy, o.rx, o.ry, o.rot, x, y);
+  const sorted = [...order].sort((a, b) => Number(isDim(a.b)) - Number(isDim(b.b)) || idx.get(b.b.id)! - idx.get(a.b.id)!);
+  sorted.forEach((o) => {
+    const dim = isDim(o.b);
+    const i = idx.get(o.b.id)!;
+    const fs = Math.max(11, Math.min(14, 13 * scaleOf(o)));
+    const w = o.b.name.length * fs * 0.6 + 16;
+    const h = fs * 1.7;
+    const free = (X: number, Y: number) => !placed.some((p) => Math.abs(p.x - X) < (p.w + w) / 2 + 3 && Math.abs(p.y - Y) < (p.h + h) / 2 + 2);
+    const front = order.filter((q, j) => j > i && !isDim(q.b));
+    const covered = (X: number, Y: number) =>
+      front.some((q) => [[X - w / 2, Y], [X + w / 2, Y], [X, Y - h / 2], [X, Y + h / 2], [X, Y]].some(([a, c]) => inside(q, a, c)));
+    let pos: [number, number] | null = null;
+    if (!dim && covered(o.cx, o.cy)) {
+      const g: [number, number][] = [];
+      for (let a = -8; a <= 8; a++) for (let c = -8; c <= 8; c++) g.push([a / 10, c / 10]);
+      g.sort((p, q) => Math.hypot(p[0], p[1]) - Math.hypot(q[0], q[1]));
+      for (const [u, v] of g) {
+        const X = o.cx + u * o.rx;
+        const Y = o.cy + v * o.ry;
+        if (inside(o, X, Y) && !covered(X, Y) && free(X, Y)) {
+          pos = [X, Y];
+          break;
+        }
+      }
+    }
+    if (!pos) {
+      const cand: [number, number][] = [[0, 0], [0, -1], [0, 1], [0, -2], [0, 2], [-0.6, 0], [0.6, 0], [-0.6, -1], [0.6, -1], [-0.6, 1], [0.6, 1]];
+      for (const [dx, dy] of cand) {
+        const X = o.cx + dx * w;
+        const Y = o.cy + dy * (h + 3);
+        if (free(X, Y)) {
+          pos = [X, Y];
+          break;
+        }
+      }
+    }
+    if (!pos) pos = [o.cx, o.cy];
+    placed.push({ x: pos[0], y: pos[1], w, h });
+    const over = dim
+      ? undefined
+      : order
+          .filter((q, j) => j > i && !isDim(q.b) && inside(q, pos![0], pos![1]))
+          .sort((a, b) => idx.get(b.b.id)! - idx.get(a.b.id)!)[0];
+    out[o.b.id] = { x: pos[0], y: pos[1], w, h, fs, behind: over?.b.color, dim };
+  });
+  return out;
+}
+
+export function StickerLabel({ name, spot }: { name: string; spot: LabelSpot }) {
+  const { x, y, w, h, fs, behind, dim } = spot;
+  const fill = dim ? '#eef0f5' : behind ? `color-mix(in srgb, ${behind} 32%, white)` : '#fff';
+  return (
+    <g opacity={dim ? 0.45 : 1} pointerEvents="none">
+      <rect
+        x={x - w / 2}
+        y={y - h / 2}
+        width={w}
+        height={h}
+        rx={h / 2}
+        fill={fill}
+        stroke={dim ? '#9aa0b4' : INK}
+        strokeOpacity={dim ? 0.35 : 1}
+        strokeWidth={behind ? 1.4 : 1.8}
+        strokeDasharray={behind || dim ? '3 2' : undefined}
+      />
+      <text x={x} y={y + fs * 0.35} textAnchor="middle" fontWeight={700} fontSize={fs} fill={dim ? '#7c8197' : INK}>
+        {name}
+      </text>
+    </g>
+  );
+}

@@ -213,3 +213,326 @@
 #inspector-panel {
   container: inspector / size;
 }
+
+/* ======================================================================
+   Sticker look (2026 redesign): cobalt + sunflower, ink outlines, white cards.
+   Plain classes so components stay readable; Tailwind is still used for layout.
+   ====================================================================== */
+@theme {
+  --font-sans: 'Rubik', system-ui, sans-serif;
+  --font-display: 'Unbounded', 'Rubik', system-ui, sans-serif;
+  --color-ink: #0f1533;
+  --color-cobalt: #1f4fff;
+  --color-sun: #ffd23f;
+  --color-muted: #5d5a6b;
+  --color-tint: #dfe6ff;
+  --color-hair: #e4e4ec;
+}
+:root {
+  --ink: #0f1533;
+  --cobalt: #1f4fff;
+  --sun: #ffd23f;
+  --muted: #5d5a6b;
+  --tint: #dfe6ff;
+  --hair: #e4e4ec;
+}
+.ml-app {
+  background: var(--cobalt);
+  color: var(--ink);
+  font-family: 'Rubik', system-ui, sans-serif;
+}
+.ml-card {
+  background: #fff;
+  border: 2.5px solid var(--ink);
+  border-radius: 20px;
+  color: var(--ink);
+}
+.ml-display {
+  font-family: 'Unbounded', 'Rubik', system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.ml-muted {
+  color: var(--muted);
+}
+/* Section heading inside a card: rule on top, small caps label */
+.ml-grp {
+  border-top: 2px solid var(--ink);
+  padding-top: 6px;
+  display: grid;
+  gap: 6px;
+}
+.ml-grp > h3 {
+  font: 700 11px/1.3 'Rubik', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.ml-grp > h3 small {
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+.ml-grp > h3 .ml-xyz {
+  font: 800 11px 'Unbounded', sans-serif;
+  letter-spacing: 0.05em;
+  color: var(--cobalt);
+}
+/* X / Y / Z axis badge */
+.ml-ax {
+  width: 19px;
+  height: 19px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: #fff;
+  font: 800 11px 'Unbounded', sans-serif;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+/* One slider: name + short description + value, the slider, then end labels */
+.ml-sl {
+  display: grid;
+  gap: 1px;
+}
+.ml-sl .ml-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ml-sl .ml-top small {
+  font-weight: 500;
+  color: var(--muted);
+  font-size: 11.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ml-sl .ml-top output {
+  margin-left: auto;
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--cobalt);
+}
+.ml-sl .ml-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10.5px;
+  color: #7a7889;
+  margin-top: -2px;
+}
+.ml-range {
+  width: 100%;
+  accent-color: var(--cobalt);
+  margin: 2px 0;
+  cursor: pointer;
+}
+.ml-guide {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  border-radius: 8px;
+  padding: 2px 8px;
+  margin-top: 3px;
+  background: #fff6d6;
+  border: 1.5px solid #e9c23a;
+}
+.ml-guide.off {
+  background: #ffe9ef;
+  border-color: #ff8fb0;
+}
+/* Buttons */
+.ml-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 12.5px;
+  padding: 4px 12px;
+  transition: background 0.12s;
+}
+.ml-btn:hover {
+  background: var(--tint);
+}
+.ml-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.ml-icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  border: 2px solid var(--ink);
+  display: grid;
+  place-items: center;
+  background: #fff;
+  color: var(--ink);
+  flex: none;
+}
+.ml-icon-btn:hover {
+  background: var(--tint);
+}
+.ml-icon-btn.danger:hover {
+  background: #ffe1e8;
+}
+.ml-primary {
+  width: 100%;
+  padding: 10px;
+  border-radius: 14px;
+  border: 2.5px solid var(--ink);
+  font: 800 15px 'Unbounded', sans-serif;
+  letter-spacing: -0.01em;
+  background: var(--sun);
+  color: var(--ink);
+  box-shadow: 0 3px 0 var(--ink);
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+.ml-primary:hover {
+  filter: brightness(1.04);
+}
+.ml-primary:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+.ml-secondary {
+  width: 100%;
+  padding: 8px;
+  border-radius: 14px;
+  border: 2.5px solid var(--ink);
+  font: 700 13px 'Rubik', sans-serif;
+  background: #fff;
+  color: var(--ink);
+}
+.ml-secondary:hover {
+  background: var(--tint);
+}
+.ml-link {
+  font-size: 12px;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ml-link:hover {
+  color: var(--ink);
+}
+.ml-nudge {
+  background: var(--tint);
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  padding: 8px 11px;
+  font-size: 12.5px;
+}
+/* Pills on the cobalt header */
+.ml-pill {
+  padding: 4px 11px;
+  font-size: 12.5px;
+  font-weight: 600;
+  border-radius: 999px;
+  color: #fff;
+  border: 2px solid #6e8bff;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.ml-pill:hover {
+  border-color: #fff;
+}
+.ml-pill.on {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.ml-pill em {
+  font-style: normal;
+  background: var(--sun);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.ml-nav a,
+.ml-nav button {
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 13.5px;
+  color: #cdd8ff;
+  white-space: nowrap;
+}
+.ml-nav button:hover {
+  color: #fff;
+}
+.ml-nav .on,
+.ml-nav .on:hover {
+  background: #fff;
+  color: var(--ink);
+}
+.ml-input {
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  padding: 4px 9px;
+  font-size: 13px;
+  background: #fff;
+  color: var(--ink);
+  min-width: 0;
+}
+.ml-input::placeholder {
+  color: #9a98a8;
+}
+.ml-input:focus {
+  outline: 3px solid var(--sun);
+  outline-offset: 0;
+}
+:where(.ml-app) button:focus-visible,
+:where(.ml-app) input:focus-visible {
+  outline: 3px solid var(--sun);
+  outline-offset: 1px;
+}
+
+/* Re-tune Tailwind's palette inside the app so older panels pick up the new look:
+   indigo becomes cobalt, slate leans toward the ink color, mono text uses Rubik. */
+.ml-app {
+  --font-mono: 'Rubik', system-ui, sans-serif;
+  --color-indigo-50: #f0f3ff;
+  --color-indigo-100: #dfe6ff;
+  --color-indigo-200: #bccbff;
+  --color-indigo-300: #8ea6ff;
+  --color-indigo-400: #4d73ff;
+  --color-indigo-500: #1f4fff;
+  --color-indigo-600: #1f4fff;
+  --color-indigo-700: #183fd0;
+  --color-slate-50: #f6f6f9;
+  --color-slate-100: #f0f0f4;
+  --color-slate-200: #e4e4ec;
+  --color-slate-300: #cfd0dc;
+  --color-slate-400: #9a98a8;
+  --color-slate-500: #77758a;
+  --color-slate-600: #5d5a6b;
+  --color-slate-700: #3d4260;
+  --color-slate-800: #262c4a;
+  --color-slate-900: #0f1533;
+  --color-slate-950: #0b1029;
+}
+.ml-card-wrap {
+  background: #fff;
+  border: 2.5px solid var(--ink);
+  border-radius: 20px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.ml-card-wrap > * {
+  border-color: transparent;
+}
