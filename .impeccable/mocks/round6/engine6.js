@@ -18,7 +18,7 @@ const ink=P0.ink;
 let defs='<defs>';[0,1,2,3,4,5,6,7,8].forEach(i=>defs+=`<filter id="b${i}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="${i*1.6}"/></filter>`);
 Object.entries(tape).forEach(([k,c])=>defs+=`<radialGradient id="g-${k}" cx="36%" cy="30%" r="80%"><stop offset="0" stop-color="${c}" stop-opacity=".74"/><stop offset="1" stop-color="${c}" stop-opacity=".92"/></radialGradient>`);
 [0,1,2,3,4,5,6,7,8].forEach(i=>defs+=`<filter id="r${i}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="${i*.8}"/></filter>`);defs+='</defs>';
-let room='';const SL=6;
+let room='',edges='';const SL=6;
 for(let k=SL-1;k>=0;k--){const za=k/SL,zb=(k+1)/SL,bl=Math.round(k*.9);let s='';
  s+=`<polygon points="${pts([P(-1,0,za),P(1,0,za),P(1,0,zb),P(-1,0,zb)])}" fill="${P0.floor}"/>`;
  s+=`<polygon points="${pts([P(-1,1,za),P(1,1,za),P(1,1,zb),P(-1,1,zb)])}" fill="#fbfbfd"/>`;
@@ -26,12 +26,14 @@ for(let k=SL-1;k>=0;k--){const za=k/SL,zb=(k+1)/SL,bl=Math.round(k*.9);let s='';
   s+=`<polygon points="${pts([P(-1,t,za),P(-1,t,zb),P(-1,bt,zb),P(-1,bt,za)])}" fill="${f}"/><polygon points="${pts([P(1,t,za),P(1,t,zb),P(1,bt,zb),P(1,bt,za)])}" fill="${f}"/>`;});
  for(let j=1;j<6;j++){const y=j/6;s+=`<line x1="${P(-1,y,za)[0]}" y1="${P(-1,y,za)[1]}" x2="${P(-1,y,zb)[0]}" y2="${P(-1,y,zb)[1]}" stroke="${ink}" stroke-opacity=".1"/><line x1="${P(1,y,za)[0]}" y1="${P(1,y,za)[1]}" x2="${P(1,y,zb)[0]}" y2="${P(1,y,zb)[1]}" stroke="${ink}" stroke-opacity=".1"/>`;}
  s+=`<line x1="${P(-1,0,zb)[0]}" y1="${P(-1,0,zb)[1]}" x2="${P(1,0,zb)[0]}" y2="${P(1,0,zb)[1]}" stroke="${ink}" stroke-opacity=".12"/>`;
- [[-1,0],[1,0],[-1,1],[1,1]].forEach(([X,Y])=>{const a=P(X,Y,za),b=P(X,Y,zb);s+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${ink}" stroke-width="2.5"/>`});
- room+=bl?`<g filter="url(#r${Math.min(8,bl)})">${s}</g>`:s;}
+ let e='';[[-1,0],[1,0],[-1,1],[1,1]].forEach(([X,Y])=>{const a=P(X,Y,za),b=P(X,Y,zb);e+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${ink}" stroke-width="2.5" stroke-linecap="round"/>`});
+ room+=bl?`<g filter="url(#r${Math.min(8,bl)})">${s}</g>`:s;
+ edges=(bl?`<g filter="url(#r${Math.min(8,bl)})">${e}</g>`:e)+edges;}
+room+=edges;
 // back wall (blurriest)
-let bw=`<polygon points="${pts([P(-1,0,1),P(1,0,1),P(1,1,1),P(-1,1,1)])}" fill="#fff" stroke="${ink}" stroke-width="2.5"/>`;
+let bw=`<polygon points="${pts([P(-1,0,1),P(1,0,1),P(1,1,1),P(-1,1,1)])}" fill="#fff"/>`;
 for(let j=1;j<6;j++){const y=j/6;bw+=`<line x1="${P(-1,y,1)[0]}" y1="${P(-1,y,1)[1]}" x2="${P(1,y,1)[0]}" y2="${P(1,y,1)[1]}" stroke="${ink}" stroke-opacity=".12"/>`;}
-room=`<g filter="url(#r4)">${bw}</g>`+room;
+room=`<g filter="url(#r4)">${bw}</g>`+room+`<g filter="url(#r5)"><polygon points="${pts([P(-1,0,1),P(1,0,1),P(1,1,1),P(-1,1,1)])}" fill="none" stroke="${ink}" stroke-width="2.5"/></g>`;
 let lab='';MOCK.bands.forEach((b,i)=>{const y=P(-1,1-(i+.5)/6,0)[1];lab+=`<text x="${x0-12}" y="${y-1}" text-anchor="end" font-family="Rubik" font-weight="700" font-size="15" fill="${ink}">${b.name}</text><text x="${x0-12}" y="${y+14}" text-anchor="end" font-family="Rubik" font-size="11.5" fill="#5d5a6b">${b.hz}</text><text x="${x1+12}" y="${y-1}" font-family="Rubik" font-weight="700" font-size="13.5" fill="${ink}">${b.good}</text>`+(b.bad?`<text x="${x1+12}" y="${y+14}" font-family="Rubik" font-size="12" fill="#5d5a6b">vs. ${b.bad}</text>`:'')});
 // bubbles
 const N=3.4;
