@@ -17,7 +17,7 @@ const pts=a=>a.map(p=>p.join(',')).join(' ');
 const ink=P0.ink;
 let defs='<defs>';[0,1,2,3,4,5,6,7,8].forEach(i=>defs+=`<filter id="b${i}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="${i*1.6}"/></filter>`);
 Object.entries(tape).forEach(([k,c])=>defs+=`<radialGradient id="g-${k}" cx="36%" cy="30%" r="80%"><stop offset="0" stop-color="${c}" stop-opacity=".74"/><stop offset="1" stop-color="${c}" stop-opacity=".92"/></radialGradient>`);
-defs+='</defs>';
+[0,1,2,3,4,5,6,7,8].forEach(i=>defs+=`<filter id="r${i}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="${i*.8}"/></filter>`);defs+='</defs>';
 let room='';const SL=6;
 for(let k=SL-1;k>=0;k--){const za=k/SL,zb=(k+1)/SL,bl=Math.round(k*.9);let s='';
  s+=`<polygon points="${pts([P(-1,0,za),P(1,0,za),P(1,0,zb),P(-1,0,zb)])}" fill="${P0.floor}"/>`;
@@ -27,11 +27,11 @@ for(let k=SL-1;k>=0;k--){const za=k/SL,zb=(k+1)/SL,bl=Math.round(k*.9);let s='';
  for(let j=1;j<6;j++){const y=j/6;s+=`<line x1="${P(-1,y,za)[0]}" y1="${P(-1,y,za)[1]}" x2="${P(-1,y,zb)[0]}" y2="${P(-1,y,zb)[1]}" stroke="${ink}" stroke-opacity=".1"/><line x1="${P(1,y,za)[0]}" y1="${P(1,y,za)[1]}" x2="${P(1,y,zb)[0]}" y2="${P(1,y,zb)[1]}" stroke="${ink}" stroke-opacity=".1"/>`;}
  s+=`<line x1="${P(-1,0,zb)[0]}" y1="${P(-1,0,zb)[1]}" x2="${P(1,0,zb)[0]}" y2="${P(1,0,zb)[1]}" stroke="${ink}" stroke-opacity=".12"/>`;
  [[-1,0],[1,0],[-1,1],[1,1]].forEach(([X,Y])=>{const a=P(X,Y,za),b=P(X,Y,zb);s+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${ink}" stroke-width="2.5"/>`});
- room+=bl?`<g filter="url(#b${Math.min(8,bl)})">${s}</g>`:s;}
+ room+=bl?`<g filter="url(#r${Math.min(8,bl)})">${s}</g>`:s;}
 // back wall (blurriest)
 let bw=`<polygon points="${pts([P(-1,0,1),P(1,0,1),P(1,1,1),P(-1,1,1)])}" fill="#fff" stroke="${ink}" stroke-width="2.5"/>`;
 for(let j=1;j<6;j++){const y=j/6;bw+=`<line x1="${P(-1,y,1)[0]}" y1="${P(-1,y,1)[1]}" x2="${P(1,y,1)[0]}" y2="${P(1,y,1)[1]}" stroke="${ink}" stroke-opacity=".12"/>`;}
-room=`<g filter="url(#b4)">${bw}</g>`+room;
+room=`<g filter="url(#r4)">${bw}</g>`+room;
 let lab='';MOCK.bands.forEach((b,i)=>{const y=P(-1,1-(i+.5)/6,0)[1];lab+=`<text x="${x0-12}" y="${y-1}" text-anchor="end" font-family="Rubik" font-weight="700" font-size="15" fill="${ink}">${b.name}</text><text x="${x0-12}" y="${y+14}" text-anchor="end" font-family="Rubik" font-size="11.5" fill="#5d5a6b">${b.hz}</text><text x="${x1+12}" y="${y-1}" font-family="Rubik" font-weight="700" font-size="13.5" fill="${ink}">${b.good}</text>`+(b.bad?`<text x="${x1+12}" y="${y+14}" font-family="Rubik" font-size="12" fill="#5d5a6b">vs. ${b.bad}</text>`:'')});
 // bubbles
 const N=3.4;
@@ -42,13 +42,13 @@ const B=[...VOL].map(it=>{const z=DEPTHZ[it.depth],a=P((it.pan-it.w)/100*.95,it.
 let bub='';
 B.forEach((o,idx)=>{const {it,x,y,rx,ry,c,f,z}=o,sel=it.id==='vox',id='q'+idx;
  const shadowP=P(it.pan/100*.95,0,z);
- bub+=`<ellipse cx="${shadowP[0]}" cy="${shadowP[1]}" rx="${rx*.85}" ry="${7+5*sc(z)}" fill="${ink}" fill-opacity="${o.on?.28:.1}" filter="url(#b4)"/>`;
- if(!o.on){bub+=`<path d="${sq(x,y,rx,ry,0,0)}" fill="#b8bccb" fill-opacity=".22" stroke="#8d92a6" stroke-width="1.6" stroke-dasharray="5 4"/>`;return;}
+ bub+=`<ellipse cx="${shadowP[0]}" cy="${shadowP[1]}" rx="${rx*.85}" ry="${7+5*sc(z)}" fill="${ink}" fill-opacity="${o.on?.28:.04}" filter="url(#b4)"/>`;
+ if(!o.on){bub+=`<path d="${sq(x,y,rx,ry,0,0)}" fill="#b8bccb" fill-opacity=".06" stroke="#8d92a6" stroke-opacity=".28" stroke-width="1.4" stroke-dasharray="5 4"/>`;return;}
  // reverb trail: blurred copies receding toward the back wall
  if(f.rev){const zEnd=Math.min(1,z+f.rev/100*(1-z)),n=Math.max(2,Math.round(f.rev/14));
   for(let j=n;j>=1;j--){const zz=z+(zEnd-z)*j/n,k=sc(zz)/sc(z),grow=1+.32*j/n,px=V[0]+(x-V[0])*k,py=V[1]+(y-V[1])*k-ry*.5*j/n*(f.rev/100);
    bub+=`<path d="${sq(px,py,rx*k*grow,ry*k*grow,0,0)}" fill="${c}" fill-opacity="${.34-.18*j/n}" filter="url(#b${Math.min(8,2+Math.round(6*j/n))})"/>`;}}
- const shape=sq(x,y,rx,ry,f.sat?f.sat/100:0,it.ch),blur=z>.7?'filter="url(#b1)"':'';
+ const shape=sq(x,y,rx,ry,f.sat?f.sat/100:0,it.ch),blur=z>.7?'filter="url(#r1)"':'';
  bub+=`<g ${blur}><clipPath id="${id}"><path d="${shape}"/></clipPath><path d="${shape}" fill="url(#g-${it.cat})" stroke="${ink}" stroke-width="${sel?4:2.2}" stroke-linejoin="round"/>`;
  bub+=`<g clip-path="url(#${id})" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.1"><path d="${sq(x,y,rx*.38,ry,0,0)}"/><path d="${sq(x,y,rx*.75,ry,0,0)}" stroke-opacity=".25"/><path d="M${x-rx} ${y} Q${x} ${y+ry*.35} ${x+rx} ${y}"/><path d="M${x-rx} ${y-ry*.5} Q${x} ${y-ry*.32} ${x+rx} ${y-ry*.5}" stroke-opacity=".25"/><path d="M${x-rx} ${y+ry*.5} Q${x} ${y+ry*.8} ${x+rx} ${y+ry*.5}" stroke-opacity=".25"/></g>`;
  if(f.sat){let d='';for(let j=0;j<40;j++){const a=Math.sin(j*12.9898+it.ch)*43758.5453%1,b=Math.sin(j*78.233+it.ch)*12345.678%1;d+=`<rect x="${x+a*rx*.9}" y="${y+b*ry*.9}" width="2.2" height="2.2"/>`;}bub+=`<g clip-path="url(#${id})" fill="${ink}" fill-opacity=".35">${d}</g>`;}
@@ -65,7 +65,7 @@ const placed=[];let lb='';
  const front=B.filter(q=>q.idx>o.idx&&q.on&&inside(q,pos[0],pos[1])).sort((a,b)=>b.idx-a.idx)[0];
  const fill=!o.on?'#eef0f5':front?`color-mix(in srgb, ${front.c} 32%, white)`:'#fff';
  const col=o.on?ink:'#7c8197';
- lb+=`<g opacity="${o.on?1:.85}"><rect x="${pos[0]-w/2}" y="${pos[1]-h/2}" width="${w}" height="${h}" rx="${h/2}" fill="${fill}" stroke="${o.on?ink:'#9aa0b4'}" stroke-width="${front?1.4:1.8}" ${front?'stroke-dasharray="3 2"':''}/><text x="${pos[0]}" y="${pos[1]+fs*.35}" text-anchor="middle" font-family="Rubik" font-weight="700" font-size="${fs}" fill="${col}">${o.it.name}</text></g>`;
+ lb+=`<g opacity="${o.on?1:.45}"><rect x="${pos[0]-w/2}" y="${pos[1]-h/2}" width="${w}" height="${h}" rx="${h/2}" fill="${fill}" stroke="${o.on?ink:'#9aa0b4'}" stroke-opacity="${o.on?1:.35}" stroke-width="${front?1.4:1.8}" ${front||!o.on?'stroke-dasharray="3 2"':''}/><text x="${pos[0]}" y="${pos[1]+fs*.35}" text-anchor="middle" font-family="Rubik" font-weight="700" font-size="${fs}" fill="${col}">${o.it.name}</text></g>`;
 });
 const svg=document.getElementById('room');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=defs+room+lab+bub+lb;
 })();
