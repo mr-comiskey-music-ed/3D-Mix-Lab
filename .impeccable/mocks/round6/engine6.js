@@ -59,8 +59,13 @@ B.forEach((o,idx)=>{const {it,x,y,rx,ry,c,f,z}=o,sel=it.id==='vox',id='q'+idx;
 const inside=(o,px,py)=>{const u=(px-o.x)/o.rx,v=(py-o.y)/o.ry;return Math.pow(Math.abs(u),N)+Math.pow(Math.abs(v),N)<=1};
 const placed=[];let lb='';
 [...B].sort((a,b)=>(b.on-a.on)||b.idx-a.idx).forEach(o=>{const fs=Math.max(11.5,14*sc(o.z)),w=o.it.name.length*fs*.6+16,h=fs*1.7;
- const cand=[[0,0],[0,-1],[0,1],[0,-2],[0,2],[-.6,0],[.6,0],[-.6,-1],[.6,-1],[-.6,1],[.6,1]];let pos=null;
- for(const [dx,dy] of cand){const X=o.x+dx*w,Y=o.y+dy*(h+3);if(!placed.some(p=>Math.abs(p.x-X)<(p.w+w)/2+3&&Math.abs(p.y-Y)<(p.h+h)/2+2)){pos=[X,Y];break;}}
+ const free=(X,Y)=>!placed.some(p=>Math.abs(p.x-X)<(p.w+w)/2+3&&Math.abs(p.y-Y)<(p.h+h)/2+2);
+ const covered=(X,Y)=>B.some(q=>q.idx>o.idx&&q.on&&[[X-w/2,Y],[X+w/2,Y],[X,Y-h/2],[X,Y+h/2],[X,Y]].some(([a,b])=>inside(q,a,b)));
+ let pos=null;
+ if(o.on&&covered(o.x,o.y)){const g=[];for(let i=-8;i<=8;i++)for(let j=-8;j<=8;j++)g.push([i/10,j/10]);g.sort((a,b)=>Math.hypot(a[0],a[1])-Math.hypot(b[0],b[1]));
+  for(const [u,v] of g){const X=o.x+u*o.rx,Y=o.y+v*o.ry;if(inside(o,X,Y)&&!covered(X,Y)&&free(X,Y)){pos=[X,Y];break;}}}
+ const cand=[[0,0],[0,-1],[0,1],[0,-2],[0,2],[-.6,0],[.6,0],[-.6,-1],[.6,-1],[-.6,1],[.6,1]];
+ if(!pos)for(const [dx,dy] of cand){const X=o.x+dx*w,Y=o.y+dy*(h+3);if(free(X,Y)){pos=[X,Y];break;}}
  if(!pos)pos=[o.x,o.y];placed.push({x:pos[0],y:pos[1],w,h});
  const front=B.filter(q=>q.idx>o.idx&&q.on&&inside(q,pos[0],pos[1])).sort((a,b)=>b.idx-a.idx)[0];
  const fill=!o.on?'#eef0f5':front?`color-mix(in srgb, ${front.c} 32%, white)`:'#fff';
