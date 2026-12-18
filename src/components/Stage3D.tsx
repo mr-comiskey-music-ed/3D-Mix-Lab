@@ -17,7 +17,7 @@ import {
   screenToWorldDelta,
   worldOf,
 } from '../stage/roomMath';
-import { StickerDefs, StickerLabel, StickerRoom, StickerSound, TrailStep, placeLabels, reverbTrail, squircle, INK, COBALT } from '../stage/sticker';
+import { StickerDefs, StickerLabel, StickerRoom, StickerSound, TrailStep, Volume, hashId, placeLabels, reverbTrail, volumeOf, INK, COBALT } from '../stage/sticker';
 
 /** Sounds right at the front (0-5% depth) get extra prominence. */
 const UP_FRONT_DEPTH = 5;
@@ -91,6 +91,7 @@ interface Drawn {
   rx0?: number;
   depth: number;
   trail: TrailStep[];
+  vol: Volume;
 }
 
 
@@ -188,6 +189,7 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
           scale: Math.min(1.1, p.s / sFront + 0.15),
           depth: depthOf(b),
           trail: reverbTrail(cam, C, body.rx, body.ry, b.reverb, viewMode),
+          vol: volumeOf(cam, C, axes, b.saturation > 4 ? b.saturation / 100 : 0, hashId(b.id)),
         };
         cache.map.set(b, result);
         return result;
@@ -203,7 +205,7 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
         const axes = axesOf(b);
         const p = cam.project(C);
         const body = outline(cam, C, [[axes[0], 0, 0], [0, axes[1], 0], [0, 0, axes[2]]]);
-        return { b, cx: p.x, cy: p.y, rx: body.rx, ry: body.ry, rot: body.rot };
+        return { b, cx: p.x, cy: p.y, rx: body.rx, ry: body.ry, rot: body.rot, vol: volumeOf(cam, C, axes, 0, 0, false) };
       }),
     [ghostBubbles, cam, HR]
   );
@@ -596,8 +598,7 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
           <path
             key={`hit-${d.b.id}`}
             id={`bubble-node-${d.b.id}`}
-            d={squircle(Math.max(10, d.rx), Math.max(10, d.ry))}
-            transform={`translate(${d.cx.toFixed(1)} ${d.cy.toFixed(1)}) rotate(${d.rot.toFixed(2)})`}
+            d={d.vol.path}
             fill="transparent"
             pointerEvents="all"
             style={{ cursor: canEdit ? (dragState ? 'grabbing' : 'grab') : 'pointer' }}
@@ -624,8 +625,7 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
               return (
                 <g key={`ghost-${g.b.id}`}>
                   <path
-                    d={squircle(Math.max(8, g.rx), Math.max(8, g.ry))}
-                    transform={`translate(${g.cx.toFixed(1)} ${g.cy.toFixed(1)}) rotate(${g.rot.toFixed(2)})`}
+                    d={g.vol.path}
                     fill={g.b.color}
                     fillOpacity={0.1}
                     stroke={INK}
@@ -742,8 +742,8 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
         {singleSelected &&
           (['left', 'right', 'top', 'bottom'] as const).map((h) => {
             const d = singleSelected;
-            const x = h === 'left' ? d.cx - d.rx : h === 'right' ? d.cx + d.rx : d.cx;
-            const y = h === 'top' ? d.cy - d.ry : h === 'bottom' ? d.cy + d.ry : d.cy;
+            const x = h === 'left' ? d.vol.cx - d.vol.bw : h === 'right' ? d.vol.cx + d.vol.bw : d.vol.cx;
+            const y = h === 'top' ? d.vol.cy - d.vol.bh : h === 'bottom' ? d.vol.cy + d.vol.bh : d.vol.cy;
             const horiz = h === 'left' || h === 'right';
             return (
               <rect

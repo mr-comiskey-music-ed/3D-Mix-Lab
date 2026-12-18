@@ -54,7 +54,160 @@ export function insideSquircle(cx: number, cy: number, rx: number, ry: number, r
   return Math.pow(Math.abs(u), SQ_N) + Math.pow(Math.abs(v), SQ_N) <= 1;
 }
 
-const hashId = (id: string) => {
+
+// ---------- Squircle volumes in 3D ----------
+/**
+ * Every sound is a rounded box (a superellipsoid) that always faces the front of the room.
+ * We project its surface through the camera, so in the 3D and bird's-eye views you see the same
+ * shape from an angle: the outline comes from the projected points, and the meridian lines are
+ * real curves on the surface, drawn only where they face the camera.
+ */
+export interface Volume {
+  /** Silhouette, in screen pixels. */
+  path: string;
+  hull: [number, number][];
+  /** Visible surface lines, with their strength. */
+  lines: { d: string; op: number }[];
+  cx: number;
+  cy: number;
+  bw: number;
+  bh: number;
+}
+
+const E = 2 / SQ_N;
+const sp = (v: number) => Math.sign(v) * Math.pow(Math.abs(v), E);
+
+function hull2(points: [number, number][]): [number, number][] {
+  const pts = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o: number[], a: number[], b: number[]) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lower: [number, number][] = [];
+  for (const p of pts) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop();
+    lower.push(p);
+  }
+  const upper: [number, number][] = [];
+  for (let i = pts.length - 1; i >= 0; i--) {
+    const p = pts[i];
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop();
+    upper.push(p);
+  }
+  upper.pop();
+  lower.pop();
+  return lower.concat(upper);
+}
+
+/** Evenly spaced points around a closed polygon. */
+function resample(poly: [number, number][], m: number): [number, number][] {
+  const seg = poly.map((p, i) => {
+    const q = poly[(i + 1) % poly.length];
+    return Math.hypot(q[0] - p[0], q[1] - p[1]);
+  });
+  const total = seg.reduce((a, b) => a + b, 0) || 1;
+  const out: [number, number][] = [];
+  let i = 0;
+  let acc = 0;
+  for (let k = 0; k < m; k++) {
+    const t = (k / m) * total;
+    while (i < poly.length - 1 && acc + seg[i] < t) acc += seg[i++];
+    const p = poly[i];
+    const q = poly[(i + 1) % poly.length];
+    const f = seg[i] ? (t - acc) / seg[i] : 0;
+    out.push([p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]);
+  }
+  return out;
+}
+
+export function volumeOf(cam: Camera, C: Vec3, [a, b, c]: Vec3, spike = 0, seed = 0, withLines = true): Volume {
+  const P = (th: number, ph: number): Vec3 => {
+    const ct = Math.cos(th);
+    return [C[0] + a * sp(ct) * sp(Math.cos(ph)), C[1] + b * sp(Math.sin(th)), C[2] + c * sp(ct) * sp(Math.sin(ph))];
+  };
+  // silhouette
+  const raw: [number, number][] = [];
+  const NT = 16;
+  const NP = 32;
+  for (let i = 0; i <= NT; i++) {
+    const th = -Math.PI / 2 + (i / NT) * Math.PI;
+    for (let j = 0; j < NP; j++) {
+      const q = cam.project(P(th, (j / NP) * 2 * Math.PI));
+      raw.push([q.x, q.y]);
+    }
+  }
+  let hull = hull2(raw);
+  const xs = hull.map((p) => p[0]);
+  const ys = hull.map((p) => p[1]);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const bw = (Math.max(...xs) - Math.min(...xs)) / 2;
+  const bh = (Math.max(...ys) - Math.min(...ys)) / 2;
+  let outlinePts = resample(hull, 96);
+  if (spike) {
+    const m = Math.max(48, Math.min(120, Math.round((bw + bh) * 0.45) * 2));
+    outlinePts = resample(hull, m).map(([x, y], i) => {
+      const r = Math.sin(seed * 13.1 + i * 7.7) * 0.5 + 0.5;
+      const k = i % 2 ? 1 + spike * (0.07 + 0.06 * r) : 1 - spike * 0.02;
+      return [cx + (x - cx) * k, cy + (y - cy) * k] as [number, number];
+    });
+  }
+  const path = outlinePts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('') + 'Z';
+
+  // surface lines: two pairs of meridians and three latitudes, front-facing parts only
+  const lines: { d: string; op: number }[] = [];
+  if (withLines) {
+    const normal = (p: Vec3): Vec3 => {
+      const f = (v: number, s: number) => (Math.sign(v) * Math.pow(Math.abs(v) / s, SQ_N - 1)) / s;
+      return [f(p[0] - C[0], a), f(p[1] - C[1], b), f(p[2] - C[2], c)];
+    };
+    const visible = (p: Vec3) => {
+      const n = normal(p);
+      return n[0] * (cam.pos[0] - p[0]) + n[1] * (cam.pos[1] - p[1]) + n[2] * (cam.pos[2] - p[2]) > 0;
+    };
+    const trace = (fn: (t: number) => Vec3, t0: number, t1: number, op: number) => {
+      let d = '';
+      let pen = false;
+      for (let i = 0; i <= 48; i++) {
+        const p = fn(t0 + ((t1 - t0) * i) / 48);
+        if (!visible(p)) {
+          pen = false;
+          continue;
+        }
+        const q = cam.project(p);
+        d += `${pen ? 'L' : 'M'}${q.x.toFixed(1)} ${q.y.toFixed(1)}`;
+        pen = true;
+      }
+      if (d) lines.push({ d, op });
+    };
+    // Meridians, top to bottom over the front face. Seen straight on they sit at 38% and 75%
+    // of the width (cos φ = w^(N/2)); φ < 0 is the side facing the listener.
+    [
+      [0.38, 0.45],
+      [0.75, 0.25],
+    ].forEach(([w, op]) => {
+      const ph = Math.acos(Math.pow(w, SQ_N / 2));
+      [-ph, -(Math.PI - ph)].forEach((phi) => trace((th) => P(th, phi), -Math.PI / 2, Math.PI / 2, op));
+    });
+    // Latitudes: the equator, and halfway up and down, all the way around (back half hidden)
+    const half = Math.asin(Math.pow(0.5, SQ_N / 2));
+    [
+      [0, 0.45],
+      [half, 0.25],
+      [-half, 0.25],
+    ].forEach(([th, op]) => trace((t) => P(th, t), 0, 2 * Math.PI, op));
+  }
+  return { path, hull: outlinePts, lines, cx, cy, bw, bh };
+}
+
+export function insidePoly(poly: [number, number][], x: number, y: number) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i];
+    const [xj, yj] = poly[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+export const hashId = (id: string) => {
   let h = 0;
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0;
   return Math.abs(h) % 1000;
@@ -259,6 +412,8 @@ export interface TrailStep {
   ry: number;
   op: number;
   blur: number;
+  /** Size relative to the bubble itself. */
+  s: number;
 }
 export interface StickerShape {
   b: SoundBubble;
@@ -270,6 +425,8 @@ export interface StickerShape {
   depth: number;
   floor: { x: number; y: number; rx: number; ry: number; rot: number } | null;
   trail: TrailStep[];
+  /** The bubble as the camera sees it. */
+  vol: Volume;
 }
 
 /** Reverb trail: blurred copies of the bubble, growing as they recede toward the back wall. */
@@ -290,6 +447,7 @@ export function reverbTrail(cam: Camera, C: Vec3, rx: number, ry: number, reverb
       y: q.y - (view === 'top' ? 0 : ry * 0.5 * (j / n) * R),
       rx: rx * k * grow,
       ry: ry * k * grow,
+      s: k * grow,
       op: 0.34 - (0.18 * j) / n,
       blur: Math.min(8, 2 + Math.round((6 * j) / n)),
     });
@@ -310,8 +468,8 @@ export const StickerSound = React.memo(function StickerSound({
   uid: string;
   maskId?: string;
 }) {
-  const { b, cx, cy, rx, ry, rot } = d;
-  const tf = `translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${rot.toFixed(2)})`;
+  const { b, vol } = d;
+  const { cx, cy, bw, bh } = vol;
   const shadow = d.floor && (
     <ellipse
       cx={d.floor.x}
@@ -328,22 +486,12 @@ export const StickerSound = React.memo(function StickerSound({
     return (
       <g pointerEvents="none">
         {shadow}
-        <path
-          d={squircle(rx, ry)}
-          transform={tf}
-          fill="#b8bccb"
-          fillOpacity={0.06}
-          stroke="#8d92a6"
-          strokeOpacity={0.28}
-          strokeWidth={1.4}
-          strokeDasharray="5 4"
-        />
+        <path d={vol.path} fill="#b8bccb" fillOpacity={0.06} stroke="#8d92a6" strokeOpacity={0.28} strokeWidth={1.4} strokeDasharray="5 4" />
       </g>
     );
   }
   const S = b.saturation / 100;
   const seed = hashId(b.id);
-  const shape = squircle(rx, ry, S > 0.04 ? S : 0, seed);
   const clipId = `${uid}-clip-${b.id}`;
   const gradId = `${uid}-grad-${b.id}`;
   return (
@@ -354,46 +502,44 @@ export const StickerSound = React.memo(function StickerSound({
           <stop offset="1" stopColor={b.color} stopOpacity={0.92} />
         </radialGradient>
         <clipPath id={clipId}>
-          <path d={shape} transform={tf} />
+          <path d={vol.path} />
         </clipPath>
       </defs>
       {shadow}
       {d.trail.map((t, i) => (
         <path
           key={i}
-          d={squircle(t.rx, t.ry)}
-          transform={`translate(${t.x.toFixed(1)} ${t.y.toFixed(1)}) rotate(${rot.toFixed(2)})`}
+          d={vol.path}
+          transform={`translate(${t.x.toFixed(1)} ${t.y.toFixed(1)}) scale(${t.s.toFixed(3)}) translate(${(-cx).toFixed(1)} ${(-cy).toFixed(1)})`}
           fill={b.color}
           fillOpacity={t.op}
           filter={`url(#${uid}-b${t.blur})`}
         />
       ))}
       <g filter={d.depth > 70 ? `url(#${uid}-far)` : undefined}>
-        <path d={shape} transform={tf} fill={`url(#${gradId})`} stroke={INK} strokeWidth={selected ? 4 : 2.2} strokeLinejoin="round" />
+        <path d={vol.path} fill={`url(#${gradId})`} stroke={INK} strokeWidth={selected ? 4 : 2.2} strokeLinejoin="round" />
         <g clipPath={`url(#${clipId})`}>
-          <g transform={tf} fill="none" stroke="#fff" strokeWidth={1.1} strokeOpacity={0.45}>
-            <path d={squircle(rx * 0.38, ry)} />
-            <path d={squircle(rx * 0.75, ry)} strokeOpacity={0.25} />
-            <path d={`M${-rx} 0 Q0 ${ry * 0.35} ${rx} 0`} />
-            <path d={`M${-rx} ${-ry * 0.5} Q0 ${-ry * 0.32} ${rx} ${-ry * 0.5}`} strokeOpacity={0.25} />
-            <path d={`M${-rx} ${ry * 0.5} Q0 ${ry * 0.8} ${rx} ${ry * 0.5}`} strokeOpacity={0.25} />
+          <g fill="none" stroke="#fff" strokeWidth={1.1}>
+            {vol.lines.map((l, i) => (
+              <path key={i} d={l.d} strokeOpacity={l.op} />
+            ))}
           </g>
           {S > 0.04 && (
-            <g transform={tf} fill={INK} fillOpacity={0.35}>
+            <g fill={INK} fillOpacity={0.35}>
               {Array.from({ length: Math.round(12 + S * 40) }, (_, j) => {
                 const a = (((Math.sin(j * 12.9898 + seed) * 43758.5453) % 1) + 1) % 1;
                 const c = (((Math.sin(j * 78.233 + seed) * 12345.678) % 1) + 1) % 1;
-                return <rect key={j} x={(a * 2 - 1) * rx * 0.9} y={(c * 2 - 1) * ry * 0.9} width={2.2} height={2.2} />;
+                return <rect key={j} x={cx + (a * 2 - 1) * bw * 0.9} y={cy + (c * 2 - 1) * bh * 0.9} width={2.2} height={2.2} />;
               })}
             </g>
           )}
         </g>
         <ellipse
-          cx={-rx * 0.42}
-          cy={-ry * 0.55}
-          rx={Math.max(2, rx * 0.18)}
-          ry={Math.max(1.5, ry * 0.09)}
-          transform={`${tf} rotate(-18 ${-rx * 0.42} ${-ry * 0.55})`}
+          cx={cx - bw * 0.42}
+          cy={cy - bh * 0.55}
+          rx={Math.max(2, bw * 0.18)}
+          ry={Math.max(1.5, bh * 0.09)}
+          transform={`rotate(-18 ${(cx - bw * 0.42).toFixed(1)} ${(cy - bh * 0.55).toFixed(1)})`}
           fill="#fff"
           fillOpacity={0.85}
         />
@@ -424,7 +570,7 @@ export function placeLabels(order: StickerShape[], isDim: (b: SoundBubble) => bo
   const idx = new Map(order.map((d, i) => [d.b.id, i]));
   const placed: { x: number; y: number; w: number; h: number }[] = [];
   const out: Record<string, LabelSpot> = {};
-  const inside = (o: StickerShape, x: number, y: number) => insideSquircle(o.cx, o.cy, o.rx, o.ry, o.rot, x, y);
+  const inside = (o: StickerShape, x: number, y: number) => insidePoly(o.vol.hull, x, y);
   const sorted = [...order].sort((a, b) => Number(isDim(a.b)) - Number(isDim(b.b)) || idx.get(b.b.id)! - idx.get(a.b.id)!);
   sorted.forEach((o) => {
     const dim = isDim(o.b);
@@ -437,13 +583,17 @@ export function placeLabels(order: StickerShape[], isDim: (b: SoundBubble) => bo
     const covered = (X: number, Y: number) =>
       front.some((q) => [[X - w / 2, Y], [X + w / 2, Y], [X, Y - h / 2], [X, Y + h / 2], [X, Y]].some(([a, c]) => inside(q, a, c)));
     let pos: [number, number] | null = null;
-    if (!dim && covered(o.cx, o.cy)) {
+    const ox = o.vol.cx;
+    const oy = o.vol.cy;
+    const orx = o.vol.bw;
+    const ory = o.vol.bh;
+    if (!dim && covered(ox, oy)) {
       const g: [number, number][] = [];
       for (let a = -8; a <= 8; a++) for (let c = -8; c <= 8; c++) g.push([a / 10, c / 10]);
       g.sort((p, q) => Math.hypot(p[0], p[1]) - Math.hypot(q[0], q[1]));
       for (const [u, v] of g) {
-        const X = o.cx + u * o.rx;
-        const Y = o.cy + v * o.ry;
+        const X = ox + u * orx;
+        const Y = oy + v * ory;
         if (inside(o, X, Y) && !covered(X, Y) && free(X, Y)) {
           pos = [X, Y];
           break;
@@ -453,15 +603,15 @@ export function placeLabels(order: StickerShape[], isDim: (b: SoundBubble) => bo
     if (!pos) {
       const cand: [number, number][] = [[0, 0], [0, -1], [0, 1], [0, -2], [0, 2], [-0.6, 0], [0.6, 0], [-0.6, -1], [0.6, -1], [-0.6, 1], [0.6, 1]];
       for (const [dx, dy] of cand) {
-        const X = o.cx + dx * w;
-        const Y = o.cy + dy * (h + 3);
+        const X = ox + dx * w;
+        const Y = oy + dy * (h + 3);
         if (free(X, Y)) {
           pos = [X, Y];
           break;
         }
       }
     }
-    if (!pos) pos = [o.cx, o.cy];
+    if (!pos) pos = [ox, oy];
     placed.push({ x: pos[0], y: pos[1], w, h });
     const over = dim
       ? undefined
