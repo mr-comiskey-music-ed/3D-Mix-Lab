@@ -378,6 +378,29 @@ export const StickerRoom = React.memo(function StickerRoom({ cam, view, HR, uid,
         </g>
       );
     });
+  } else if (view === '3d') {
+    // Band names outside the cube's left edge (the back-left corner from this angle); pan along the front.
+    BANDS.forEach((b, i) => {
+      const q = P([-1, (bandY[i] + bandY[i + 1]) / 2, DR]);
+      out.push(
+        <g key={`bl${i}`}>
+          <text x={q.x - 12} y={q.y} textAnchor="end" fontWeight={700} fontSize={12.5} fill={INK}>
+            {b.name.replace('Lows/Bass', 'Lows')}
+          </text>
+          <text x={q.x - 12} y={q.y + 12} textAnchor="end" fontSize={10.5} fill={MUTED}>
+            {b.hz}
+          </text>
+        </g>
+      );
+    });
+    ([['Left', -1], ['Center', 0], ['Right', 1]] as [string, number][]).forEach(([t, x]) => {
+      const q = P([x * 0.86, 0, 0]);
+      out.push(
+        <text key={t} x={q.x} y={q.y + 20} textAnchor="middle" fontWeight={600} fontSize={12} fill={INK}>
+          {t}
+        </text>
+      );
+    });
   } else {
     labels.forEach((l, i) =>
       out.push(

@@ -667,31 +667,37 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
             <g key={`badge-${b.id}`} data-no-marquee="true">
               {guidance && (
                 <g
-                  transform={`translate(${(d.cx - d.bw * 0.72).toFixed(1)} ${(d.cy - d.bh * 0.72).toFixed(1)})`}
+                  transform={`translate(${(d.vol.cx - d.vol.bw * 0.78).toFixed(1)} ${(d.vol.cy - d.vol.bh * 0.78).toFixed(1)})`}
                   style={{ cursor: 'help' }}
                   onPointerDown={(e) => {
                     e.stopPropagation();
                     onSelectBubble(b.id, false);
                   }}
                 >
-                  <title>{`${guidance.title}: ${guidance.message}\nRecommendation: ${guidance.recommendation}`}</title>
-                  <circle r={7.5} fill="#e11d48" stroke="#fff" strokeWidth={1.2} />
-                  <text y={3.6} textAnchor="middle" fontSize={10} fontWeight={900} fill="#fff">
-                    !
-                  </text>
+                  <title>{`${guidance.message} ${guidance.recommendation}`}</title>
+                  {/* A small sunflower sticker; the arrow shows which way the sound usually sits */}
+                  <rect x={-10} y={-10} width={20} height={20} rx={7} fill="#ffd23f" stroke={INK} strokeWidth={2} />
+                  <path
+                    d={guidance.title.startsWith('Higher') ? 'M0 5.5 L0 -4 M-3.8 1.8 L0 5.5 L3.8 1.8' : 'M0 -5.5 L0 4 M-3.8 -1.8 L0 -5.5 L3.8 -1.8'}
+                    fill="none"
+                    stroke={INK}
+                    strokeWidth={2.2}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
                 </g>
               )}
               {b.notes && b.notes.trim() && (hoverId === b.id || currentSelectedIds.includes(b.id)) && (
                 <g
-                  transform={`translate(${(d.cx + d.bw * 0.72).toFixed(1)} ${(d.cy - d.bh * 0.72).toFixed(1)})`}
+                  transform={`translate(${(d.vol.cx + d.vol.bw * 0.78).toFixed(1)} ${(d.vol.cy - d.vol.bh * 0.78).toFixed(1)})`}
                   onPointerDown={(e) => {
                     e.stopPropagation();
                     onSelectBubble(b.id, false);
                   }}
                 >
                   <title>{`Track notes: ${b.notes}`}</title>
-                  <circle r={6.5} fill="#fbbf24" stroke="#fff" strokeWidth={1} />
-                  <rect x={-2.6} y={-3.2} width={5.2} height={6.4} rx={0.8} fill="none" stroke="#0f172a" strokeWidth={1.1} />
+                  <rect x={-10} y={-10} width={20} height={20} rx={7} fill="#fff" stroke={INK} strokeWidth={2} />
+                  <path d="M-4 -3.5 H4 M-4 0 H4 M-4 3.5 H1.5" stroke={INK} strokeWidth={1.8} strokeLinecap="round" />
                 </g>
               )}
               {showSM && (

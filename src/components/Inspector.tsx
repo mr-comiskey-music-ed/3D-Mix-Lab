@@ -37,8 +37,8 @@ interface InspectorProps {
 export const panWord = (x: number) => (x === 0 ? 'Center' : x < 0 ? `${-x} L` : `${x} R`);
 export const freqWord = (y: number) => `${bandOfY(y).name.replace('Lows/Bass', 'Lows')} · ~${formatHz(hzOfY(y))}`;
 export const depthWord = (z: number) => (z <= 20 ? 'Front (loud)' : z <= 60 ? 'Middle' : 'Back (quiet)');
-export const widthWord = (w: number) => (w < 40 ? 'Narrow' : w < 90 ? 'Medium' : w < 160 ? 'Wide' : 'Very wide');
-export const rangeWord = (h: number) => (h < 40 ? 'Thin' : h < 80 ? 'Medium' : h < 130 ? 'Full' : 'Very full');
+export const widthWord = (w: number) => (w < 60 ? 'Narrow' : w < 120 ? 'Medium' : w < 200 ? 'Wide' : 'Very wide');
+export const rangeWord = (h: number) => (h < 50 ? 'Thin' : h < 90 ? 'Medium' : h < 140 ? 'Full' : 'Very full');
 export const distWord = (s: number) => (s === 0 ? 'Clean' : s < 35 ? 'Warm' : s < 70 ? 'Gritty' : 'Heavy');
 export const verbWord = (r: number) => (r === 0 ? 'Dry' : r < 35 ? 'Small' : r < 70 ? 'Medium' : 'Huge');
 

@@ -26,7 +26,7 @@ export interface Camera {
 
 export const DR = 1.5;
 /** How big bubbles are drawn relative to their width / frequency-range numbers. */
-export const BUBBLE_SCALE = 2.6;
+export const BUBBLE_SCALE = 0.92;
 export const PAN_WORLD = 0.86;
 
 // ---------- Frequency bands ----------
@@ -76,7 +76,6 @@ export function worldOf(b: SoundBubble, HR: number): Vec3 {
 
 /** Half-sizes of a bubble's ellipsoid: width = stereo spread, height = frequency span, plus real depth. */
 export function axesOf(b: SoundBubble): Vec3 {
-  // Drawn about twice the old size so a full mix fills the room, as it does to the ear.
   const a = (Math.max(20, b.width) / 1000) * BUBBLE_SCALE;
   const h = (Math.max(20, b.height) / 1000) * BUBBLE_SCALE;
   const c = Math.max(Math.min(a, h), ((a + h) / 2) * 0.75);
@@ -158,7 +157,7 @@ export function cameraFor(view: ViewMode, width: number, height: number, HR: num
   return makeCamera([-2.0, HR * 1.35, -1.1], [0.1, HR * 0.42, DR * 0.55], {
     width,
     height,
-    pad: { l: 20, r: 20, t: 40, b: 30 },
+    pad: { l: 96, r: 30, t: 30, b: 40 },
     points: boxCorners(HR),
   });
 }

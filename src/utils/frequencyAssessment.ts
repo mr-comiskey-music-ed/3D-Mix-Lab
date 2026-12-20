@@ -125,149 +125,94 @@ function guidelineLabel(name: string, category: string | undefined, drumLabel: s
   return drumLabel;
 }
 
-export function getInstrumentTargetRange(bubble: {
-  name: string;
-  category?: string;
-}): InstrumentFrequencyTarget | null {
-  const { name, category } = bubble;
+/**
+ * Each guideline is a span of the room's frequency bands (the same names as on the walls).
+ * Band edges as 0–100 heights: Sub | 60 Hz | Lows | 250 Hz | Low-Mids | 500 Hz | Mids | 2 kHz |
+ * Hi-Mids | 6 kHz | Highs.
+ */
+const yOfHz = (hz: number) => Math.round((Math.log10(hz / 20) / 3) * 1000) / 10;
+const EDGE = { lows: yOfHz(60), lowMids: yOfHz(250), hiMids: yOfHz(2000), highs: yOfHz(6000) };
 
-  if (isBassInstrument(name, category)) {
-    return {
-      categoryLabel: guidelineLabel(name, category, 'Bass / Low Drums'),
-      min: 0,
-      max: 30,
-      formattedRange: '0% – 30%',
-      description: 'Low-end foundation & sub-bass punch',
-    };
-  }
+interface Zone {
+  label: string;
+  min: number;
+  max: number;
+  bands: string;
+  tooHigh: string;
+  tooLow: string;
+}
+const ZONES = {
+  bass: {
+    min: 0,
+    max: EDGE.lowMids,
+    bands: 'Sub – Lows',
+    tooHigh: 'Up here it loses its weight and crowds the low-mids.',
+    tooLow: '',
+  },
+  high: {
+    min: EDGE.hiMids,
+    max: 100,
+    bands: 'Hi-Mids – Highs',
+    tooHigh: '',
+    tooLow: 'Down here it crowds the vocals and other mid-range parts.',
+  },
+  orchestral: {
+    min: EDGE.lows,
+    max: EDGE.highs,
+    bands: 'Lows – Hi-Mids',
+    tooHigh: 'Up in the Highs it thins out and clashes with the cymbals.',
+    tooLow: 'Down in the Sub it muddies the kick and bass.',
+  },
+  mid: {
+    min: EDGE.lowMids,
+    max: EDGE.highs,
+    bands: 'Low-Mids – Hi-Mids',
+    tooHigh: 'Up in the Highs it clashes with the cymbals.',
+    tooLow: 'Down here it gets boomy and masks the kick and bass.',
+  },
+};
 
-  if (isHighTrebleInstrument(name, category)) {
-    return {
-      categoryLabel: guidelineLabel(name, category, 'High Percussion & Cymbals'),
-      min: 75,
-      max: 100,
-      formattedRange: '75% – 100%',
-      description: 'Air, top sparkle & metallic transients',
-    };
-  }
-
-  if (isStringsHornsSection(name, category)) {
-    return {
-      categoryLabel: guidelineLabel(name, category, 'Strings/Horns'),
-      min: 30,
-      max: 90,
-      formattedRange: '30% – 90%',
-      description: 'Orchestral melodic breadth & acoustic warmth',
-    };
-  }
-
-  if (isMidHarmonicInstrument(name, category)) {
-    return {
-      categoryLabel: guidelineLabel(name, category, 'Mids / Harmonics'),
-      min: 30,
-      max: 80,
-      formattedRange: '30% – 80%',
-      description: 'Core harmonic body, backbeat & vocal presence',
-    };
-  }
-
+function zoneFor(name: string, category?: string): Zone | null {
+  if (isBassInstrument(name, category)) return { label: guidelineLabel(name, category, 'Bass / Low Drums'), ...ZONES.bass };
+  if (isHighTrebleInstrument(name, category)) return { label: guidelineLabel(name, category, 'Cymbals & High Percussion'), ...ZONES.high };
+  if (isStringsHornsSection(name, category)) return { label: guidelineLabel(name, category, 'Strings/Horns'), ...ZONES.orchestral };
+  if (isMidHarmonicInstrument(name, category)) return { label: guidelineLabel(name, category, 'Mids'), ...ZONES.mid };
   return null;
 }
 
+export function getInstrumentTargetRange(bubble: { name: string; category?: string }): InstrumentFrequencyTarget | null {
+  const z = zoneFor(bubble.name, bubble.category);
+  if (!z) return null;
+  return { categoryLabel: z.label, min: z.min, max: z.max, formattedRange: z.bands, description: z.bands };
+}
+
 /**
- * Automatic assessment guidance for instrument placement along the Y-axis (Frequency).
- * Guidelines:
- * - 0–30%: Bass instruments & low drums
- * - 30–80%: Snare, Tom, Vocals, Piano, Electric Piano, Organ, Guitars
- * - 30–90%: Everything in the strings/horns section of the instrument palette
- * - 75–100%: Hi-hats, shakers, tambourine, triangle, crash/ride
+ * A gentle nudge when an instrument sits outside the bands it usually lives in.
  */
-export function getFrequencyAssessment(bubble: {
-  name: string;
-  category?: string;
-  y: number;
-}): FrequencyAssessment | null {
+export function getFrequencyAssessment(bubble: { name: string; category?: string; y: number }): FrequencyAssessment | null {
   const { name, category, y } = bubble;
-
-  // 1. Bass instruments & low drums (0% – 30%)
-  if (isBassInstrument(name, category)) {
-    if (y > 30) {
-      return {
-        hasWarning: true,
-        type: 'bass_too_high',
-        title: 'Bass Frequency Warning',
-        message: `${name} is a low-end bass instrument that resonates primarily in the lower bass frequencies (0%–30%). Dragged above 30%, it loses sub-bass weight and muddies the mid-range.`,
-        expectedRange: '0% – 30% (Low / Sub-Bass)',
-        recommendation: 'Drag this instrument down into the 0%–30% zone on the frequency axis.',
-      };
-    }
-    return null;
-  }
-
-  // 2. High-frequency metallic percussion (75% – 100%)
-  if (isHighTrebleInstrument(name, category)) {
-    if (y < 75) {
-      return {
-        hasWarning: true,
-        type: 'treble_too_low',
-        title: 'High Percussion Warning',
-        message: `${name} creates bright acoustic transients that resonate in the higher treble register (75%–100%). Placing it below 75% clutters the vocals and midrange instruments.`,
-        expectedRange: '75% – 100% (High Treble & Air)',
-        recommendation: 'Drag this instrument up into the 75%–100% zone on the frequency axis.',
-      };
-    }
-    return null;
-  }
-
-  // 3. Strings/Horns section (30% – 90%)
-  if (isStringsHornsSection(name, category)) {
-    if (y < 30) {
-      return {
-        hasWarning: true,
-        type: 'strings_horns_too_low',
-        title: 'Strings/Horns Low-End Warning',
-        message: `${name} resonates across the orchestral 30%–90% frequency range. Placing it below 30% invades the sub-bass floor and muddies the kick/bass foundation.`,
-        expectedRange: '30% – 90% (Strings & Horns)',
-        recommendation: 'Drag this instrument up into the 30%–90% zone on the frequency axis.',
-      };
-    }
-    if (y > 90) {
-      return {
-        hasWarning: true,
-        type: 'strings_horns_too_high',
-        title: 'Strings/Horns High-Frequency Warning',
-        message: `${name} resonates across the orchestral 30%–90% frequency range. Placing it above 90% pushes it into the ultra-high air band where it thins out and clashes with cymbals.`,
-        expectedRange: '30% – 90% (Strings & Horns)',
-        recommendation: 'Drag this instrument down into the 30%–90% zone on the frequency axis.',
-      };
-    }
-    return null;
-  }
-
-  // 4. Snare, Tom, Vocals, Piano, Electric Piano, Organ, Guitars (30% – 80%)
-  if (isMidHarmonicInstrument(name, category)) {
-    if (y < 30) {
-      return {
-        hasWarning: true,
-        type: 'mid_too_low',
-        title: 'Low-Mid Masking Warning',
-        message: `${name} naturally resonates in the 30%–80% harmonic range. Placing it below 30% creates boomy frequency masking with the kick and bass foundation.`,
-        expectedRange: '30% – 80% (Midrange & Harmonic)',
-        recommendation: 'Drag this instrument up between 30% and 80% on the frequency axis.',
-      };
-    }
-    if (y > 80) {
-      return {
-        hasWarning: true,
-        type: 'mid_too_high',
-        title: 'High-Frequency Clutter Warning',
-        message: `${name} naturally resonates in the 30%–80% harmonic range. Placing it above 80% pushes it into the high sizzle/air zone where it conflicts with cymbals and metallic transients.`,
-        expectedRange: '30% – 80% (Midrange & Harmonic)',
-        recommendation: 'Drag this instrument down between 30% and 80% on the frequency axis.',
-      };
-    }
-    return null;
-  }
-
-  return null;
+  const z = zoneFor(name, category);
+  if (!z) return null;
+  const high = y > z.max;
+  const low = y < z.min;
+  if (!high && !low) return null;
+  const type: FrequencyAssessment['type'] = isBassInstrument(name, category)
+    ? 'bass_too_high'
+    : isHighTrebleInstrument(name, category)
+      ? 'treble_too_low'
+      : isStringsHornsSection(name, category)
+        ? high
+          ? 'strings_horns_too_high'
+          : 'strings_horns_too_low'
+        : high
+          ? 'mid_too_high'
+          : 'mid_too_low';
+  return {
+    hasWarning: true,
+    type,
+    title: high ? 'Higher than usual' : 'Lower than usual',
+    message: `${name} usually sits in the ${z.bands.replace(' – ', ' to ')}. ${high ? z.tooHigh : z.tooLow}`.trim(),
+    expectedRange: z.bands,
+    recommendation: `Try moving it ${high ? 'down' : 'up'} into the ${z.bands.replace(' – ', ' to ')}.`,
+  };
 }
