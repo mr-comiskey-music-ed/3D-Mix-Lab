@@ -1273,6 +1273,7 @@ export default function App() {
         onUnloadMedia={() => audioEngine.unloadCurrentMedia()}
         sourceType={audioSource.type}
         sourceName={audioSource.name}
+        hideLoaders={activeTab === 'sandbox'}
         isYouTubeExpanded={isYouTubeExpanded}
         onToggleExpandYouTube={() => setIsYouTubeExpanded((prev) => !prev)}
         theme={theme}

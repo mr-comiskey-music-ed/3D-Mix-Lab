@@ -28,6 +28,8 @@ interface MediaScrubberProps {
   onUnloadMedia: () => void;
   sourceType: AudioSourceType;
   sourceName: string | null;
+  /** Hide the audio-file / YouTube buttons (My 3 Songs loads songs from its own toolbar). */
+  hideLoaders?: boolean;
   isYouTubeExpanded?: boolean;
   onToggleExpandYouTube?: () => void;
   theme?: ThemeMode;
@@ -45,6 +47,7 @@ export const MediaScrubber: React.FC<MediaScrubberProps> = ({
   onUnloadMedia,
   sourceType,
   sourceName,
+  hideLoaders,
   isYouTubeExpanded = false,
   onToggleExpandYouTube,
   theme = 'dark',
@@ -145,10 +148,11 @@ export const MediaScrubber: React.FC<MediaScrubberProps> = ({
             </div>
           ) : (
             <span className="ml-muted hidden md:inline" style={{ fontSize: 12 }}>
-              No song loaded. Load an audio file or a YouTube link to play along.
+              {hideLoaders ? 'No song loaded yet. Paste a YouTube link or use an MP3 above.' : 'No song loaded. Load an audio file or a YouTube link to play along.'}
             </span>
           )}
 
+          {!hideLoaders && (<>
           <button onClick={() => fileInputRef.current?.click()} title="Load an .mp3 or .wav file" className="ml-btn">
             <Upload className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Audio file</span>
@@ -165,6 +169,7 @@ export const MediaScrubber: React.FC<MediaScrubberProps> = ({
             <Youtube className="w-3.5 h-3.5" style={{ color: '#e11d48' }} />
             <span className="hidden sm:inline">YouTube</span>
           </button>
+          </>)}
         </div>
 
         {/* Center: transport */}
