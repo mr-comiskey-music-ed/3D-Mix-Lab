@@ -55,7 +55,10 @@ export interface SoundBubble {
 
 export interface ChallengeRequirement {
   description: string;
-  test: (bubbles: SoundBubble[]) => boolean;
+  /** true/false, or 0–1 for how much of the problem is solved (partial credit). */
+  test: (bubbles: SoundBubble[]) => boolean | number;
+  /** A safeguard ("don't break anything else"): it earns no credit itself, it only scales the score down. */
+  guard?: boolean;
   hint: string;
 }
 

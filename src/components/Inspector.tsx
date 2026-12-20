@@ -102,6 +102,15 @@ export function Slider({
   );
 }
 
+/** Keeps an action (e.g. Check Mix) pinned to the bottom of the editor while the sliders scroll. */
+const StickyFooter: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div
+    style={{ position: 'sticky', bottom: -14, marginTop: 'auto', background: '#fff', padding: '8px 0 14px', borderTop: '2px solid var(--ink)', maxHeight: '48vh', overflowY: 'auto', flex: 'none' }}
+  >
+    {children}
+  </div>
+);
+
 const PanelShell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div
     id="inspector-panel"
@@ -263,7 +272,7 @@ const InspectorInner: React.FC<InspectorProps> = ({
             </div>
           </>
         )}
-        {footer}
+        {footer && <StickyFooter>{footer}</StickyFooter>}
       </PanelShell>
     );
   }
@@ -289,7 +298,7 @@ const InspectorInner: React.FC<InspectorProps> = ({
             Drag on empty space to select several at once.
           </p>
         </div>
-        {footer}
+        {footer && <StickyFooter>{footer}</StickyFooter>}
       </PanelShell>
     );
   }
@@ -474,7 +483,7 @@ const InspectorInner: React.FC<InspectorProps> = ({
           </div>
         ))}
 
-      {footer}
+      {footer && <StickyFooter>{footer}</StickyFooter>}
     </PanelShell>
   );
 };

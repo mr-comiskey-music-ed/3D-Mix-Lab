@@ -72,7 +72,7 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
     tested: boolean;
     passed: number;
     total: number;
-    details: { description: string; passed: boolean; hint: string }[];
+    details: { description: string; score: number; hint: string; guard: boolean }[];
   } | null>(null);
 
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
@@ -175,15 +175,19 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
   };
 
   const handleCheckMix = () => {
-    const details = currentChallenge.requirements.map((req) => ({
-      description: req.description,
-      passed: req.test(challengeBubbles),
-      hint: req.hint,
-    }));
+    const details = currentChallenge.requirements.map((req) => {
+      const r = req.test(challengeBubbles);
+      const score = typeof r === 'number' ? Math.max(0, Math.min(1, r)) : r ? 1 : 0;
+      return { description: req.description, score, hint: req.hint, guard: !!req.guard };
+    });
 
-    // Score = checks passed (shown as a percentage).
-    const passedCount = details.filter((d) => d.passed).length;
+    // Partial credit: the main problems count for how much of each is solved; safeguards
+    // ("don't break anything else") only pull that down. Stored as checks' worth of the total.
     const total = currentChallenge.requirements.length;
+    const main = details.filter((d) => !d.guard);
+    const guardFactor = Math.min(1, ...details.filter((d) => d.guard).map((d) => d.score));
+    const solved = main.length ? (main.reduce((t, d) => t + d.score, 0) / main.length) * guardFactor : guardFactor;
+    const passedCount = Math.round(solved * total * 100) / 100;
 
     setEvaluationResult({
       tested: true,
@@ -194,6 +198,39 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
 
     onUpdateScore(currentChallenge.id, passedCount);
   };
+
+  const pct = evaluationResult ? Math.round((evaluationResult.passed / (evaluationResult.total || 1)) * 100) : 0;
+  const checkPanel = (
+    <div className="grid gap-2">
+      <button id="btn-check-mix" onClick={handleCheckMix} className="ml-primary">
+        Check Mix
+      </button>
+      {evaluationResult && (
+        <div className="ml-nudge grid gap-2">
+          <div className="flex items-baseline justify-between">
+            <b className="ml-display" style={{ fontSize: 15 }}>{pct}% solved</b>
+            <span className="ml-muted" style={{ fontSize: 11.5 }}>
+              {pct >= 90 ? 'Problem fixed!' : 'More than one fix can work'}
+            </span>
+          </div>
+          {evaluationResult.details.map((d, i) => (
+            <div key={i} className="grid gap-1">
+              <div className="flex justify-between gap-2" style={{ fontSize: 12 }}>
+                <span style={{ fontWeight: 600 }}>{d.description}</span>
+                <span style={{ fontWeight: 700, color: 'var(--cobalt)', flex: 'none' }}>
+                  {d.guard ? (d.score >= 0.9 ? 'OK' : 'Watch out') : d.score >= 0.9 ? 'Solved' : d.score > 0.15 ? 'Getting there' : 'Not yet'}
+                </span>
+              </div>
+              <div style={{ height: 8, borderRadius: 99, background: '#fff', border: '1.5px solid var(--ink)', overflow: 'hidden' }}>
+                <div style={{ width: `${Math.round(d.score * 100)}%`, height: '100%', background: d.score >= 0.9 ? 'var(--cobalt)' : 'var(--sun)' }} />
+              </div>
+              {d.score < 0.9 && <p className="ml-muted" style={{ fontSize: 11.5 }}>→ {d.hint}</p>}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 
   const selectedBubble = challengeBubbles.find((b) => b.id === selectedBubbleId) || null;
 
@@ -274,15 +311,6 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
             <RefreshCw className="w-3.5 h-3.5" />
           </button>
 
-          {/* Check Mix Button */}
-          <button
-            id="btn-check-mix"
-            onClick={handleCheckMix}
-            className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-600/30 flex items-center gap-1.5 ring-1 ring-emerald-400/40"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Check Mix</span>
-          </button>
         </div>
       </div>
 
@@ -324,46 +352,7 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
                 <p className="text-xs text-slate-300 mt-1 font-medium">{currentChallenge.taskGoal}</p>
               </div>
 
-              {/* Result of the last check: checks passed and percentage */}
-              {evaluationResult && (
-                <div className="flex items-center gap-2 bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-800 shrink-0">
-                  <span
-                    className={`text-sm font-bold font-mono ${
-                      evaluationResult.passed === evaluationResult.total ? 'text-emerald-300' : 'text-amber-300'
-                    }`}
-                  >
-                    {Math.round((evaluationResult.passed / (evaluationResult.total || 1)) * 100)}%
-                  </span>
-                  <span className="text-xs text-slate-300">
-                    {evaluationResult.passed} of {evaluationResult.total} checks
-                    {evaluationResult.passed === evaluationResult.total ? ' — solved!' : ''}
-                  </span>
-                </div>
-              )}
             </div>
-
-            {/* Diagnostic Checklist Dropdown */}
-            {evaluationResult && (
-              <div className="mt-3 pt-2.5 border-t border-slate-800/80 space-y-1.5 text-xs">
-                {evaluationResult.details.map((detail, dIdx) => (
-                  <div key={dIdx} className="flex items-start gap-2">
-                    {detail.passed ? (
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
-                    ) : (
-                      <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
-                    )}
-                    <div>
-                      <span className={detail.passed ? 'text-emerald-300 font-medium' : 'text-slate-300'}>
-                        {detail.description}
-                      </span>
-                      {!detail.passed && (
-                        <p className="text-[11px] text-amber-400/90 font-mono mt-0.5">{detail.hint}</p>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
 
           {/* 3D Stage */}
@@ -410,6 +399,7 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
           isOpen={isInspectorOpen}
           onToggleOpen={() => setIsInspectorOpen(!isInspectorOpen)}
           theme={theme}
+          footer={checkPanel}
         />
         </div>
       </div>

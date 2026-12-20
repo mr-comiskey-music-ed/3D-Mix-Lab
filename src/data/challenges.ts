@@ -1,8 +1,37 @@
 import { withTrackColor } from '../utils/trackColors';
 import { Challenge, SoundBubble } from '../types';
 import { hzOfY } from '../stage/roomMath';
+import { getFrequencyAssessment } from '../utils/frequencyAssessment';
 
 const isGuitar = (b: SoundBubble) => /electric guitar/i.test(b.name);
+
+// ---- Partial-credit helpers: checks measure the problem, so any fix that solves it counts. ----
+/** 0 at `from`, 1 at `to` (either direction), clamped. */
+const ramp = (v: number, from: number, to: number) => Math.max(0, Math.min(1, (v - from) / (to - from)));
+/** How much a problem shrank from where it started: full credit once it's down by `goal` (0–1). */
+const solvedBy = (now: number, start: number, goal: number) => (start <= 0 ? 1 : ramp((start - now) / start, 0, goal));
+/** Bubble height as 0–100 frequency units (matches the stage's drawing scale). */
+const halfSpan = (b: SoundBubble) => b.height * 0.0868;
+const loudness = (b: SoundBubble) => Math.max(0, 100 - b.z) / 100;
+/** How far harmonic parts (not Kick/808/bass) reach down below 250 Hz, weighted by how loud they are. */
+const lowMidMud = (bubbles: SoundBubble[]) => {
+  const floor = yOfHz(250);
+  return bubbles
+    .filter((b) => b.name !== 'Kick' && b.name !== '808' && b.category !== 'bass' && !b.mute)
+    .reduce((t, b) => t + Math.max(0, floor - (b.y - halfSpan(b))) * loudness(b), 0);
+};
+const yOfHz = (hz: number) => (Math.log10(hz / 20) / 3) * 100;
+
+/** Shared check: the fix shouldn't push sounds somewhere they don't belong. */
+const naturalCheck = {
+  description: 'Still sounds natural: every sound stays in its usual range.',
+  guard: true,
+  test: (bubbles: SoundBubble[]) => {
+    const odd = bubbles.filter((b) => getFrequencyAssessment(b)).length;
+    return 1 - ramp(odd, 0, 3);
+  },
+  hint: 'A sound with a yellow arrow badge has moved somewhere it usually doesn\'t live. Find another way to make room.',
+};
 // The starting ("flawed") diagram for each challenge lives in challengeDiagrams.json,
 // so the in-app "Save problem diagram" tool can rewrite the diagrams without touching
 // the pass/fail checks below.
@@ -10,6 +39,8 @@ import CHALLENGE_DIAGRAMS from './challengeDiagrams.json';
 
 const diagram = (id: string): SoundBubble[] =>
   ((CHALLENGE_DIAGRAMS as unknown as Record<string, SoundBubble[]>)[id] ?? []).map(withTrackColor);
+
+const START_1 = diagram('challenge-1');
 
 export const MIXING_CHALLENGES: Challenge[] = [
   {
@@ -25,29 +56,33 @@ export const MIXING_CHALLENGES: Challenge[] = [
     initialBubbles: diagram('challenge-1'),
     requirements: [
       {
-        description: 'Clear the mud: Synth Chords and both Electric Guitars sit up in the Mids (500 Hz or higher).',
-        test: (bubbles) => {
-          const lifted = bubbles.filter((b) => b.name === 'Synth Chords' || isGuitar(b));
-          return lifted.length >= 3 && lifted.every((b) => hzOfY(b.y) >= 450);
-        },
-        hint: 'Drag the Synth Chords and both Electric Guitars up out of the Low-Mids and into the Mids.',
+        description: 'Clear the mud: less low-end pile-up from the Synth Chords and Electric Guitars.',
+        // Any fix counts: lift them, thin their frequency range (like an EQ cut), or pull them back.
+        test: (bubbles) => solvedBy(lowMidMud(bubbles), lowMidMud(START_1), 0.65),
+        hint: 'The synth and guitars still pile into the low end. Lift them, thin their frequency range, or turn them down.',
       },
       {
-        description: 'Spread the guitars: one Electric Guitar about halfway left, the other about halfway right.',
+        description: 'Open up the middle: spread the Electric Guitars out to the sides.',
         test: (bubbles) => {
           const g = bubbles.filter(isGuitar);
-          return g.some((b) => b.x <= -28) && g.some((b) => b.x >= 28);
+          if (g.length < 2) return 0;
+          const spread = g.reduce((t, b) => t + ramp(Math.abs(b.x), 22, 32), 0) / g.length;
+          const opposite = g.some((b) => b.x < 0) && g.some((b) => b.x > 0);
+          return opposite ? spread : spread * 0.5;
         },
-        hint: 'Pan one Electric Guitar at least halfway to the left and the other at least halfway to the right.',
+        hint: 'Pan the guitars further apart, one to each side, so the vocals have the center to themselves.',
       },
       {
-        description: 'Keep the foundation: Kick and 808 stay centered, down in the Sub and Lows.',
+        description: 'Keep the foundation: Kick and 808 stay centered and low.',
+        guard: true,
         test: (bubbles) => {
           const low = bubbles.filter((b) => b.name === 'Kick' || b.name === '808');
-          return low.length === 2 && low.every((b) => Math.abs(b.x) <= 6 && hzOfY(b.y) <= 250);
+          if (!low.length) return 0;
+          return Math.min(...low.map((b) => (1 - ramp(Math.abs(b.x), 6, 20)) * (1 - ramp(hzOfY(b.y), 250, 500))));
         },
-        hint: 'Keep the Kick and 808 in the center and below the Low-Mids (250 Hz) so the low end stays solid.',
+        hint: 'The Kick and 808 work best in the center and down in the Sub and Lows.',
       },
+      naturalCheck,
     ],
   },
   {
