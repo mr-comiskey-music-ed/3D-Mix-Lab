@@ -327,9 +327,22 @@ const InspectorInner: React.FC<InspectorProps> = ({
         Drag the bubble to move it{scoredOnly ? '' : ', or drag its edges to resize'}
       </p>
 
-      {warning && (
-        <div className="ml-guide off" style={{ display: 'block', padding: '6px 10px', fontSize: 12 }}>
-          <b>{warning.title}.</b> {warning.message}
+      {target && (
+        // Always present with a fixed height, so the sliders below never jump while dragging.
+        <div
+          className={`ml-guide ${warning ? 'off' : ''}`}
+          style={{ display: 'block', padding: '6px 10px', fontSize: 12, height: 74, overflow: 'hidden', flex: 'none' }}
+          aria-live="polite"
+        >
+          {warning ? (
+            <>
+              <b>{warning.title}.</b> {warning.message}
+            </>
+          ) : (
+            <>
+              <b>Right where it usually sits.</b> {b.name} usually sits in the {target.formattedRange.replace(' – ', ' to ')}.
+            </>
+          )}
         </div>
       )}
 
