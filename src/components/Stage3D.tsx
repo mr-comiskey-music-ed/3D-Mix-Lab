@@ -713,9 +713,9 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
                         onToggleSolo(b.id);
                       }}
                     >
-                      <title>{b.solo ? 'Unsolo track' : 'Solo track'}</title>
-                      <rect width={16} height={15} rx={3} fill={b.solo ? '#fbbf24' : 'rgba(15,23,42,0.9)'} stroke="rgba(255,255,255,0.25)" />
-                      <text x={8} y={11} textAnchor="middle" fontSize={9.5} fontWeight={800} fill={b.solo ? '#0f172a' : '#cbd5e1'}>
+                      <title>{b.solo ? 'Stop soloing' : 'Solo: hear only this sound'}</title>
+                      <rect width={17} height={16} rx={5} fill={b.solo ? '#ffd23f' : '#fff'} stroke={INK} strokeWidth={1.6} />
+                      <text x={8.5} y={11.5} textAnchor="middle" fontSize={9.5} fontWeight={800} fill={INK}>
                         S
                       </text>
                     </g>
@@ -731,9 +731,9 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
                         onToggleMute(b.id);
                       }}
                     >
-                      <title>{b.mute ? 'Unmute track' : 'Mute track'}</title>
-                      <rect width={16} height={15} rx={3} fill={b.mute ? '#ef4444' : 'rgba(15,23,42,0.9)'} stroke="rgba(255,255,255,0.25)" />
-                      <text x={8} y={11} textAnchor="middle" fontSize={9.5} fontWeight={800} fill={b.mute ? '#fff' : '#cbd5e1'}>
+                      <title>{b.mute ? 'Unmute' : 'Mute this sound'}</title>
+                      <rect width={17} height={16} rx={5} fill={b.mute ? INK : '#fff'} stroke={INK} strokeWidth={1.6} />
+                      <text x={8.5} y={11.5} textAnchor="middle" fontSize={9.5} fontWeight={800} fill={b.mute ? '#fff' : INK}>
                         M
                       </text>
                     </g>

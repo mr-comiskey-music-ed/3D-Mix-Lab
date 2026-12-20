@@ -260,13 +260,12 @@ export const QuickTourModal: React.FC<QuickTourModalProps> = ({
             top: `${tY}px`,
             width: `${tW}px`,
             height: `${tH}px`,
-            boxShadow: '0 0 0 2px rgba(99, 102, 241, 0.9), 0 0 35px 4px rgba(99, 102, 241, 0.45)',
+            boxShadow: '0 0 0 3px #ffd23f, 0 0 0 5.5px #0f1533',
           }}
         >
           {/* Target Element Floating Tag */}
-          <div className="absolute -top-3 left-4 px-2.5 py-0.5 rounded-full bg-indigo-600 text-white font-mono text-[10px] font-bold shadow-lg flex items-center gap-1 ring-1 ring-white/30 animate-pulse">
-            <Sparkles className="w-2.5 h-2.5" />
-            <span>FOCUS: {step.badge}</span>
+          <div className="ml-chip absolute -top-4 left-4" style={{ background: 'var(--sun)', padding: '1px 10px', fontSize: 11 }}>
+            <span>{step.badge}</span>
           </div>
         </div>
       )}
@@ -275,43 +274,28 @@ export const QuickTourModal: React.FC<QuickTourModalProps> = ({
       <div
         ref={cardRef}
         style={getCardStyle()}
-        className="z-[101] w-[460px] max-w-[calc(100vw-32px)] bg-slate-900/95 border border-indigo-500/40 rounded-2xl shadow-2xl backdrop-blur-xl flex flex-col overflow-hidden transition-all duration-300"
+        className="ml-card ml-modal z-[101] w-[440px] max-w-[calc(100vw-32px)] flex flex-col overflow-hidden transition-all duration-300"
+        // ml-modal adds padding; the sections below bring their own.
+        data-tour-card
       >
         {/* Header */}
-        <div className="p-3.5 border-b border-slate-800 flex items-center justify-between bg-slate-950/80">
-          <div className="flex items-center gap-2 text-indigo-400">
-            <GraduationCap className="w-4 h-4" />
-            <h3 className="font-bold text-xs text-white uppercase tracking-wider">
-              3D Mix Lab · Guided Tour
-            </h3>
-          </div>
-          <button
-            onClick={onClose}
-            title="Close Tour (Esc)"
-            className="p-1 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-white transition"
-          >
+        <div className="flex items-center justify-between">
+          <span className="ml-muted font-bold uppercase tracking-wider" style={{ fontSize: 11 }}>
+            Tour · Step {currentStep + 1} of {TOUR_STEPS.length}
+          </span>
+          <button onClick={onClose} title="Close the tour (Esc)" aria-label="Close the tour" className="ml-x">
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Card Body */}
-        <div className="p-5 space-y-3.5">
-          <div className="flex items-start gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-indigo-950/80 border border-indigo-500/40 flex items-center justify-center shrink-0 shadow-inner">
-              {icons[currentStep]}
-            </div>
-            <div className="flex-1 min-w-0">
-              <span className="text-[10px] font-mono uppercase text-indigo-400 font-semibold tracking-wider block">
-                Step {currentStep + 1} of {TOUR_STEPS.length}
-              </span>
-              <h4 className="font-bold text-sm text-white truncate">{step.title}</h4>
-              <p className="text-[11px] text-indigo-300/80 font-mono mt-0.5 truncate">
-                {step.subtitle}
-              </p>
-            </div>
+        <div className="space-y-3 pt-2">
+          <div>
+            <h4 className="ml-display" style={{ fontSize: 17 }}>{step.title}</h4>
+            <p className="ml-muted mt-0.5" style={{ fontSize: 12.5 }}>{step.subtitle}</p>
           </div>
 
-          <p className="text-xs text-slate-300 leading-relaxed bg-slate-950/60 p-3.5 rounded-xl border border-slate-800/90 shadow-inner">
+          <p style={{ fontSize: 13.5, lineHeight: 1.5 }}>
             {step.content}
           </p>
 
@@ -323,30 +307,23 @@ export const QuickTourModal: React.FC<QuickTourModalProps> = ({
                   key={i}
                   onClick={() => setCurrentStep(i)}
                   title={`Go to step ${i + 1}`}
-                  className={`h-1.5 rounded-full transition-all ${
-                    i === currentStep
-                      ? 'w-6 bg-indigo-500 ring-1 ring-indigo-300'
-                      : 'w-2 bg-slate-700 hover:bg-slate-500'
-                  }`}
+                  className="h-2.5 rounded-full transition-all"
+                  style={{ width: i === currentStep ? 22 : 10, background: i === currentStep ? 'var(--sun)' : '#fff', border: '1.5px solid var(--ink)' }}
                 />
               ))}
             </div>
-            <span className="text-[10px] font-mono text-slate-500">
-              Press ← or → to navigate
+            <span className="ml-muted" style={{ fontSize: 11.5 }}>
+              ← → to move
             </span>
           </div>
         </div>
 
         {/* Footer Navigation */}
-        <div className="p-3 border-t border-slate-800 bg-slate-950/70 flex items-center justify-between">
+        <div className="pt-3 mt-3 flex items-center justify-between" style={{ borderTop: '2px solid var(--ink)' }}>
           <button
             onClick={() => setCurrentStep((prev) => Math.max(0, prev - 1))}
             disabled={currentStep === 0}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition ${
-              currentStep === 0
-                ? 'text-slate-600 cursor-not-allowed'
-                : 'text-slate-300 hover:text-white hover:bg-slate-800'
-            }`}
+            className="ml-btn"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
             <span>Previous</span>
@@ -355,26 +332,28 @@ export const QuickTourModal: React.FC<QuickTourModalProps> = ({
           <div className="flex items-center gap-2">
             <button
               onClick={onClose}
-              className="px-2.5 py-1 text-[11px] text-slate-400 hover:text-slate-200 transition"
+              className="ml-link text-[12.5px]"
             >
-              Skip Tour
+              Skip tour
             </button>
 
             {isLast ? (
               <button
                 onClick={onClose}
-                className="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-lg shadow-indigo-600/30 transition"
+                className="ml-primary"
+                style={{ width: 'auto', padding: '6px 16px' }}
               >
-                Finish & Start Mixing!
+                Start mixing
               </button>
             ) : (
               <button
                 onClick={() =>
                   setCurrentStep((prev) => Math.min(TOUR_STEPS.length - 1, prev + 1))
                 }
-                className="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs flex items-center gap-1 shadow-md shadow-indigo-600/20 transition"
+                className="ml-primary"
+                style={{ width: 'auto', padding: '6px 16px', display: 'inline-flex', alignItems: 'center', gap: 4 }}
               >
-                <span>Next Step</span>
+                <span>Next</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
             )}

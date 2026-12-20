@@ -94,69 +94,24 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
+      className="ml-scrim"
       onClick={onCancel}
     >
-      <div
-        className={`w-full max-w-md rounded-xl border p-5 shadow-2xl transition-all scale-100 ${
-          isLight
-            ? 'bg-white border-slate-200 text-slate-800'
-            : 'bg-slate-900 border-slate-800 text-slate-100'
-        }`}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-start gap-3.5">
-          <div className="p-2.5 rounded-full bg-red-500/10 border border-red-500/20 text-red-500 shrink-0">
-            {state.type === 'timeline-region' || state.type === 'timeline-regions' ? (
-              <Trash2 className="w-5 h-5" />
-            ) : (
-              <AlertTriangle className="w-5 h-5" />
-            )}
-          </div>
-
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="font-semibold text-base tracking-tight">{title}</h3>
-              <button
-                onClick={onCancel}
-                className={`p-1 rounded-md transition ${
-                  isLight
-                    ? 'hover:bg-slate-100 text-slate-400 hover:text-slate-600'
-                    : 'hover:bg-slate-800 text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <p className={`mt-2 text-sm font-medium ${isLight ? 'text-slate-700' : 'text-slate-200'}`}>
-              {message}
-            </p>
-
-            <p className={`mt-1 text-xs leading-relaxed ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-              {subMessage}
-            </p>
-          </div>
+      <div className="ml-card ml-modal w-full max-w-md" style={{ color: 'var(--ink)' }} onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="ml-display" style={{ fontSize: 17 }}>{title}</h3>
+          <button onClick={onCancel} className="ml-x" aria-label="Cancel">
+            <X className="w-4 h-4" />
+          </button>
         </div>
+        <p className="mt-2 font-semibold" style={{ fontSize: 14 }}>{message}</p>
+        <p className="ml-muted mt-1" style={{ fontSize: 12.5 }}>{subMessage}</p>
 
-        <div className="mt-6 flex items-center justify-end gap-2.5">
-          <button
-            type="button"
-            onClick={onCancel}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition ${
-              isLight
-                ? 'border-slate-300 text-slate-700 hover:bg-slate-100'
-                : 'border-slate-700 text-slate-300 hover:bg-slate-800'
-            }`}
-          >
+        <div className="mt-5 flex items-center justify-end gap-2">
+          <button type="button" onClick={onCancel} className="ml-btn">
             Cancel
           </button>
-
-          <button
-            type="button"
-            onClick={onConfirm}
-            className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-red-600 hover:bg-red-500 text-white shadow-md shadow-red-600/30 flex items-center gap-1.5 transition active:scale-95"
-          >
+          <button type="button" onClick={onConfirm} className="ml-btn" style={{ background: '#ff5c8a', color: '#fff' }}>
             <Trash2 className="w-3.5 h-3.5" />
             <span>Delete</span>
           </button>

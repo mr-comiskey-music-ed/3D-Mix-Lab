@@ -647,7 +647,11 @@ export function placeLabels(order: StickerShape[], isDim: (b: SoundBubble) => bo
       const free = (X: number, Y: number) => !placed.some((p) => Math.abs(p.x - X) < (p.w + w) / 2 + 3 && Math.abs(p.y - Y) < (p.h + h) / 2 + 2);
       const covered = (X: number, Y: number) =>
         front.some((q) => [[X - w / 2, Y], [X + w / 2, Y], [X, Y - h / 2], [X, Y + h / 2], [X, Y]].some(([a, c]) => inside(q, a, c)));
-      const fits = w <= orx * 2 + 6;
+      // Crowded = the label had to move, or it runs well past its bubble into a neighbour.
+      const spills = order.some(
+        (q) => q !== o && !isDim(q.b) && [[ox - w / 2, oy], [ox + w / 2, oy], [ox - w / 4, oy], [ox + w / 4, oy]].some(([a, c]) => inside(q, a, c))
+      );
+      const fits = w <= orx * 2 + 6 || !spills;
       if (!dim && covered(ox, oy)) {
         const g: [number, number][] = [];
         for (let a = -8; a <= 8; a++) for (let c = -8; c <= 8; c++) g.push([a / 10, c / 10]);

@@ -243,120 +243,77 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
   const bestPercent = challengePercent(currentChallenge.id, challengeScores[currentChallenge.id] || 0);
 
   return (
-    <div id="challenges-view" className={`w-full h-full flex flex-col overflow-hidden ${theme === 'light' ? 'theme-invert' : ''}`}>
-      {/* Top Challenge Selection Strip */}
-      <div className="h-12 border-b border-slate-800 bg-slate-950/90 px-4 flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          {MIXING_CHALLENGES.map((ch, idx) => {
-            const pct = challengePercent(ch.id, challengeScores[ch.id] || 0);
-            const tried = ch.id in challengeScores && (challengeScores[ch.id] || 0) > 0;
-            const isSelected = activeChallengeIdx === idx;
-            return (
-              <button
-                key={ch.id}
-                onClick={() => handleSelectChallenge(idx)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 transition flex items-center gap-1.5 ${
-                  isSelected
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800'
-                }`}
-              >
-                <span>{ch.title.split(':')[0]}</span>
-                <span className="truncate max-w-[120px]">{ch.title.split(': ')[1]}</span>
-                {tried && (
-                  <span className={`text-[10px] font-mono ${pct === 100 ? 'text-emerald-300' : 'text-amber-300'}`}>
-                    {pct}%
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Right Action Tools */}
-        <div className="flex items-center gap-2">
-
-          {/* A/B Compare Toggle */}
-          <button
-            onClick={() => setIsABComparing(!isABComparing)}
-            title="Toggle between your modified mix (A) and original flawed mix (B)"
-            className={`px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 border transition ${
-              isABComparing
-                ? 'bg-amber-500 text-slate-950 border-amber-400 ring-2 ring-amber-300/40'
-                : 'bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800'
-            }`}
-          >
-            <Eye className="w-3.5 h-3.5" />
-            <span>{isABComparing ? 'Showing Original Flawed Mix (B)' : 'A/B Compare Mix'}</span>
-          </button>
-
-          {/* Teacher authoring: open the app with ?author in the address to show this. */}
-          {isAuthor && (
+    <div id="challenges-view" className="w-full h-full flex gap-2.5 px-3 pb-2.5 overflow-hidden">
+      <div className="flex-1 min-w-0 flex flex-col gap-2.5 overflow-hidden">
+        {/* Challenge picker + tools */}
+        <div className="flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar" role="group" aria-label="Challenges">
+            {MIXING_CHALLENGES.map((ch, idx) => {
+              const pct = challengePercent(ch.id, challengeScores[ch.id] || 0);
+              const tried = ch.id in challengeScores && (challengeScores[ch.id] || 0) > 0;
+              const isSelected = activeChallengeIdx === idx;
+              return (
+                <button
+                  key={ch.id}
+                  onClick={() => handleSelectChallenge(idx)}
+                  className={`ml-pill ${isSelected ? 'on' : ''}`}
+                  aria-pressed={isSelected}
+                  title={ch.title}
+                >
+                  <span>#{idx + 1}</span>
+                  <span className="truncate max-w-[130px]">{ch.title.split(': ')[1]}</span>
+                  {tried && <em>{pct}%</em>}
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
-              onClick={handleCopyCode}
-              title="Copy this challenge's diagram (teacher authoring)"
-              className="px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 border bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800"
+              onClick={() => setIsABComparing(!isABComparing)}
+              title="Switch between your mix and the original problem mix"
+              className={`ml-pill ${isABComparing ? 'on' : ''}`}
+              aria-pressed={isABComparing}
             >
-              <Copy className="w-3.5 h-3.5" />
-              <span>{copiedCode ? 'Copied!' : 'Copy diagram'}</span>
+              <Eye className="w-3.5 h-3.5" />
+              <span>{isABComparing ? 'Showing the original' : 'Compare to original'}</span>
             </button>
-          )}
-
-          {/* Reset */}
-          <button
-            onClick={handleResetChallenge}
-            title="Reset to flawed baseline"
-            className="p-1.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-400 hover:text-white hover:bg-slate-800"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-          </button>
-
+            {/* Teacher authoring: open the app with ?author in the address to show this. */}
+            {isAuthor && (
+              <button onClick={handleCopyCode} title="Copy this challenge's diagram (teacher authoring)" className="ml-pill">
+                <Copy className="w-3.5 h-3.5" />
+                <span>{copiedCode ? 'Copied!' : 'Copy diagram'}</span>
+              </button>
+            )}
+            <button onClick={handleResetChallenge} title="Start this challenge over" aria-label="Start this challenge over" className="ml-pill">
+              <RefreshCw className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
-      </div>
 
-      {/* Persistent Status Bar / Toast Notification */}
-      {statusMessage && (
-        <div className="bg-indigo-950/90 border-b border-indigo-800/80 px-4 py-1.5 text-xs text-indigo-200 flex items-center justify-between shrink-0 z-20">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+        {statusMessage && (
+          <div className="ml-nudge flex items-center justify-between shrink-0">
             <span>{statusMessage}</span>
+            <button onClick={() => setStatusMessage(null)} className="ml-link text-[12px]">
+              Dismiss
+            </button>
           </div>
-          <button
-            onClick={() => setStatusMessage(null)}
-            className="text-slate-400 hover:text-white text-[11px]"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
+        )}
 
-      {/* Main Workspace Area (Stage + Diagnostics & Inspector) */}
-      <div className="flex-1 flex overflow-hidden relative">
-        {/* Left Stage Container */}
-        <div className="flex-1 relative flex flex-col">
-          {/* Challenge Banner Overlay */}
-          <div className="absolute top-2 left-3 right-3 z-10 bg-slate-950/85 backdrop-blur border border-slate-800 rounded-xl p-3 shadow-xl">
-            <div className="flex items-start justify-between">
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="font-bold text-sm text-white">{currentChallenge.title}</h2>
-                  <span className="text-[10px] font-mono px-2 py-0.2 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-                    {currentChallenge.difficulty}
-                  </span>
-                  {bestPercent > 0 && (
-                    <span className="text-xs text-amber-300 font-mono font-bold flex items-center">
-                      Best: {bestPercent}%
-                    </span>
-                  )}
-                </div>
-                <p className="text-xs text-slate-300 mt-1 font-medium">{currentChallenge.taskGoal}</p>
-              </div>
-
+        <div className="ml-card flex-1 min-h-0 flex flex-col overflow-hidden">
+          {/* The problem */}
+          <div className="px-4 pt-3 pb-2.5 shrink-0" style={{ borderBottom: '2px solid var(--ink)' }}>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="ml-display" style={{ fontSize: 16 }}>{currentChallenge.title.replace(/^Challenge #\d+:\s*/, '')}</h2>
+              <span className="ml-chip" style={{ padding: '0 8px', fontSize: 11 }}>{currentChallenge.difficulty}</span>
+              {bestPercent > 0 && (
+                <span className="ml-chip" style={{ padding: '0 8px', fontSize: 11, background: 'var(--sun)' }}>Best: {bestPercent}%</span>
+              )}
             </div>
+            <p className="mt-1" style={{ fontSize: 13 }}>{currentChallenge.taskGoal}</p>
           </div>
 
-          {/* 3D Stage */}
-          <div className="flex-1 min-h-0 w-full pt-20 theme-keep">
+          {/* Stage */}
+          <div className="flex-1 min-h-0 w-full relative">
             <Stage3D
               protectLowEnd={false}
               bubbles={displayedBubbles}
@@ -370,13 +327,16 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
               currentTime={currentTime}
               readOnly={isABComparing}
             />
+            {isABComparing && (
+              <div className="absolute top-3 left-1/2 -translate-x-1/2 ml-pill on pointer-events-none">The original problem mix</div>
+            )}
           </div>
 
           {/* Explain your fix: reasoning, not just a score. Included in the submission code. */}
-          <div className="shrink-0 border-t border-slate-800 bg-slate-950/90 px-3 py-2">
-            <label className="flex items-baseline justify-between text-xs mb-1">
-              <span className="font-semibold text-slate-200">Explain your fix</span>
-              <span className="text-slate-500">What did you hear, what did you change, and why?</span>
+          <div className="shrink-0 px-4 py-2.5" style={{ borderTop: '2px solid var(--ink)' }}>
+            <label className="flex items-baseline justify-between mb-1" style={{ fontSize: 12.5 }}>
+              <span className="font-bold">Explain your fix</span>
+              <span className="ml-muted">What did you hear, what did you change, and why?</span>
             </label>
             <textarea
               value={explanations[currentChallenge.id] || ''}
@@ -384,13 +344,14 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
               rows={2}
               maxLength={600}
               placeholder="e.g. The guitars and synth were piled on the kick and 808 in the low-mids, so it sounded muddy. I moved them up and panned the guitars wide so the bass has its own space."
-              className="w-full bg-slate-900 border border-slate-800 rounded-lg p-2 text-xs text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-indigo-500 resize-none"
+              className="ml-input w-full resize-none"
+              style={{ fontSize: 12.5 }}
             />
           </div>
         </div>
+      </div>
 
         {/* Right Inspector */}
-        <div className="contents theme-keep">
         <Inspector
           selectedBubble={selectedBubble}
           onUpdateBubble={handleUpdateBubble}
@@ -401,8 +362,6 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
           theme={theme}
           footer={checkPanel}
         />
-        </div>
-      </div>
     </div>
   );
 };

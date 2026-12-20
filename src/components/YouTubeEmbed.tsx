@@ -144,20 +144,18 @@ export const YouTubeEmbed: React.FC<YouTubeEmbedProps> = ({
   return (
     <div
       id="docked-youtube-container"
-      className={`fixed right-4 z-[100] bg-slate-950/98 border border-rose-500/50 rounded-t-xl shadow-2xl backdrop-blur-md overflow-hidden transition-all duration-300 flex flex-col ${
+      className={`fixed right-4 z-[100] overflow-hidden transition-all duration-300 flex flex-col ${
         isExpanded
-          ? 'bottom-12 w-72 sm:w-80 h-52 sm:h-56 opacity-100 pointer-events-auto'
+          ? 'bottom-16 w-72 sm:w-80 h-52 sm:h-56 opacity-100 pointer-events-auto bg-white border-[2.5px] border-[#0f1533] rounded-[18px] shadow-[0_5px_0_#0f1533]'
           : 'bottom-0 pointer-events-none opacity-0 w-1 h-1'
       }`}
     >
       {/* Title / Header Bar */}
-      <div className="h-9 px-3 bg-slate-900 border-b border-slate-800 flex items-center justify-between select-none shrink-0">
+      <div className="h-9 px-3 bg-white flex items-center justify-between select-none shrink-0" style={{ borderBottom: '2px solid var(--ink)', color: 'var(--ink)' }}>
         <div className="flex items-center gap-2 min-w-0">
-          <div className="w-4 h-4 rounded bg-rose-600/20 border border-rose-500/40 flex items-center justify-center shrink-0">
-            <Youtube className="w-3 h-3 text-rose-500" />
-          </div>
+          <Youtube className="w-4 h-4 shrink-0" style={{ color: '#e11d48' }} />
           <span
-            className="text-[11px] font-semibold text-white truncate max-w-[140px] sm:max-w-[170px]"
+            className="text-[12px] font-semibold truncate max-w-[140px] sm:max-w-[170px]"
             title={displayTitle}
           >
             {displayTitle}
@@ -170,23 +168,23 @@ export const YouTubeEmbed: React.FC<YouTubeEmbedProps> = ({
             target="_blank"
             rel="noopener noreferrer"
             title="Open in YouTube"
-            className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition"
+            className="ml-x"
           >
-            <ExternalLink className="w-3 h-3" />
+            <ExternalLink className="w-3.5 h-3.5" />
           </a>
           <button
             onClick={onToggleExpand}
-            title="Collapse to lower bar"
-            className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition"
+            title="Hide the video"
+            className="ml-x"
           >
-            <Minimize2 className="w-3 h-3" />
+            <Minimize2 className="w-3.5 h-3.5" />
           </button>
           <button
             onClick={onUnload}
-            title="Eject YouTube Track"
-            className="p-1 rounded text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition"
+            title="Remove this song"
+            className="ml-x"
           >
-            <X className="w-3 h-3" />
+            <X className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
@@ -221,8 +219,8 @@ const BlockedVideoMessage: React.FC<{ errorCode: number; searchTerm: string }> =
   const blocked = errorCode === 100 || errorCode === 101 || errorCode === 150 || errorCode === -1;
   const query = `${searchTerm || 'song name'} official audio`;
   return (
-    <div className="absolute inset-0 bg-slate-950 flex flex-col gap-1.5 p-3 overflow-y-auto text-[11px] leading-snug text-slate-300">
-      <div className="flex items-center gap-1.5 text-amber-300 font-semibold text-xs">
+    <div className="absolute inset-0 bg-white flex flex-col gap-1.5 p-3 overflow-y-auto text-[12px] leading-snug" style={{ color: 'var(--ink)' }}>
+      <div className="flex items-center gap-1.5 font-bold text-[13px]">
         <ShieldAlert className="w-4 h-4 shrink-0" />
         {blocked ? 'This video is blocked here' : "This video won't play"}
       </div>
@@ -234,19 +232,19 @@ const BlockedVideoMessage: React.FC<{ errorCode: number; searchTerm: string }> =
       ) : (
         <p>YouTube couldn't play this video. Try reloading, or use a different upload of the song.</p>
       )}
-      <p className="text-slate-200">
+      <p>
         <span className="font-semibold">Try this:</span> search YouTube for{' '}
         <a
           href={`https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-sky-400 underline hover:text-sky-300"
+          className="underline font-semibold" style={{ color: "var(--cobalt)" }}
         >
           "{query}"
         </a>{' '}
         and paste that link instead. Look for one that says "Provided to YouTube by…".
       </p>
-      <p className="text-slate-500">Still stuck? Ask your teacher to approve the video.</p>
+      <p className="ml-muted">Still stuck? Ask your teacher to approve the video.</p>
     </div>
   );
 };

@@ -74,19 +74,15 @@ export const MySongsBar: React.FC<MySongsBarProps> = ({
 
   if (!song) return null;
 
-  const input = `h-8 px-2.5 rounded-md border text-xs outline-none focus:ring-2 focus:ring-indigo-500/50 ${
-    light ? 'bg-white border-slate-300 text-slate-900' : 'bg-slate-900 border-slate-700 text-slate-100'
-  } ${readOnly ? 'opacity-80' : ''}`;
+  const input = `ml-input h-8 ${readOnly ? 'opacity-80' : ''}`;
   const isLoaded = !!song.youtubeId && song.youtubeId === loadedYouTubeId;
   const file = song.audioFile || null;
   const fileLoaded = !!(file && loadedFile && sameAudioFile(loadedFile, file));
   // A different MP3 is playing than the one this song was diagrammed with.
   const wrongFile = !!(file && loadedFile && loadedFile.duration !== null && !fileLoaded);
   const missingName = !readOnly && needsSongName(song);
-  const nameBox = (empty: boolean) => (missingName && empty ? 'border-amber-400 ring-1 ring-amber-400/40' : '');
-  const button = `h-8 px-3 rounded-md text-xs font-semibold flex items-center gap-1.5 border disabled:opacity-50 disabled:cursor-not-allowed ${
-    light ? 'bg-white border-slate-300 hover:bg-slate-100' : 'bg-slate-900 border-slate-700 hover:bg-slate-800 text-slate-200'
-  }`;
+  const nameBox = (empty: boolean) => (missingName && empty ? 'ml-need' : '');
+  const button = 'ml-btn h-8';
 
   return (
     <div
@@ -100,16 +96,10 @@ className="bg-white px-3 py-2 flex flex-wrap items-center gap-x-2.5 gap-y-2 shri
             key={i}
             onClick={() => onSelect(i)}
             title={s.title ? `${s.title}${s.artist ? ` — ${s.artist}` : ''}` : `Song ${i + 1}`}
-            className={`h-8 px-3 rounded-lg text-xs font-semibold flex items-center gap-1.5 max-w-[200px] transition ${
-              i === active
-                ? 'bg-indigo-600 text-white'
-                : light
-                ? 'bg-white border border-slate-200 text-slate-600 hover:text-slate-900'
-                : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white'
-            }`}
+            className={`ml-tab h-8 max-w-[200px] ${i === active ? 'on' : ''}`}
           >
             {isSongDone(s) ? (
-              <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 ${i === active ? 'text-white' : 'text-emerald-400'}`} />
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" style={{ color: i === active ? 'var(--sun)' : 'var(--cobalt)' }} />
             ) : (
               <Music2 className="w-3.5 h-3.5 shrink-0" />
             )}
@@ -123,7 +113,7 @@ className="bg-white px-3 py-2 flex flex-wrap items-center gap-x-2.5 gap-y-2 shri
         <div className="flex flex-col">
           <input
             aria-label="YouTube link"
-            className={`${input} w-44 ${linkError ? 'border-rose-500' : ''}`}
+            className={`${input} w-40 ${linkError ? 'ml-bad' : ''}`}
             placeholder="Paste the YouTube link"
             value={linkText}
             readOnly={readOnly}
@@ -139,7 +129,7 @@ className="bg-white px-3 py-2 flex flex-wrap items-center gap-x-2.5 gap-y-2 shri
         </div>
         <input
           aria-label="Song title"
-          className={`${input} w-32 ${nameBox(!song.title.trim())}`}
+          className={`${input} w-40 ${nameBox(!song.title.trim())}`}
           placeholder={missingName ? 'Song title (needed)' : 'Song title'}
           value={song.title}
           readOnly={readOnly}
@@ -148,7 +138,7 @@ className="bg-white px-3 py-2 flex flex-wrap items-center gap-x-2.5 gap-y-2 shri
         />
         <input
           aria-label="Artist"
-          className={`${input} w-28 ${nameBox(!song.artist.trim())}`}
+          className={`${input} w-32 ${nameBox(!song.artist.trim())}`}
           placeholder={missingName ? 'Artist (needed)' : 'Artist'}
           value={song.artist}
           readOnly={readOnly}
@@ -162,7 +152,7 @@ className="bg-white px-3 py-2 flex flex-wrap items-center gap-x-2.5 gap-y-2 shri
             className={button}
             title={song.youtubeId ? 'Load this song into the player' : 'Paste a YouTube link first'}
           >
-            <Youtube className="w-4 h-4 text-red-400" />
+            <Youtube className="w-4 h-4" style={{ color: '#e11d48' }} />
             {isLoaded ? 'Song loaded' : 'Load song'}
           </button>
         )}
@@ -187,13 +177,13 @@ className="bg-white px-3 py-2 flex flex-wrap items-center gap-x-2.5 gap-y-2 shri
                 className={button}
                 title={file ? 'Pick a different audio file' : 'YouTube video blocked? Use an MP3 from your computer instead'}
               >
-                <FileAudio className="w-4 h-4 text-sky-400" />
+                <FileAudio className="w-4 h-4" style={{ color: 'var(--cobalt)' }} />
                 {file ? 'MP3 loaded' : 'Use an MP3'}
               </button>
             ) : (
               <button
                 onClick={() => fileInputRef.current?.click()}
-                className="h-8 px-3 rounded-md text-xs font-semibold flex items-center gap-1.5 border border-amber-400 bg-amber-400/15 text-amber-200 hover:bg-amber-400/25"
+                className="ml-btn h-8" style={{ background: 'var(--sun)' }}
                 title={`This song was diagrammed with ${file.name}. Load it to keep working.`}
               >
                 <FileAudio className="w-4 h-4" />
@@ -204,20 +194,18 @@ className="bg-white px-3 py-2 flex flex-wrap items-center gap-x-2.5 gap-y-2 shri
         )}
         {file && (
           <span
-            className={`h-8 px-2 rounded-md text-[11px] flex items-center gap-1.5 border ${
-              light ? 'border-slate-200 text-slate-600' : 'border-slate-800 text-slate-400'
-            }`}
+            className="ml-chip h-8"
             title="This song uses an MP3 from the student's computer. The file itself isn't turned in."
           >
-            <FileAudio className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+            <FileAudio className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--cobalt)' }} />
             <span className="truncate max-w-[160px]">{file.name}</span>
-            <span className="font-mono">{formatLength(file.duration)}</span>
+            <span className="ml-muted tabular-nums">{formatLength(file.duration)}</span>
             {!readOnly && (
               <button
                 onClick={() => {
                   if (window.confirm(`Stop using ${file.name} for this song? Your diagram stays.`)) onChangeInfo?.({ audioFile: null });
                 }}
-                className="p-0.5 rounded hover:text-rose-400"
+                className="ml-x"
                 title="Stop using this MP3 for this song"
                 aria-label="Remove MP3"
               >
@@ -231,21 +219,21 @@ className="bg-white px-3 py-2 flex flex-wrap items-center gap-x-2.5 gap-y-2 shri
             href={songSearchUrl(song)}
             target="_blank"
             rel="noopener noreferrer"
-            className={`${button} text-sky-400`}
+            className={button}
             title="The student used an MP3, so it isn't included. Find the song on YouTube to listen along."
           >
             <Search className="w-4 h-4" />
             Search on YouTube
           </a>
         )}
-        {linkError && <span className="text-[11px] text-rose-400">That doesn't look like a YouTube link.</span>}
+        {linkError && <span className="text-[12px] font-semibold" style={{ color: '#c0264f' }}>That doesn't look like a YouTube link.</span>}
       </div>
 
       {/* Nudges: what's still missing, or the wrong MP3 */}
       {!readOnly && (wrongFile || missingName) && (
-        <div className="basis-full flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
+        <div className="basis-full flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] font-medium">
           {wrongFile && file && (
-            <span className="flex items-center gap-1.5 text-rose-300">
+            <span className="flex items-center gap-1.5" style={{ color: '#c0264f' }}>
               <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
               This isn't the file you used for this song ({file.name}).
               {onUseLoadedFile && (
@@ -253,7 +241,7 @@ className="bg-white px-3 py-2 flex flex-wrap items-center gap-x-2.5 gap-y-2 shri
                   onClick={() => {
                     if (window.confirm(`Use ${loadedFile?.name} for Song ${active + 1} from now on?`)) onUseLoadedFile();
                   }}
-                  className="underline hover:text-rose-200"
+                  className="underline font-semibold"
                 >
                   Use this file instead
                 </button>
@@ -261,8 +249,8 @@ className="bg-white px-3 py-2 flex flex-wrap items-center gap-x-2.5 gap-y-2 shri
             </span>
           )}
           {missingName && (
-            <span className="flex items-center gap-1.5 text-amber-300">
-              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+            <span className="flex items-center gap-1.5">
+              <span className="ml-dot" />
               Type the {!song.title.trim() && !song.artist.trim() ? 'song title and artist' : !song.title.trim() ? 'song title' : 'artist'} so
               your teacher knows which song this is.
             </span>

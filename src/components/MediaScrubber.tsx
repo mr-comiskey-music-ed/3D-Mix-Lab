@@ -115,209 +115,117 @@ export const MediaScrubber: React.FC<MediaScrubberProps> = ({
       : 0;
 
   return (
-    <div
-      id="docked-media-scrubber"
-      className={`w-full border-t shrink-0 z-30 select-none flex flex-col transition-colors ${
-        theme === 'light'
-          ? 'bg-white border-slate-200 text-slate-800'
-          : 'bg-slate-950 border-slate-800 text-slate-100'
-      }`}
-    >
-      {/* Upper Control Strip */}
-      <div className="h-12 px-4 flex items-center justify-between">
-        {/* Left: Source Indicator & Upload Controls */}
-        <div className="flex items-center gap-3">
+    <div id="docked-media-scrubber" className="w-full shrink-0 z-30 select-none flex flex-col bg-white" style={{ color: 'var(--ink)' }}>
+      <div className="h-12 px-3 flex items-center justify-between gap-3">
+        {/* Left: what's playing + load buttons */}
+        <div className="flex items-center gap-2 min-w-0">
           {sourceType === 'youtube' ? (
-            <div className="flex items-center gap-2 bg-rose-950/50 border border-rose-500/50 px-2.5 py-1 rounded-lg text-[11px] font-mono text-rose-300">
-              <Youtube className="w-3.5 h-3.5 text-rose-500 shrink-0" />
-              <span className="truncate max-w-[130px] sm:max-w-[200px]" title={sourceName || 'YouTube Track'}>
-                {sourceName || 'YouTube Track'}
+            <div className="ml-chip">
+              <Youtube className="w-3.5 h-3.5 shrink-0" style={{ color: '#e11d48' }} />
+              <span className="truncate max-w-[130px] sm:max-w-[200px]" title={sourceName || 'YouTube song'}>
+                {sourceName || 'YouTube song'}
               </span>
-              <span className="flex items-center gap-1 text-[10px] text-rose-300/80 bg-rose-900/40 px-1.5 py-0.5 rounded border border-rose-500/30">
-                <Volume2
-                  className={`w-3 h-3 ${isPlaying ? 'text-emerald-400 animate-pulse' : 'text-slate-400'}`}
-                />
-                <span className="hidden md:inline">{isPlaying ? 'Playing' : 'Paused'}</span>
-              </span>
-              <button
-                onClick={onToggleExpandYouTube}
-                title={isYouTubeExpanded ? 'Collapse video into lower bar' : 'Expand video player'}
-                className="flex items-center gap-1 text-[10px] px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-500 text-white font-sans font-medium transition ml-1"
-              >
-                {isYouTubeExpanded ? (
-                  <>
-                    <Minimize2 className="w-2.5 h-2.5" />
-                    <span>Collapse</span>
-                  </>
-                ) : (
-                  <>
-                    <Maximize2 className="w-2.5 h-2.5" />
-                    <span>Video</span>
-                  </>
-                )}
+              <span className="ml-muted hidden md:inline">{isPlaying ? 'Playing' : 'Paused'}</span>
+              <button onClick={onToggleExpandYouTube} className="ml-btn" style={{ padding: '1px 9px', fontSize: 11.5 }}
+                title={isYouTubeExpanded ? 'Hide the video' : 'Show the video'}>
+                {isYouTubeExpanded ? <Minimize2 className="w-3 h-3" /> : <Maximize2 className="w-3 h-3" />}
+                {isYouTubeExpanded ? 'Hide video' : 'Video'}
               </button>
-              <button
-                onClick={onUnloadMedia}
-                title="Eject YouTube Track"
-                className="ml-0.5 text-slate-400 hover:text-white p-0.5"
-              >
-                <X className="w-3 h-3" />
+              <button onClick={onUnloadMedia} title="Remove this song" aria-label="Remove this song" className="ml-x">
+                <X className="w-3.5 h-3.5" />
               </button>
             </div>
           ) : sourceType === 'audio' ? (
-            <div className="flex items-center gap-1.5 bg-emerald-950/40 border border-emerald-500/40 px-2.5 py-1 rounded-lg text-[11px] font-mono text-emerald-300">
-              <FileAudio className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-              <span className="truncate max-w-[160px] sm:max-w-[220px]">
-                {sourceName || 'Audio File'}
-              </span>
-              <button
-                onClick={onUnloadMedia}
-                title="Eject Audio File"
-                className="ml-1 text-slate-400 hover:text-white p-0.5"
-              >
-                <X className="w-3 h-3" />
+            <div className="ml-chip">
+              <FileAudio className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--cobalt)' }} />
+              <span className="truncate max-w-[160px] sm:max-w-[220px]">{sourceName || 'Audio file'}</span>
+              <button onClick={onUnloadMedia} title="Remove this audio file" aria-label="Remove this audio file" className="ml-x">
+                <X className="w-3.5 h-3.5" />
               </button>
             </div>
           ) : (
-            <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-mono border ${
-              theme === 'light' ? 'bg-slate-100 border-slate-300 text-slate-600' : 'bg-slate-900 border-slate-800 text-slate-400'
-            }`}>
-              <Radio
-                className={`w-3 h-3 ${
-                  isPlaying ? 'text-indigo-500 animate-pulse' : theme === 'light' ? 'text-slate-400' : 'text-slate-600'
-                }`}
-              />
-              <span className="hidden sm:inline">Timeline Clock</span>
-              <span className={`text-[10px] hidden md:inline ${theme === 'light' ? 'text-slate-500' : 'text-slate-500'}`}>
-                (Upload audio or YouTube to sync)
-              </span>
-            </div>
+            <span className="ml-muted hidden md:inline" style={{ fontSize: 12 }}>
+              No song loaded. Load an audio file or a YouTube link to play along.
+            </span>
           )}
 
-          {/* Local Audio File Upload */}
-          <button
-            onClick={() => fileInputRef.current?.click()}
-            title="Upload local .mp3 or .wav track"
-            className={`flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-lg border transition ${
-              theme === 'light'
-                ? 'bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200 hover:text-slate-900'
-                : 'bg-slate-900 hover:bg-slate-800 border-slate-800 text-slate-300 hover:text-white'
-            }`}
-          >
-            <Upload className="w-3 h-3 text-indigo-500" />
-            <span className="hidden sm:inline">Load Audio</span>
+          <button onClick={() => fileInputRef.current?.click()} title="Load an .mp3 or .wav file" className="ml-btn">
+            <Upload className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Audio file</span>
           </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="audio/*"
-            onChange={handleFileChange}
-            className="hidden"
-          />
-
-          {/* YouTube Modal Trigger */}
+          <input ref={fileInputRef} type="file" accept="audio/*" onChange={handleFileChange} className="hidden" />
           <button
             onClick={() => {
               setYoutubeError(null);
               setShowYoutubeModal(true);
             }}
-            title="Attach YouTube video soundtrack"
-            className={`flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-lg border transition ${
-              theme === 'light'
-                ? 'bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200 hover:text-slate-900'
-                : 'bg-slate-900 hover:bg-slate-800 border-slate-800 text-slate-300 hover:text-white'
-            }`}
+            title="Play along with a YouTube video"
+            className="ml-btn"
           >
-            <Youtube className="w-3.5 h-3.5 text-rose-500" />
-            <span className="hidden sm:inline">YouTube Track</span>
+            <Youtube className="w-3.5 h-3.5" style={{ color: '#e11d48' }} />
+            <span className="hidden sm:inline">YouTube</span>
           </button>
         </div>
 
-        {/* Center: Play / Pause and Jump Buttons */}
+        {/* Center: transport */}
         <div className="flex items-center gap-2">
-          <button
-            onClick={() => onJump(-5)}
-            title="Jump backward 5s (Left Arrow)"
-            className={`p-1.5 rounded-lg border transition ${
-              theme === 'light'
-                ? 'bg-slate-100 border-slate-300 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
-                : 'bg-slate-900 hover:bg-slate-800 border-slate-800 text-slate-400 hover:text-white'
-            }`}
-          >
+          <button onClick={() => onJump(-5)} title="Back 5 seconds (Left Arrow)" aria-label="Back 5 seconds" className="ml-icon-btn" style={{ borderRadius: 999 }}>
             <RotateCcw className="w-4 h-4" />
           </button>
-
           <button
             id="btn-media-play-pause"
             onClick={onTogglePlay}
             title={isPlaying ? 'Pause (Spacebar)' : 'Play (Spacebar)'}
-            className="w-9 h-9 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 ring-1 ring-indigo-400/40 transition-transform active:scale-95"
+            aria-label={isPlaying ? 'Pause' : 'Play'}
+            className="ml-play"
           >
-            {isPlaying ? (
-              <Pause className="w-4 h-4 fill-white" />
-            ) : (
-              <Play className="w-4 h-4 fill-white ml-0.5" />
-            )}
+            {isPlaying ? <Pause className="w-4 h-4" fill="currentColor" /> : <Play className="w-4 h-4 ml-0.5" fill="currentColor" />}
           </button>
-
-          <button
-            onClick={() => onJump(5)}
-            title="Jump forward 5s (Right Arrow)"
-            className={`p-1.5 rounded-lg border transition ${
-              theme === 'light'
-                ? 'bg-slate-100 border-slate-300 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
-                : 'bg-slate-900 hover:bg-slate-800 border-slate-800 text-slate-400 hover:text-white'
-            }`}
-          >
+          <button onClick={() => onJump(5)} title="Forward 5 seconds (Right Arrow)" aria-label="Forward 5 seconds" className="ml-icon-btn" style={{ borderRadius: 999 }}>
             <RotateCw className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Right: Clock & Duration Display */}
-        <div className={`flex items-center gap-2 font-mono text-xs ${theme === 'light' ? 'text-slate-600' : 'text-slate-400'}`}>
-          <span className={`font-bold ${theme === 'light' ? 'text-slate-900' : 'text-white'}`}>{formatTime(currentTime)}</span>
-          <span className={theme === 'light' ? 'text-slate-400' : 'text-slate-600'}>/</span>
-          <span>{formatTime(songDuration)}</span>
+        {/* Right: time */}
+        <div className="flex items-center gap-1.5 text-xs tabular-nums" style={{ minWidth: 90, justifyContent: 'flex-end' }}>
+          <b className="ml-display" style={{ fontSize: 13 }}>{formatTime(currentTime)}</b>
+          <span className="ml-muted">/ {formatTime(songDuration)}</span>
         </div>
       </div>
 
-      {/* Bottom Full-Width Interactive Scrub Bar */}
+      {/* Scrub bar */}
       <div
         ref={scrubBarRef}
         {...scrubHandlers}
         onPointerCancel={scrubHandlers.onPointerUp}
-        className={`w-full h-2.5 cursor-pointer touch-none relative group overflow-hidden ${
-          theme === 'light' ? 'bg-slate-200' : 'bg-slate-900'
-        }`}
+        className="w-full cursor-pointer touch-none relative group"
+        style={{ height: 10, background: '#e9ebf3', borderTop: '2px solid var(--ink)' }}
+        role="slider"
+        aria-label="Song position"
+        aria-valuemin={0}
+        aria-valuemax={Math.round(songDuration)}
+        aria-valuenow={Math.round(currentTime)}
       >
-        {/* Fill Line */}
-        <div
-          className="h-full bg-gradient-to-r from-indigo-500 to-sky-400 relative"
-          style={{ width: `${progressPct}%` }}
-        >
-          {/* Thumb handle */}
-          <div className="absolute right-0 top-0 bottom-0 w-2 bg-white rounded-r shadow-md opacity-0 group-hover:opacity-100 transition-opacity" />
+        <div className="h-full relative" style={{ width: `${progressPct}%`, background: 'var(--cobalt)' }}>
+          <div className="absolute -right-1.5 -top-1 w-3 h-3.5 rounded-full opacity-0 group-hover:opacity-100 transition-opacity" style={{ background: 'var(--sun)', border: '2px solid var(--ink)' }} />
         </div>
       </div>
 
       {/* YouTube URL Attachment Modal */}
       {showYoutubeModal && (
-        <div className="fixed inset-0 z-[100] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-5 shadow-2xl">
+        <div className="ml-scrim">
+          <div className="ml-card ml-modal w-full max-w-md">
             <div className="flex items-center justify-between mb-2">
-              <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <Youtube className="w-4 h-4 text-rose-500" />
-                <span>Embed YouTube Reference Track</span>
+              <h3 className="ml-display flex items-center gap-2" style={{ fontSize: 16 }}>
+                <Youtube className="w-4 h-4" style={{ color: '#e11d48' }} />
+                <span>Play along with YouTube</span>
               </h3>
-              <button
-                onClick={() => setShowYoutubeModal(false)}
-                className="text-slate-400 hover:text-white p-1 rounded"
-              >
+              <button onClick={() => setShowYoutubeModal(false)} className="ml-icon-btn" aria-label="Close">
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-xs text-slate-400 mb-4 leading-relaxed">
-              Paste any YouTube song link or Video ID. The DAW timeline duration and playback playhead will automatically sync directly with the embedded YouTube video.
+            <p className="ml-muted mb-4" style={{ fontSize: 13 }}>
+              Paste a YouTube link. The timeline and play button will follow the video.
             </p>
 
             <form onSubmit={handleYoutubeSubmit} className="space-y-3">
@@ -329,39 +237,31 @@ export const MediaScrubber: React.FC<MediaScrubberProps> = ({
                   placeholder="https://www.youtube.com/watch?v=... or Video ID"
                   value={youtubeUrl}
                   onChange={(e) => setYoutubeUrl(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-white focus:outline-none focus:border-rose-500 text-xs font-mono"
+                  className="ml-input w-full"
                 />
                 {youtubeError && (
-                  <p className="text-[11px] text-rose-400 mt-1.5 font-mono">
+                  <p className="mt-1.5" style={{ fontSize: 12, color: '#c0264f' }}>
                     {youtubeError}
                   </p>
                 )}
               </div>
 
-              <div className="bg-slate-950/60 p-2.5 rounded-lg border border-slate-800 text-[11px] text-slate-400 space-y-1">
-                <span className="text-slate-300 font-semibold block">Supported Formats:</span>
-                <p className="text-[10px] font-mono text-slate-500">
-                  • youtube.com/watch?v=VIDEO_ID<br />
-                  • youtu.be/VIDEO_ID<br />
-                  • music.youtube.com/watch?v=VIDEO_ID<br />
-                  • 11-character Video ID directly
-                </p>
-              </div>
+              <p className="ml-muted" style={{ fontSize: 11.5 }}>Works with youtube.com, youtu.be and music.youtube.com links.</p>
 
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowYoutubeModal(false)}
-                  className="px-3 py-1.5 rounded-lg border border-slate-700 text-slate-400 hover:text-white text-xs"
+                  className="ml-btn"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs flex items-center gap-1.5 shadow-lg shadow-rose-600/30"
+                  className="ml-primary"
+                  style={{ width: 'auto', padding: '6px 16px' }}
                 >
-                  <Youtube className="w-3.5 h-3.5" />
-                  <span>Sync YouTube Track</span>
+                  <span>Load video</span>
                 </button>
               </div>
             </form>

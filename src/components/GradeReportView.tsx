@@ -130,162 +130,118 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
   };
 
   return (
-    <div id="grade-report-view" className={`w-full h-full p-6 overflow-y-auto bg-slate-950 text-slate-100 ${theme === 'light' ? 'theme-invert' : ''}`}>
-      <div className="max-w-6xl mx-auto space-y-8">
-        {/* Header */}
-        <div className="flex items-center justify-between pb-6 border-b border-slate-800">
-          <div>
-            <h2 className="text-xl font-bold text-white flex items-center gap-2">
-              <GraduationCap className="w-6 h-6 text-indigo-400" />
-              <span>Student Grade Report & Roster Inspection</span>
-            </h2>
-            <p className="text-xs text-slate-400 mt-1">
-              Make your code to paste into Google Classroom.
-            </p>
-          </div>
+    <div id="grade-report-view" className="w-full h-full px-3 pb-3 overflow-y-auto">
+      <div className="max-w-2xl mx-auto grid gap-3 pt-2">
+        <div className="ml-card" style={{ padding: '20px 22px' }}>
+          <h2 className="ml-display" style={{ fontSize: 20 }}>Turn in your work</h2>
+          <p className="ml-muted mt-1" style={{ fontSize: 13 }}>
+            Makes one code with your 3 song diagrams, your Diagram a Song results and your challenges. Paste it into Google Classroom.
+          </p>
 
-          <div className="flex items-center gap-4 bg-slate-900 p-3 rounded-2xl border border-slate-800">
-            <div className="text-right">
-              <span className="text-[11px] font-mono text-slate-400 block uppercase">Mixing Mastery</span>
-              <span className="text-sm font-bold text-amber-300">
-                {gradePercentage}% · {passedChecks} of {TOTAL_CHECKS} checks
-              </span>
-            </div>
-            <div className="w-10 h-10 rounded-xl bg-indigo-600/20 border border-indigo-500/40 text-indigo-300 flex items-center justify-center font-extrabold text-base">
-              {letterGrade}
-            </div>
-          </div>
-        </div>
+          <form onSubmit={handleGenerateSubmission} className="grid gap-3 mt-4">
+            <label className="grid gap-1">
+              <span className="font-bold" style={{ fontSize: 13 }}>Your full name</span>
+              <input
+                type="text"
+                required
+                placeholder="e.g. Alex Chen"
+                value={studentName}
+                onChange={(e) => setStudentName(e.target.value)}
+                className="ml-input w-full"
+                style={{ padding: '8px 11px' }}
+              />
+            </label>
 
-        {/* Two Column Section: Student Submission Generator & Teacher Single Inspector */}
-        <div className="max-w-2xl mx-auto">
-          {/* Student: make a code */}
-          <div className="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col justify-between">
-            <div>
-              <div className="flex items-center gap-2 text-indigo-400 mb-3">
-                <Lock className="w-4 h-4" />
-                <h3 className="font-bold text-sm text-white">Student Submission Generator</h3>
-              </div>
-              <p className="text-xs text-slate-400 mb-4">
-                Puts all 3 of your song diagrams (with their YouTube links), plus your Diagram a Song and challenge results, into one code you can paste into Google Classroom.
-              </p>
-
-              <form onSubmit={handleGenerateSubmission} className="space-y-4">
-                <div>
-                  <label className="text-xs font-semibold text-slate-300 block mb-1">
-                    Student Full Name
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Alex Chen"
-                    value={studentName}
-                    onChange={(e) => setStudentName(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-indigo-500"
-                  />
+            <div className="ml-nudge grid gap-1.5" style={{ fontSize: 13 }}>
+              {mySongs.map((s, i) => (
+                <div key={i} className="flex justify-between gap-3">
+                  <span className="truncate">
+                    <b>Song {i + 1}:</b> {s.title.trim() ? `${s.title.trim()}${s.artist.trim() ? ` — ${s.artist.trim()}` : ''}` : <span className="ml-muted">no title yet</span>}
+                  </span>
+                  <span className="shrink-0 font-semibold" style={{ color: isSongDone(s) ? 'var(--cobalt)' : undefined }}>
+                    {isSongDone(s) ? '✓ ' : ''}
+                    {s.bubbles.length} {s.bubbles.length === 1 ? 'sound' : 'sounds'}
+                    {s.youtubeId ? '' : s.audioFile ? ' · MP3' : isSongStarted(s) ? ' · no song' : ''}
+                  </span>
                 </div>
-
-                <div className="bg-slate-950/60 p-3 rounded-xl border border-slate-800/80 text-xs space-y-1.5 font-mono">
-                  {mySongs.map((s, i) => (
-                    <div key={i} className="flex justify-between gap-3 text-slate-400">
-                      <span className="truncate">
-                        Song {i + 1}: {s.title.trim() ? `${s.title.trim()}${s.artist.trim() ? ` — ${s.artist.trim()}` : ''}` : '(no title)'}
-                      </span>
-                      <span className={`font-bold shrink-0 ${isSongDone(s) ? 'text-emerald-400' : isSongStarted(s) ? 'text-amber-300' : 'text-slate-600'}`}>
-                        {s.bubbles.length} instruments
-                        {s.youtubeId ? '' : s.audioFile ? ' · MP3' : isSongStarted(s) ? ' · no song' : ''}
-                      </span>
-                    </div>
-                  ))}
-                  {mySongs.some(needsSongName) && (
-                    <p className="text-[11px] text-amber-300 font-sans font-semibold pt-1">
-                      ⚠ Add the song title and artist for{' '}
-                      {mySongs
-                        .map((s, i) => (needsSongName(s) ? `Song ${i + 1}` : ''))
-                        .filter(Boolean)
-                        .join(' and ')}{' '}
-                      (in the bar above the stage) so your teacher knows which song it is.
-                    </p>
-                  )}
-                  {mySongs.some((s) => isSongStarted(s) && !isSongDone(s)) && (
-                    <p className="text-[10px] text-amber-300/90 font-sans pt-1">
-                      Each song needs a YouTube link or MP3, a title, an artist and at least one instrument to count as done. You can still turn in what you have.
-                    </p>
-                  )}
-                  <div className="flex justify-between text-slate-400 pt-1.5 border-t border-slate-800/80">
-                    <span>Challenges Score:</span>
-                    <span className="text-amber-300 font-bold">{gradePercentage}% ({passedChecks} of {TOTAL_CHECKS} checks)</span>
-                  </div>
-                  <div className="flex justify-between text-slate-400">
-                    <span>Explanations written:</span>
-                    <span className="text-sky-300 font-bold">{Object.values(explanations).filter((t) => String(t || '').trim()).length}</span>
-                  </div>
-                  <div className="flex justify-between text-slate-400">
-                    <span>Songs diagrammed:</span>
-                    <span className="text-sky-300 font-bold">
-                      {Object.keys(songResults).length}
-                      {songAverage(songResults) !== null ? ` (avg ${songAverage(songResults)}% match)` : ''}
-                    </span>
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2 transition"
-                >
-                  <Lock className="w-4 h-4" />
-                  <span>Lock & Generate Submission Code</span>
-                </button>
-              </form>
-
-              {/* Generated Code Output Box */}
-              {generatedCode && (
-                <div className="mt-4 pt-4 border-t border-slate-800 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-emerald-400 flex items-center gap-1">
-                      <Award className="w-3.5 h-3.5" />
-                      <span>Submission Code Generated!</span>
-                    </span>
-                    <button
-                      onClick={handleCopyCode}
-                      className="text-xs bg-indigo-600 hover:bg-indigo-500 text-white px-2.5 py-1 rounded-lg font-semibold flex items-center gap-1 transition"
-                    >
-                      {hasCopied ? <Check className="w-3 h-3 text-white" /> : <Copy className="w-3 h-3" />}
-                      <span>{hasCopied ? 'Copied!' : 'Copy Code'}</span>
-                    </button>
-                  </div>
-                  <textarea
-                    readOnly
-                    onClick={(e) => (e.target as HTMLTextAreaElement).select()}
-                    value={generatedCode}
-                    rows={3}
-                    className="w-full bg-slate-950 border border-emerald-500/40 rounded-xl p-2.5 font-mono text-[11px] text-emerald-300 select-all focus:outline-none resize-none"
-                  />
-                  <p className="text-[10px] text-slate-500">
-                    Paste this code into your Google Classroom assignment or email it to your instructor.
-                  </p>
-                </div>
+              ))}
+              {mySongs.some(needsSongName) && (
+                <p className="flex items-center gap-1.5 font-semibold" style={{ fontSize: 12 }}>
+                  <span className="ml-dot" />
+                  Add the song title and artist for{' '}
+                  {mySongs
+                    .map((s, i) => (needsSongName(s) ? `Song ${i + 1}` : ''))
+                    .filter(Boolean)
+                    .join(' and ')}{' '}
+                  so your teacher knows which song it is.
+                </p>
               )}
+              {mySongs.some((s) => isSongStarted(s) && !isSongDone(s)) && (
+                <p className="ml-muted" style={{ fontSize: 12 }}>
+                  A song counts as done once it has a YouTube link or MP3, a title, an artist and at least one sound. You can still turn in what you have.
+                </p>
+              )}
+              <div className="flex justify-between pt-1.5" style={{ borderTop: '1.5px solid var(--ink)' }}>
+                <span>Challenges</span>
+                <b>{gradePercentage}% solved</b>
+              </div>
+              <div className="flex justify-between">
+                <span>Explanations written</span>
+                <b>{Object.values(explanations).filter((t) => String(t || '').trim()).length}</b>
+              </div>
+              <div className="flex justify-between">
+                <span>Songs diagrammed</span>
+                <b>
+                  {Object.keys(songResults).length}
+                  {songAverage(songResults) !== null ? ` (avg ${songAverage(songResults)}% match)` : ''}
+                </b>
+              </div>
             </div>
-          </div>
 
+            <button type="submit" className="ml-primary">
+              Make my code
+            </button>
+          </form>
+
+          {generatedCode && (
+            <div className="grid gap-2 mt-4 pt-4" style={{ borderTop: '2px solid var(--ink)' }}>
+              <div className="flex items-center justify-between">
+                <b style={{ fontSize: 14 }}>Your code is ready</b>
+                <button onClick={handleCopyCode} className="ml-btn">
+                  {hasCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{hasCopied ? 'Copied!' : 'Copy code'}</span>
+                </button>
+              </div>
+              <textarea
+                readOnly
+                onClick={(e) => (e.target as HTMLTextAreaElement).select()}
+                value={generatedCode}
+                rows={3}
+                className="ml-input w-full resize-none select-all"
+                style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 11 }}
+              />
+              <p className="ml-muted" style={{ fontSize: 12 }}>Paste this code into your Google Classroom assignment.</p>
+            </div>
+          )}
         </div>
+      </div>
 
+      <div className="max-w-6xl mx-auto space-y-6 mt-4">
         {/* Teacher tools (teacher mode only): class codes, answer keys, importing codes */}
         {(
           <div className="flex justify-center">
             <button
               onClick={() => setTeacherOpen((v) => !v)}
-              className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 border transition ${
-                teacherOpen ? 'bg-amber-500 text-slate-950 border-amber-400' : 'bg-slate-900 border-amber-500/50 text-amber-300 hover:bg-slate-800'
-              }`}
+              className={`ml-pill ${teacherOpen ? 'on' : ''}`}
             >
               <Wrench className="w-4 h-4" />
               {teacherOpen ? 'Hide teacher tools' : 'Teacher tools'}
             </button>
           </div>
         )}
-        {teacherOpen && <TeacherTools mySongs={mySongs} onLoadIntoMySong={onLoadIntoMySong} />}
+        {/* Teacher-only area: still the older styling (inverted to light), restyle later. */}
+        {teacherOpen && <div className="theme-invert ml-card overflow-hidden p-4 space-y-6" style={{ background: '#fff' }}>
+        <TeacherTools mySongs={mySongs} onLoadIntoMySong={onLoadIntoMySong} />
 
         {/* Batch Roster Grader Section */}
         {teacherOpen && (
@@ -459,6 +415,7 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
           )}
         </div>
         )}
+        </div>}
       </div>
     </div>
   );
