@@ -78,6 +78,7 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
+  const isAuthor = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('author');
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   // Switch challenge
@@ -139,10 +140,12 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
 
   const handleCopyCode = async () => {
     try {
-      await navigator.clipboard.writeText(generateDiagramsFileContent());
+      // Just this challenge's diagram, ready to paste into a chat or into challengeDiagrams.json.
+      const strip = challengeBubbles.map(({ solo, mute, ...b }) => b);
+      await navigator.clipboard.writeText(JSON.stringify({ [currentChallenge.id]: strip }, null, 1) + '\n');
       setCopiedCode(true);
       setTimeout(() => setCopiedCode(false), 2500);
-      setStatusMessage('Copied challengeDiagrams.json to the clipboard.');
+      setStatusMessage(`Copied the ${currentChallenge.id} diagram. Paste it wherever you need it.`);
       setTimeout(() => setStatusMessage(null), 3000);
     } catch {
       alert('Clipboard access denied. Please download the file instead.');
@@ -249,6 +252,18 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
             <Eye className="w-3.5 h-3.5" />
             <span>{isABComparing ? 'Showing Original Flawed Mix (B)' : 'A/B Compare Mix'}</span>
           </button>
+
+          {/* Teacher authoring: open the app with ?author in the address to show this. */}
+          {isAuthor && (
+            <button
+              onClick={handleCopyCode}
+              title="Copy this challenge's diagram (teacher authoring)"
+              className="px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 border bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800"
+            >
+              <Copy className="w-3.5 h-3.5" />
+              <span>{copiedCode ? 'Copied!' : 'Copy diagram'}</span>
+            </button>
+          )}
 
           {/* Reset */}
           <button

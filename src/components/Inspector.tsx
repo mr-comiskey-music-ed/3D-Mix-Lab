@@ -340,7 +340,7 @@ const InspectorInner: React.FC<InspectorProps> = ({
             </>
           ) : (
             <>
-              <b>Right where it usually sits.</b> {b.name} usually sits in the {target.formattedRange.replace(' – ', ' to ')}.
+              <b>Right where it usually sits.</b> {b.name} usually sits {target.description}.
             </>
           )}
         </div>

@@ -135,13 +135,16 @@ const EDGE = { lows: yOfHz(60), lowMids: yOfHz(250), hiMids: yOfHz(2000), highs:
 
 interface Zone {
   label: string;
+  /** How the range reads in a sentence ("in the Low-Mids to Hi-Mids"). */
+  span?: string;
   min: number;
   max: number;
   bands: string;
   tooHigh: string;
   tooLow: string;
 }
-const ZONES = {
+const spanOf = (z: Zone) => z.span ?? `in the ${z.bands.replace(' – ', ' to ')}`;
+const ZONES: Record<string, Omit<Zone, 'label'>> = {
   bass: {
     min: 0,
     max: EDGE.lowMids,
@@ -163,6 +166,15 @@ const ZONES = {
     tooHigh: 'Up in the Highs it thins out and clashes with the cymbals.',
     tooLow: 'Down in the Sub it muddies the kick and bass.',
   },
+  guitar: {
+    // Guitars carry real body down to ~120 Hz, so they aren't flagged until below that.
+    min: yOfHz(120),
+    max: EDGE.highs,
+    bands: '120 Hz – Hi-Mids',
+    span: 'between about 120 Hz and the Hi-Mids',
+    tooHigh: 'Up in the Highs it clashes with the cymbals.',
+    tooLow: 'Down here it gets boomy and masks the kick and bass.',
+  },
   mid: {
     min: EDGE.lowMids,
     max: EDGE.highs,
@@ -176,6 +188,9 @@ function zoneFor(name: string, category?: string): Zone | null {
   if (isBassInstrument(name, category)) return { label: guidelineLabel(name, category, 'Bass / Low Drums'), ...ZONES.bass };
   if (isHighTrebleInstrument(name, category)) return { label: guidelineLabel(name, category, 'Cymbals & High Percussion'), ...ZONES.high };
   if (isStringsHornsSection(name, category)) return { label: guidelineLabel(name, category, 'Strings/Horns'), ...ZONES.orchestral };
+  const n = name.toLowerCase();
+  if (isMidHarmonicInstrument(name, category) && (category === 'guitars' || n.includes('guitar') || n.includes('guit')))
+    return { label: guidelineLabel(name, category, 'Guitars'), ...ZONES.guitar };
   if (isMidHarmonicInstrument(name, category)) return { label: guidelineLabel(name, category, 'Mids'), ...ZONES.mid };
   return null;
 }
@@ -183,7 +198,7 @@ function zoneFor(name: string, category?: string): Zone | null {
 export function getInstrumentTargetRange(bubble: { name: string; category?: string }): InstrumentFrequencyTarget | null {
   const z = zoneFor(bubble.name, bubble.category);
   if (!z) return null;
-  return { categoryLabel: z.label, min: z.min, max: z.max, formattedRange: z.bands, description: z.bands };
+  return { categoryLabel: z.label, min: z.min, max: z.max, formattedRange: z.bands, description: spanOf(z) };
 }
 
 /**
@@ -211,8 +226,8 @@ export function getFrequencyAssessment(bubble: { name: string; category?: string
     hasWarning: true,
     type,
     title: high ? 'Higher than usual' : 'Lower than usual',
-    message: `${name} usually sits in the ${z.bands.replace(' – ', ' to ')}. ${high ? z.tooHigh : z.tooLow}`.trim(),
+    message: `${name} usually sits ${spanOf(z)}. ${high ? z.tooHigh : z.tooLow}`.trim(),
     expectedRange: z.bands,
-    recommendation: `Try moving it ${high ? 'down' : 'up'} into the ${z.bands.replace(' – ', ' to ')}.`,
+    recommendation: `Try moving it ${high ? 'down' : 'up'} so it sits ${spanOf(z)}.`,
   };
 }

@@ -573,6 +573,8 @@ export const StickerSound = React.memo(function StickerSound({
 
 // ---------- Names ----------
 export interface LabelSpot {
+  /** The name as drawn: shortened (e.g. "E Guit") when the full name doesn't fit. */
+  text?: string;
   x: number;
   y: number;
   w: number;
@@ -589,6 +591,41 @@ export interface LabelSpot {
  * into the part of its own bubble you can still see; if there's none, it tries just above or
  * below, then keeps its spot and takes on a tint of the sound in front.
  */
+/** Shorter names used when a label doesn't fit on its bubble (busy diagrams). */
+const SHORT_NAMES: [RegExp, string][] = [
+  [/electric guitar/i, 'E Guit'],
+  [/acoustic guitar/i, 'A Guit'],
+  [/stereo guitar/i, 'Guits'],
+  [/lead vocals?/i, 'Lead Vox'],
+  [/backing vocals?/i, 'BG Vox'],
+  [/^vocals?\b/i, 'Vox'],
+  [/electric bass|bass guitar/i, 'Bass'],
+  [/upright\/double bass/i, 'Upright'],
+  [/808 \/ sub bass/i, '808'],
+  [/electric piano/i, 'E Piano'],
+  [/brass\/horn section|horn section/i, 'Horns'],
+  [/string section/i, 'Strings'],
+  [/strings & pads/i, 'Strings'],
+  [/synth chords/i, 'Synth'],
+  [/synth \(generic\)/i, 'Synth'],
+  [/atmosphere pad/i, 'Pad'],
+  [/ambient sound/i, 'Ambience'],
+  [/tambourine/i, 'Tamb'],
+  [/saxophone/i, 'Sax'],
+  [/crash\/ride/i, 'Cymbals'],
+  [/kick drum/i, 'Kick'],
+  [/snare drum/i, 'Snare'],
+  [/tom drum/i, 'Tom'],
+  [/downlifter fx/i, 'Downlifter'],
+  [/riser fx/i, 'Riser'],
+  [/percussion/i, 'Perc'],
+];
+export function shortName(name: string): string {
+  let out = name;
+  for (const [re, rep] of SHORT_NAMES) out = out.replace(re, rep);
+  return out.replace(/\(rhythm\)/i, '(Rhy)');
+}
+
 export function placeLabels(order: StickerShape[], isDim: (b: SoundBubble) => boolean, scaleOf: (d: StickerShape) => number): Record<string, LabelSpot> {
   const idx = new Map(order.map((d, i) => [d.b.id, i]));
   const placed: { x: number; y: number; w: number; h: number }[] = [];
@@ -599,49 +636,56 @@ export function placeLabels(order: StickerShape[], isDim: (b: SoundBubble) => bo
     const dim = isDim(o.b);
     const i = idx.get(o.b.id)!;
     const fs = Math.max(11, Math.min(14, 13 * scaleOf(o)));
-    const w = o.b.name.length * fs * 0.6 + 16;
     const h = fs * 1.7;
-    const free = (X: number, Y: number) => !placed.some((p) => Math.abs(p.x - X) < (p.w + w) / 2 + 3 && Math.abs(p.y - Y) < (p.h + h) / 2 + 2);
     const front = order.filter((q, j) => j > i && !isDim(q.b));
-    const covered = (X: number, Y: number) =>
-      front.some((q) => [[X - w / 2, Y], [X + w / 2, Y], [X, Y - h / 2], [X, Y + h / 2], [X, Y]].some(([a, c]) => inside(q, a, c)));
-    let pos: [number, number] | null = null;
     const ox = o.vol.cx;
     const oy = o.vol.cy;
     const orx = o.vol.bw;
     const ory = o.vol.bh;
-    if (!dim && covered(ox, oy)) {
-      const g: [number, number][] = [];
-      for (let a = -8; a <= 8; a++) for (let c = -8; c <= 8; c++) g.push([a / 10, c / 10]);
-      g.sort((p, q) => Math.hypot(p[0], p[1]) - Math.hypot(q[0], q[1]));
-      for (const [u, v] of g) {
-        const X = ox + u * orx;
-        const Y = oy + v * ory;
-        if (inside(o, X, Y) && !covered(X, Y) && free(X, Y)) {
-          pos = [X, Y];
-          break;
+    // Find a spot for a label of width w. "ideal" = centred on its own bubble and no wider than it.
+    const place = (w: number): { pos: [number, number]; ideal: boolean } => {
+      const free = (X: number, Y: number) => !placed.some((p) => Math.abs(p.x - X) < (p.w + w) / 2 + 3 && Math.abs(p.y - Y) < (p.h + h) / 2 + 2);
+      const covered = (X: number, Y: number) =>
+        front.some((q) => [[X - w / 2, Y], [X + w / 2, Y], [X, Y - h / 2], [X, Y + h / 2], [X, Y]].some(([a, c]) => inside(q, a, c)));
+      const fits = w <= orx * 2 + 6;
+      if (!dim && covered(ox, oy)) {
+        const g: [number, number][] = [];
+        for (let a = -8; a <= 8; a++) for (let c = -8; c <= 8; c++) g.push([a / 10, c / 10]);
+        g.sort((p, q) => Math.hypot(p[0], p[1]) - Math.hypot(q[0], q[1]));
+        for (const [u, v] of g) {
+          const X = ox + u * orx;
+          const Y = oy + v * ory;
+          if (inside(o, X, Y) && !covered(X, Y) && free(X, Y)) return { pos: [X, Y], ideal: false };
         }
       }
-    }
-    if (!pos) {
       const cand: [number, number][] = [[0, 0], [0, -1], [0, 1], [0, -2], [0, 2], [-0.6, 0], [0.6, 0], [-0.6, -1], [0.6, -1], [-0.6, 1], [0.6, 1]];
       for (const [dx, dy] of cand) {
         const X = ox + dx * w;
         const Y = oy + dy * (h + 3);
-        if (free(X, Y)) {
-          pos = [X, Y];
-          break;
-        }
+        if (free(X, Y)) return { pos: [X, Y], ideal: fits && dx === 0 && dy === 0 && !(!dim && covered(ox, oy)) };
+      }
+      return { pos: [ox, oy], ideal: false };
+    };
+    const widthOf = (t: string) => t.length * fs * 0.6 + 16;
+    let text = o.b.name;
+    let w = widthOf(text);
+    let { pos } = place(w);
+    const short = shortName(o.b.name);
+    if (short !== text) {
+      const full = place(w);
+      if (!full.ideal) {
+        text = short;
+        w = widthOf(short);
+        pos = place(w).pos;
       }
     }
-    if (!pos) pos = [ox, oy];
     placed.push({ x: pos[0], y: pos[1], w, h });
     const over = dim
       ? undefined
       : order
-          .filter((q, j) => j > i && !isDim(q.b) && inside(q, pos![0], pos![1]))
+          .filter((q, j) => j > i && !isDim(q.b) && inside(q, pos[0], pos[1]))
           .sort((a, b) => idx.get(b.b.id)! - idx.get(a.b.id)!)[0];
-    out[o.b.id] = { x: pos[0], y: pos[1], w, h, fs, behind: over?.b.color, dim };
+    out[o.b.id] = { x: pos[0], y: pos[1], w, h, fs, behind: over?.b.color, dim, text };
   });
   return out;
 }
@@ -664,7 +708,7 @@ export function StickerLabel({ name, spot }: { name: string; spot: LabelSpot }) 
         strokeDasharray={behind || dim ? '3 2' : undefined}
       />
       <text x={x} y={y + fs * 0.35} textAnchor="middle" fontWeight={700} fontSize={fs} fill={dim ? '#7c8197' : INK}>
-        {name}
+        {spot.text ?? name}
       </text>
     </g>
   );

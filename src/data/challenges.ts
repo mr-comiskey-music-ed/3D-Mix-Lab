@@ -1,5 +1,8 @@
 import { withTrackColor } from '../utils/trackColors';
 import { Challenge, SoundBubble } from '../types';
+import { hzOfY } from '../stage/roomMath';
+
+const isGuitar = (b: SoundBubble) => /electric guitar/i.test(b.name);
 // The starting ("flawed") diagram for each challenge lives in challengeDiagrams.json,
 // so the in-app "Save problem diagram" tool can rewrite the diagrams without touching
 // the pass/fail checks below.
@@ -15,40 +18,35 @@ export const MIXING_CHALLENGES: Challenge[] = [
     subtitle: 'Slide 2 • Low-Mid Mud & Center Congestion',
     difficulty: 'Beginner',
     flawedDescription:
-      'Kick, 808, Synth Chords, and Electric Guitars are all piled directly on top of each other in the low-mids (Y: 20-38%), with wide Strings & Pads smothering the vocal range. With so many harmonic and low elements clashing, the mix turns into boomy, indistinct mud.',
+      "The low end is boomy and blurry. It's hard to tell the kick, 808, synth and guitars apart, and the whole mix feels thick and crowded.",
     taskGoal:
-      'Clean up the mud: Keep only the Kick and 808 anchored in the low foundation (Y ≤ 28%, |X| ≤ 10%). Lift the Synth Chords and Electric Guitars upward into the midrange (Y ≥ 42%) and pan the guitars wide (|X| ≥ 30%) so the vocals and groove can breathe.',
+      'Clean up the mud: keep only the Kick and 808 down in the Sub and Lows, right in the center. Lift the Synth Chords and both Electric Guitars up into the Mids, and pan the guitars to opposite sides so the vocals and groove can breathe.',
     targetStars: 3,
     initialBubbles: diagram('challenge-1'),
     requirements: [
       {
-        description: 'Low-end clarity: Only Kick and 808 remain below 28% frequency.',
+        description: 'Clear the mud: Synth Chords and both Electric Guitars sit up in the Mids (500 Hz or higher).',
         test: (bubbles) => {
-          const nonBass = bubbles.filter(
-            (b) => b.name !== 'Kick' && b.name !== '808' && b.category !== 'bass'
-          );
-          return nonBass.every((b) => b.y >= 38);
+          const lifted = bubbles.filter((b) => b.name === 'Synth Chords' || isGuitar(b));
+          return lifted.length >= 3 && lifted.every((b) => hzOfY(b.y) >= 450);
         },
-        hint: 'Drag the Synth Chords and Electric Guitars vertically upward into the midrange (Y ≥ 38%) to clear out the mud.',
+        hint: 'Drag the Synth Chords and both Electric Guitars up out of the Low-Mids and into the Mids.',
       },
       {
-        description: 'Stereo separation: Spread Electric Guitars wide (|X| ≥ 30%).',
+        description: 'Spread the guitars: one Electric Guitar about halfway left, the other about halfway right.',
         test: (bubbles) => {
-          const gL = bubbles.find((b) => b.name === 'Electric Guitar L');
-          const gR = bubbles.find((b) => b.name === 'Electric Guitar R');
-          if (!gL || !gR) return false;
-          return Math.abs(gL.x) >= 30 && Math.abs(gR.x) >= 30 && gL.x * gR.x < 0;
+          const g = bubbles.filter(isGuitar);
+          return g.some((b) => b.x <= -28) && g.some((b) => b.x >= 28);
         },
-        hint: 'Pan Electric Guitar L to the left (X ≤ -30%) and Electric Guitar R to the right (X ≥ +30%).',
+        hint: 'Pan one Electric Guitar at least halfway to the left and the other at least halfway to the right.',
       },
       {
-        description: 'Solid center anchor: Kick and 808 anchored in center (|X| ≤ 10%).',
+        description: 'Keep the foundation: Kick and 808 stay centered, down in the Sub and Lows.',
         test: (bubbles) => {
-          const kick = bubbles.find((b) => b.name === 'Kick');
-          const bass = bubbles.find((b) => b.name === '808');
-          return (kick ? Math.abs(kick.x) <= 10 : false) && (bass ? Math.abs(bass.x) <= 10 : false);
+          const low = bubbles.filter((b) => b.name === 'Kick' || b.name === '808');
+          return low.length === 2 && low.every((b) => Math.abs(b.x) <= 6 && hzOfY(b.y) <= 250);
         },
-        hint: 'Keep Kick and 808 centered (|X| ≤ 10%) so low frequencies have maximum mono power.',
+        hint: 'Keep the Kick and 808 in the center and below the Low-Mids (250 Hz) so the low end stays solid.',
       },
     ],
   },

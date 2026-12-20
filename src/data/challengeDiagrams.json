@@ -71,7 +71,7 @@
     },
     {
       "id": "c1-eguitar-l",
-      "name": "Electric Guitar L",
+      "name": "Electric Guitar",
       "category": "guitars",
       "color": "#eab308",
       "x": -22,
@@ -94,7 +94,7 @@
     },
     {
       "id": "c1-eguitar-r",
-      "name": "Electric Guitar R",
+      "name": "Electric Guitar",
       "category": "guitars",
       "color": "#d97706",
       "x": 22,
