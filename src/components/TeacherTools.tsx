@@ -56,8 +56,6 @@ export const TeacherTools: React.FC<TeacherToolsProps> = ({ mySongs, onLoadIntoM
     setImported({ name: sub.studentName, songs, slots: songs.map((_, i) => Math.min(i, 2)) });
   };
 
-  const panel = 'bg-slate-900/70 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-3';
-  const select = 'bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-indigo-500';
   const slotOptions = mySongs.map((s, i) => (
     <option key={i} value={i}>
       My Song {i + 1}
@@ -66,80 +64,77 @@ export const TeacherTools: React.FC<TeacherToolsProps> = ({ mySongs, onLoadIntoM
   ));
 
   return (
-    <div className="max-w-2xl mx-auto w-full">
-      {/* Import a code */}
-      <div className={panel}>
-        <div className="flex items-center gap-2 text-sky-400">
-          <Download className="w-4 h-4" />
-          <h3 className="font-bold text-sm text-white">Import a code</h3>
-        </div>
-        <p className="text-xs text-slate-400">
-          Paste any Turn In code to load its songs into your My 3 Songs. Imported songs are marked, and the mark shows on
-          the class list if they're turned in.
-        </p>
+    <div className="ml-card grid gap-3" style={{ padding: '18px 20px' }}>
+      <h3 className="ml-display flex items-center gap-2" style={{ fontSize: 17 }}>
+        <Download className="w-4 h-4" />
+        Import a code
+      </h3>
+      <p className="ml-muted" style={{ fontSize: 13, marginTop: -4 }}>
+        Paste any Turn In code to load its songs into your own My 3 Songs. Imported songs are marked, and the mark shows on
+        the class roster if they're turned in.
+      </p>
+      <div className="flex flex-col sm:flex-row gap-2.5">
         <textarea
           aria-label="Code to import"
           rows={2}
           value={code}
           onChange={(e) => setCode(e.target.value)}
           placeholder="Paste a VML2-... code"
-          className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs font-mono text-white focus:outline-none focus:border-indigo-500 resize-none"
+          className="ml-input flex-1 resize-none"
+          style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 11.5, padding: '8px 10px' }}
         />
-        <button
-          onClick={readCode}
-          disabled={!code.trim()}
-          className="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-xs disabled:opacity-50"
-        >
+        <button onClick={readCode} disabled={!code.trim()} className="ml-btn sm:self-start" style={{ padding: '6px 16px' }}>
           Read code
         </button>
-        {importError && (
-          <p className="text-xs text-rose-400 flex items-start gap-1.5">
-            <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" /> {importError}
-          </p>
-        )}
-        {imported && (
-          <div className="space-y-2 text-xs">
-            <p className="text-slate-400">
-              From <span className="text-white font-semibold">{imported.name}</span>:
-            </p>
-            {imported.songs.map((s, i) => (
-              <div key={i} className="flex flex-wrap items-center gap-2 bg-slate-950 border border-slate-800 rounded-lg p-2">
-                <span className="flex-1 min-w-[140px] truncate text-slate-200">
-                  Song {i + 1}: {songLabel(s)} <span className="text-slate-500">· {s.bubbles.length} instruments</span>
-                </span>
-                {s.bubbles.length > 0 || s.youtubeId ? (
-                  <>
-                    <select
-                      aria-label={`Slot for song ${i + 1}`}
-                      className={select}
-                      value={imported.slots[i]}
-                      onChange={(e) =>
-                        setImported({ ...imported, slots: imported.slots.map((v, j) => (j === i ? Number(e.target.value) : v)) })
-                      }
-                    >
-                      {slotOptions}
-                    </select>
-                    <button
-                      onClick={() => {
-                        // Marked as imported: it shows on the class list if it's turned in.
-                        if (load(imported.slots[i], { ...s, imported: true }, false)) {
-                          setNote(`Loaded into My Song ${imported.slots[i] + 1}. Open My 3 Songs to edit it.`);
-                        }
-                      }}
-                      className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold"
-                    >
-                      Load
-                    </button>
-                  </>
-                ) : (
-                  <span className="text-slate-600">empty</span>
-                )}
-              </div>
-            ))}
-            {note && <p className="text-emerald-400">{note}</p>}
-          </div>
-        )}
       </div>
+      {importError && (
+        <p className="ml-guide off flex items-start gap-1.5" style={{ display: 'flex', justifyContent: 'flex-start', padding: '6px 10px', fontSize: 12.5 }}>
+          <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" /> {importError}
+        </p>
+      )}
+      {imported && (
+        <div className="grid gap-2" style={{ fontSize: 12.5 }}>
+          <p>
+            From <b>{imported.name}</b>:
+          </p>
+          {imported.songs.map((s, i) => (
+            <div key={i} className="ml-inst flex flex-wrap items-center gap-2">
+              <span className="flex-1 min-w-[140px] truncate">
+                <b>Song {i + 1}:</b> {songLabel(s)} <span className="ml-muted">· {s.bubbles.length} sounds</span>
+              </span>
+              {s.bubbles.length > 0 || s.youtubeId ? (
+                <>
+                  <select
+                    aria-label={`Slot for song ${i + 1}`}
+                    className="ml-input"
+                    value={imported.slots[i]}
+                    onChange={(e) =>
+                      setImported({ ...imported, slots: imported.slots.map((v, j) => (j === i ? Number(e.target.value) : v)) })
+                    }
+                  >
+                    {slotOptions}
+                  </select>
+                  <button
+                    onClick={() => {
+                      // Marked as imported: it shows on the class list if it's turned in.
+                      if (load(imported.slots[i], { ...s, imported: true }, false)) {
+                        setNote(`Loaded into My Song ${imported.slots[i] + 1}. Open My 3 Songs to edit it.`);
+                      }
+                    }}
+                    className="ml-btn"
+                    style={{ background: 'var(--sun)' }}
+                  >
+                    Load
+                  </button>
+                </>
+              ) : (
+                <span className="ml-muted">empty</span>
+              )}
+            </div>
+          ))}
+          {note && <p className="ml-nudge">{note}</p>}
+        </div>
+      )}
     </div>
   );
 };

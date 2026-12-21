@@ -239,183 +239,169 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
             </button>
           </div>
         )}
-        {/* Teacher-only area: still the older styling (inverted to light), restyle later. */}
-        {teacherOpen && <div className="theme-invert ml-card overflow-hidden p-4 space-y-6" style={{ background: '#fff' }}>
-        <TeacherTools mySongs={mySongs} onLoadIntoMySong={onLoadIntoMySong} />
-
-        {/* Batch Roster Grader Section */}
         {teacherOpen && (
-        <div className="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-indigo-400">
-              <Users className="w-4 h-4" />
-              <h3 className="font-bold text-sm text-white">Batch Roster Grader (Whole Class)</h3>
-            </div>
-            {rosterRows.length > 0 && (
-              <div className="flex items-center gap-2">
-              <button
-                onClick={() => onReviewStudents(rosterRows, 0)}
-                className="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow transition"
-                title="Open each student's songs, one student at a time (← → to move between students)"
-              >
-                <Search className="w-3.5 h-3.5" />
-                <span>Review one by one</span>
-              </button>
-              <button
-                onClick={handleExportCSV}
-                className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow transition"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>Export Gradebook CSV</span>
-              </button>
-              </div>
-            )}
-          </div>
-
-          <p className="text-xs text-slate-400">
-            Paste multiple student codes at once (one per line, or pasted from a Google Classroom assignment submission list).
-          </p>
-
-          <div className="flex flex-col sm:flex-row gap-3">
-            <textarea
-              placeholder="Paste student submission codes here (e.g. VML-eyJzdHVkZW50...)..."
-              value={batchInput}
-              onChange={(e) => setBatchInput(e.target.value)}
-              rows={3}
-              className="flex-1 bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs font-mono text-white focus:outline-none focus:border-indigo-500 resize-none"
-            />
-            <button
-              onClick={handleProcessBatchRoster}
-              disabled={isWorking}
-              className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white font-bold text-xs flex items-center justify-center gap-1.5 shrink-0 shadow-lg shadow-indigo-600/30 transition"
-            >
-              <span>{isWorking ? 'Reading codes…' : 'Process Roster'}</span>
-            </button>
-          </div>
-
-          {/* What happened to everything that was pasted */}
-          {roster && (
-            <div className="text-xs space-y-1">
-              <p className="text-slate-300">
-                Read <span className="font-bold text-white">{roster.rows.length}</span> submission
-                {roster.rows.length === 1 ? '' : 's'}
-                {roster.duplicatesRemoved > 0 && (
-                  <span className="text-slate-400"> · skipped {roster.duplicatesRemoved} exact duplicate{roster.duplicatesRemoved === 1 ? '' : 's'}</span>
+          <div className="max-w-5xl mx-auto grid gap-3 w-full">
+            {/* Class roster: paste every student's code */}
+            <div className="ml-card grid gap-3" style={{ padding: '18px 20px' }}>
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <h3 className="ml-display flex items-center gap-2" style={{ fontSize: 17 }}>
+                  <Users className="w-4 h-4" />
+                  Class roster
+                </h3>
+                {rosterRows.length > 0 && (
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => onReviewStudents(rosterRows, 0)}
+                      className="ml-btn"
+                      title="Open each student's songs, one student at a time (← → to move between students)"
+                    >
+                      <Search className="w-3.5 h-3.5" />
+                      <span>Review one by one</span>
+                    </button>
+                    <button onClick={handleExportCSV} className="ml-btn">
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Export gradebook (CSV)</span>
+                    </button>
+                  </div>
                 )}
-                .
+              </div>
+              <p className="ml-muted" style={{ fontSize: 13, marginTop: -4 }}>
+                Paste all your students' codes at once: one per line, or copied straight from the Google Classroom submissions list.
               </p>
-              {roster.unreadable.length > 0 && (
-                <p className="text-amber-300 flex items-start gap-1.5">
-                  <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                  <span>
-                    Couldn't read {roster.unreadable.length} code{roster.unreadable.length === 1 ? '' : 's'} (cut off or edited):{' '}
-                    <span className="font-mono text-amber-200/80">{roster.unreadable.join(', ')}</span>. Ask
-                    {roster.unreadable.length === 1 ? ' that student' : ' those students'} to copy their code again.
-                  </span>
-                </p>
+
+              <div className="flex flex-col sm:flex-row gap-2.5">
+                <textarea
+                  placeholder="Paste student codes here (VML2-...)"
+                  value={batchInput}
+                  onChange={(e) => setBatchInput(e.target.value)}
+                  rows={3}
+                  className="ml-input flex-1 resize-none"
+                  style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 11.5, padding: '8px 10px' }}
+                />
+                <button
+                  onClick={handleProcessBatchRoster}
+                  disabled={isWorking}
+                  className="ml-primary sm:self-start disabled:opacity-60"
+                  style={{ width: 'auto', padding: '8px 18px', whiteSpace: 'nowrap' }}
+                >
+                  {isWorking ? 'Reading codes…' : 'Read codes'}
+                </button>
+              </div>
+
+              {/* What happened to everything that was pasted */}
+              {roster && (
+                <div className="grid gap-1" style={{ fontSize: 12.5 }}>
+                  <p>
+                    Read <b>{roster.rows.length}</b> submission{roster.rows.length === 1 ? '' : 's'}
+                    {roster.duplicatesRemoved > 0 && (
+                      <span className="ml-muted">
+                        {' '}· skipped {roster.duplicatesRemoved} exact duplicate{roster.duplicatesRemoved === 1 ? '' : 's'}
+                      </span>
+                    )}
+                    .
+                  </p>
+                  {roster.unreadable.length > 0 && (
+                    <p className="ml-guide off flex items-start gap-1.5" style={{ display: 'flex', justifyContent: 'flex-start', padding: '6px 10px', fontSize: 12.5 }}>
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                      <span>
+                        Couldn't read {roster.unreadable.length} code{roster.unreadable.length === 1 ? '' : 's'} (cut off or edited):{' '}
+                        <span style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 11 }}>{roster.unreadable.join(', ')}</span>. Ask
+                        {roster.unreadable.length === 1 ? ' that student' : ' those students'} to copy their code again.
+                      </span>
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {rosterRows.length > 0 && (
+                <div className="overflow-x-auto rounded-[14px]" style={{ border: '2px solid var(--ink)' }}>
+                  <table className="w-full text-left border-collapse" style={{ fontSize: 12.5 }}>
+                    <thead style={{ background: 'var(--tint)', borderBottom: '2px solid var(--ink)' }}>
+                      <tr className="text-[11px] uppercase tracking-wider">
+                        <th className="px-3 py-2">Student</th>
+                        <th className="px-3 py-2" title="My 3 Songs: songs with a link or MP3, a title, an artist and at least one sound">My songs</th>
+                        <th className="px-3 py-2" title="How much of the challenges is solved">Challenges</th>
+                        <th className="px-3 py-2">Status</th>
+                        <th className="px-3 py-2" title="Average final score on Diagram a Song">Diagram a Song</th>
+                        <th className="px-3 py-2">Turned in</th>
+                        <th className="px-3 py-2 text-right"></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rosterRows.map((row, idx) => {
+                        const songs = row.submission.mySongs || [];
+                        const done = songs.filter(isSongDone).length;
+                        const avg = songAverage(row.submission.songResults);
+                        return (
+                          <tr key={idx} className="hover:bg-[#f2f4fb]" style={{ borderTop: idx ? '1px solid #e1e3ec' : undefined }}>
+                            <td className="px-3 py-2">
+                              <b>{row.studentName}</b>
+                              {row.hasMultipleSubmissions && (
+                                <span className="ml-2 text-[11px] font-semibold" style={{ color: '#c0264f' }} title="This student submitted more than one code">
+                                  more than one code
+                                </span>
+                              )}
+                              {(row.flags || []).length > 0 && (
+                                <span className="block text-[11px] font-semibold" style={{ color: '#c0264f' }} title={row.flags!.join('\n')}>
+                                  ⚠ {row.flags!.length === 1 ? row.flags![0] : `${row.flags![0]} (+${row.flags!.length - 1} more)`}
+                                </span>
+                              )}
+                            </td>
+                            <td className="px-3 py-2 tabular-nums">
+                              <span
+                                title={songs
+                                  .map(
+                                    (s, i) =>
+                                      `Song ${i + 1}: ${s.title || '(no title)'}${s.artist ? ` — ${s.artist}` : ''}${
+                                        s.audioFile && !s.youtubeId ? ` (MP3: ${s.audioFile.name})` : ''
+                                      }`
+                                  )
+                                  .join('\n')}
+                                className={done === songs.length && done > 0 ? 'font-bold' : done ? '' : 'ml-muted'}
+                              >
+                                {done} / {songs.length || 3}
+                              </span>
+                            </td>
+                            <td className="px-3 py-2 tabular-nums font-bold">{row.percentage}%</td>
+                            <td className="px-3 py-2">
+                              <span
+                                className="px-2 rounded-full text-[11px] font-bold"
+                                style={{
+                                  border: '1.5px solid var(--ink)',
+                                  background: row.status === 'Perfect' ? 'var(--sun)' : row.status === 'Passed' ? 'var(--tint)' : '#fff',
+                                }}
+                              >
+                                {row.status}
+                              </span>
+                            </td>
+                            <td className="px-3 py-2 tabular-nums">
+                              {avg !== null ? (
+                                <span title={`${Object.keys(row.submission.songResults || {}).length} song(s) diagrammed`}>{avg}%</span>
+                              ) : (
+                                <span className="ml-muted">–</span>
+                              )}
+                            </td>
+                            <td className="px-3 py-2 ml-muted text-[11.5px] tabular-nums">
+                              {new Date(row.timestamp).toLocaleDateString()}{' '}
+                              {new Date(row.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            </td>
+                            <td className="px-3 py-2 text-right">
+                              <button onClick={() => onReviewStudents(rosterRows, idx)} className="ml-btn" style={{ padding: '1px 11px' }}>
+                                Review
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </div>
-          )}
 
-          {/* Roster Table */}
-          {rosterRows.length > 0 && (
-            <div className="mt-4 border border-slate-800 rounded-xl overflow-hidden">
-              <table className="w-full text-left text-xs border-collapse">
-                <thead className="bg-slate-950 text-slate-400 font-mono uppercase text-[10px] border-b border-slate-800">
-                  <tr>
-                    <th className="p-3">Student Name</th>
-                    <th className="p-3" title="My 3 Songs: songs with a YouTube link, title and at least one instrument">My Songs</th>
-                    <th className="p-3">Checks Passed</th>
-                    <th className="p-3">Grade %</th>
-                    <th className="p-3">Status</th>
-                    <th className="p-3" title="Average final score on Diagram a Song">Songs</th>
-                    <th className="p-3">Submitted At</th>
-                    <th className="p-3 text-right">Mix Diagram</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/80 bg-slate-900/40">
-                  {rosterRows.map((row, idx) => (
-                    <tr key={idx} className="hover:bg-slate-800/50 transition">
-                      <td className="p-3 font-semibold text-white">
-                        {row.studentName}
-                        {row.hasMultipleSubmissions && (
-                          <span className="ml-2 text-[10px] font-normal text-amber-300" title="This student submitted more than one code">
-                            more than one code
-                          </span>
-                        )}
-                        {(row.flags || []).length > 0 && (
-                          <span className="block text-[10px] font-normal text-rose-300" title={row.flags!.join('\n')}>
-                            ⚠ {row.flags!.length === 1 ? row.flags![0] : `${row.flags![0]} (+${row.flags!.length - 1} more)`}
-                          </span>
-                        )}
-                      </td>
-                      <td className="p-3 font-mono text-slate-300">
-                        {(() => {
-                          const songs = row.submission.mySongs || [];
-                          const done = songs.filter(isSongDone).length;
-                          return (
-                            <span
-                              title={songs
-                                .map(
-                                  (s, i) =>
-                                    `Song ${i + 1}: ${s.title || '(no title)'}${s.artist ? ` — ${s.artist}` : ''}${
-                                      s.audioFile && !s.youtubeId ? ` (MP3: ${s.audioFile.name})` : ''
-                                    }`
-                                )
-                                .join('\n')}
-                              className={done === songs.length && done > 0 ? 'text-emerald-300 font-bold' : done ? 'text-amber-300' : 'text-slate-600'}
-                            >
-                              {done} / {songs.length || 3}
-                            </span>
-                          );
-                        })()}
-                      </td>
-                      <td className="p-3 text-amber-300 font-mono font-bold">
-                        {row.totalStars} / {row.maxStars}
-                      </td>
-                      <td className="p-3 font-mono text-slate-300">{row.percentage}%</td>
-                      <td className="p-3">
-                        <span
-                          className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${
-                            row.status === 'Perfect'
-                              ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                              : row.status === 'Passed'
-                              ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40'
-                              : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
-                          }`}
-                        >
-                          {row.status}
-                        </span>
-                      </td>
-                      <td className="p-3 font-mono text-slate-300">
-                        {songAverage(row.submission.songResults) !== null ? (
-                          <span title={`${Object.keys(row.submission.songResults || {}).length} song(s) diagrammed`}>
-                            {songAverage(row.submission.songResults)}%
-                          </span>
-                        ) : (
-                          <span className="text-slate-600">–</span>
-                        )}
-                      </td>
-                      <td className="p-3 text-slate-400 text-[11px] font-mono">
-                        {new Date(row.timestamp).toLocaleDateString()} {new Date(row.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                      </td>
-                      <td className="p-3 text-right">
-                        <button
-                          onClick={() => onReviewStudents(rosterRows, idx)}
-                          className="px-2.5 py-1 rounded bg-slate-800 hover:bg-indigo-600 text-slate-300 hover:text-white font-medium text-xs transition"
-                        >
-                          Review
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
+            <TeacherTools mySongs={mySongs} onLoadIntoMySong={onLoadIntoMySong} />
+          </div>
         )}
-        </div>}
       </div>
     </div>
   );
