@@ -26,48 +26,57 @@ interface InteractiveTourStep extends TourStep {
 
 const TOUR_STEPS: InteractiveTourStep[] = [
   {
-    targetId: 'mix-diagram-stage',
-    badge: 'Acoustic Stage Canvas',
-    title: '1. The Mix Stage & Graph Paper Canvas',
-    subtitle: 'X = Pan, Y = Frequency, Z = Room Depth',
+    targetId: 'my-songs-bar',
+    badge: 'Your songs',
+    title: 'Pick your song',
+    subtitle: 'Song 1, 2 or 3',
     content:
-      'The Mix Stage models acoustic space with an authentic Graph Paper background. Toggle between Blueprint, Charcoal Grid, and Parchment styles. Frequency runs vertically (20Hz sub to 20kHz air), stereo panning runs horizontally (-100 Left to +100 Right), and acoustic depth Z extends back into the room.',
+      "Choose a song tab, paste the song's YouTube link and type the title and artist. If YouTube is blocked at school, use an MP3 instead. The play button at the bottom plays the song while you work.",
     preferredPosition: 'bottom',
   },
   {
     targetId: 'palette-panel',
-    badge: 'Instrument Palette',
-    title: '2. Adding Instruments & Default Positioning',
-    subtitle: 'Pre-Engineered Stems & Custom Tracks',
+    badge: 'Instruments',
+    title: 'Add what you hear',
+    subtitle: 'One bubble for each sound',
     content:
-      'Add drums, bass, vocals, guitars, synths, and FX from the palette or create custom instruments. Every newly added instrument defaults to Pan 0 (dead center), Frequency 60%, and an initial 90px wide by 70px tall size.',
+      "Listen, and add each instrument you hear with its + button (or drag it onto the stage). Can't find it? Make a custom instrument at the bottom.",
     preferredPosition: 'right',
   },
   {
-    targetId: 'inspector-panel',
-    badge: 'Track Inspector & DSP',
-    title: '3. Physical Dimensions & DSP Modifiers',
-    subtitle: 'Up to 600px Width · 100% Volume = 240×200px',
+    targetId: 'mix-diagram-stage',
+    badge: 'The room',
+    title: 'Place it in the room',
+    subtitle: 'X = pan · Y = frequency · Z = depth',
     content:
-      'Select any bubble to adjust physical width (stereo spread) up to 600px and height up to 300px. At 100% volume and 0% Z, the standard size is 240×200px. Distortion creates spiky TV static glitch tearing, while Reverb generates a dramatic luminous glow and aquatic water-like blur.',
+      'Left to right is pan. Bottom to top is frequency: low sounds sit low, high sounds sit high. Front to back is depth: louder sounds are closer. Drag a bubble to move it, or drag its edges to resize it. Switch between Front, Bird\'s-Eye and 3D at the top.',
+    preferredPosition: 'bottom',
+  },
+  {
+    targetId: 'inspector-panel',
+    badge: 'Sound editor',
+    title: 'Fine-tune the sound',
+    subtitle: 'Size and character',
+    content:
+      'Width is how spread out the sound is. Frequency range is how much of the low-to-high range it covers. Distortion gives the bubble a spiky edge, and reverb leaves a blurry trail toward the back wall. The yellow box tells you where that instrument usually sits.',
     preferredPosition: 'left',
   },
   {
     targetId: 'arrangement-timeline-drawer',
-    badge: 'Arrangement Timeline',
-    title: '4. Arrangement Timeline',
-    subtitle: 'Time-Synchronized Instrument Activation',
+    badge: 'Timeline',
+    title: 'When does each part play?',
+    subtitle: 'Parts come in and drop out',
     content:
-      'The timeline arranges when each instrument enters and drops out across the song. Drag and resize region blocks to create dynamic arrangements. Active instruments glow on stage, while silent sections dim to ghosted opacity.',
+      'Drag and resize the blocks to show when each part plays. Bubbles fade out on the stage when their part is silent.',
     preferredPosition: 'top',
   },
   {
     targetId: 'app-header',
-    badge: 'Global Controls & Workflow',
-    title: '5. Diagnostic Challenges & Camera Perspectives',
-    subtitle: 'Switch Views, Earn Stars & Export Grade Reports',
+    badge: 'The tabs',
+    title: 'Everything else',
+    subtitle: 'Diagram a Song · Challenges · Examples · Turn In',
     content:
-      'Switch camera angles between Front View (EQ & Pan), 3D Room Perspective, and Top View (Bird’s Eye). Complete the 5 Diagnostic Mixing Challenges to earn up to 15 Stars, and export an encrypted assignment verification code for your audio instructor!',
+      'Diagram a Song: diagram a song your teacher picked, then see how close you got. Challenges: fix a mix that sounds wrong. Examples: explore finished mixes. When you\'re done, go to Turn In, make your code and paste it into Google Classroom.',
     preferredPosition: 'bottom',
   },
 ];
