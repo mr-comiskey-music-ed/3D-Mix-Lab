@@ -103,6 +103,10 @@ export interface StudentSubmission {
   songResults?: Record<string, import('./utils/songMatch').SongResult>;
   /** "My 3 Songs": the student's own songs, each with its own diagram. */
   mySongs?: MySong[];
+  /** The assignment the student was working from (from the teacher's link). */
+  assignment?: import('./utils/assignment').Assignment;
+  /** Challenges the student checked at least once, even at 0%. */
+  challengesTried?: string[];
 }
 
 /** One of a student's own songs ("My 3 Songs"): which song it is, and their diagram of it. */
@@ -136,7 +140,12 @@ export interface RosterStudentRow {
   totalStars: number;
   maxStars: number;
   percentage: number;
-  status: 'Passed' | 'Needs Review' | 'Perfect';
+  /** Done = every assigned part attempted. */
+  status: 'Done' | 'Missing parts';
+  /** Parts of the assignment, each with its score. */
+  parts?: import('./utils/assignment').PartResult[];
+  /** Turned in under a different assignment than most of the class. */
+  otherAssignment?: boolean;
   rawCode: string;
   submission: StudentSubmission;
   /** True when the same student name appears with more than one different code. */

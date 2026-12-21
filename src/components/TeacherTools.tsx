@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
-import { Download, AlertCircle } from 'lucide-react';
+import { Download, AlertCircle, Link2 } from 'lucide-react';
+import { Assignment, FULL_ASSIGNMENT, assignmentLink } from '../utils/assignment';
+import { DIAGRAM_SONGS } from '../data/diagramSongs';
+import { MIXING_CHALLENGES } from '../data/challenges';
 import { MySong } from '../types';
 import { decodeStudentSubmission } from '../utils/serialization';
 
@@ -134,6 +137,136 @@ export const TeacherTools: React.FC<TeacherToolsProps> = ({ mySongs, onLoadIntoM
           ))}
           {note && <p className="ml-nudge">{note}</p>}
         </div>
+      )}
+    </div>
+  );
+};
+
+/**
+ * Build an assignment link: students who open it are graded only on what's ticked here.
+ * The choices ride along inside each student's Turn In code.
+ */
+export const AssignmentBuilder: React.FC = () => {
+  const [a, setA] = useState<Assignment>({ ...FULL_ASSIGNMENT, title: '', diagramSongs: [], challenges: [], mySongs: 3 });
+  const [copied, setCopied] = useState(false);
+  const set = (patch: Partial<Assignment>) => {
+    setA((prev) => ({ ...prev, ...patch }));
+    setCopied(false);
+  };
+  const toggle = (key: 'diagramSongs' | 'challenges', id: string) =>
+    set({ [key]: a[key].includes(id) ? a[key].filter((x) => x !== id) : [...a[key], id] } as Partial<Assignment>);
+  const ready = a.title.trim() && (a.mySongs > 0 || a.diagramSongs.length > 0 || a.challenges.length > 0);
+  const link = ready ? assignmentLink({ ...a, title: a.title.trim() }) : '';
+  const check = (on: boolean) => ({
+    width: 18,
+    height: 18,
+    borderRadius: 6,
+    border: '2px solid var(--ink)',
+    background: on ? 'var(--sun)' : '#fff',
+    display: 'grid',
+    placeItems: 'center',
+    fontSize: 11,
+    fontWeight: 900,
+    flex: 'none' as const,
+  });
+  const Box = ({ on, label, onClick }: { on: boolean; label: string; onClick: () => void }) => (
+    <button type="button" onClick={onClick} className="flex items-center gap-2 text-left" style={{ fontSize: 13 }} aria-pressed={on}>
+      <span style={check(on)}>{on ? '✓' : ''}</span>
+      <span>{label}</span>
+    </button>
+  );
+
+  return (
+    <div className="ml-card grid gap-3" style={{ padding: '18px 20px' }}>
+      <h3 className="ml-display flex items-center gap-2" style={{ fontSize: 17 }}>
+        <Link2 className="w-4 h-4" />
+        Make an assignment link
+      </h3>
+      <p className="ml-muted" style={{ fontSize: 13, marginTop: -4 }}>
+        Students who open the link are graded only on what you tick here. Anything they start counts for at least 50%;
+        parts they never start count 0. Post the link in Google Classroom.
+      </p>
+
+      <label className="grid gap-1">
+        <span className="font-bold" style={{ fontSize: 13 }}>Assignment name</span>
+        <input
+          className="ml-input"
+          style={{ padding: '7px 10px' }}
+          value={a.title}
+          maxLength={80}
+          placeholder="e.g. Unit 2: Mixing in 3D"
+          onChange={(e) => set({ title: e.target.value })}
+        />
+      </label>
+
+      <div className="grid sm:grid-cols-3 gap-4">
+        <div className="grid gap-2 content-start">
+          <b style={{ fontSize: 13 }}>My 3 Songs</b>
+          <label className="flex items-center gap-2" style={{ fontSize: 13 }}>
+            Songs to diagram
+            <select className="ml-input" value={a.mySongs} onChange={(e) => set({ mySongs: Number(e.target.value) })}>
+              {[0, 1, 2, 3].map((n) => (
+                <option key={n} value={n}>
+                  {n === 0 ? 'None' : n}
+                </option>
+              ))}
+            </select>
+          </label>
+          {a.mySongs > 0 && (
+            <label className="flex items-center gap-2" style={{ fontSize: 13 }}>
+              Sounds for full credit
+              <input
+                type="number"
+                min={1}
+                max={20}
+                className="ml-input w-16"
+                value={a.minSounds}
+                onChange={(e) => set({ minSounds: Math.max(1, Math.min(20, Number(e.target.value) || 1)) })}
+              />
+            </label>
+          )}
+        </div>
+
+        <div className="grid gap-2 content-start">
+          <b style={{ fontSize: 13 }}>Diagram a Song</b>
+          {DIAGRAM_SONGS.map((s) => (
+            <Box key={s.id} on={a.diagramSongs.includes(s.id)} label={`${s.title}${s.artist ? ` — ${s.artist}` : ''}`} onClick={() => toggle('diagramSongs', s.id)} />
+          ))}
+        </div>
+
+        <div className="grid gap-2 content-start">
+          <b style={{ fontSize: 13 }}>Challenges</b>
+          {MIXING_CHALLENGES.map((c, i) => (
+            <Box key={c.id} on={a.challenges.includes(c.id)} label={`#${i + 1} ${c.title.split(': ')[1] || c.title}`} onClick={() => toggle('challenges', c.id)} />
+          ))}
+          {a.challenges.length > 0 && (
+            <div className="pt-1">
+              <Box on={a.explain} label='"Explain your fix" counts (20% of each challenge)' onClick={() => set({ explain: !a.explain })} />
+            </div>
+          )}
+        </div>
+      </div>
+
+      {ready ? (
+        <div className="flex flex-col sm:flex-row gap-2.5 items-stretch">
+          <input readOnly className="ml-input flex-1" style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 11.5, padding: '7px 10px' }} value={link} onFocus={(e) => e.target.select()} />
+          <button
+            className="ml-primary"
+            style={{ width: 'auto', padding: '7px 18px', whiteSpace: 'nowrap' }}
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(link);
+                setCopied(true);
+              } catch {
+                /* the box is selectable as a fallback */
+              }
+            }}
+          >
+            {copied ? 'Copied!' : 'Copy link'}
+          </button>
+        </div>
+      ) : (
+        <p className="ml-muted" style={{ fontSize: 12.5 }}>Name the assignment and pick at least one part to get a link.</p>
       )}
     </div>
   );

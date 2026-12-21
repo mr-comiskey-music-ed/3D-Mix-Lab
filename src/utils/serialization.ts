@@ -1,3 +1,4 @@
+import { Assignment, packAssignment, unpackAssignment, gradeSubmission, FULL_ASSIGNMENT } from './assignment';
 import { refreshTrackColor } from './trackColors';
 import { SoundBubble, StudentSubmission, RosterStudentRow, TimelineRegion, MySong } from '../types';
 import { MIXING_CHALLENGES } from '../data/challenges';
@@ -123,6 +124,8 @@ function unpackBubbleRaw(row: PackedBubble, i: number, duration: number, idPrefi
 export interface SubmissionExtras {
   explanations?: Record<string, string>;
   songResults?: Record<string, SongResult>;
+  assignment?: Assignment | null;
+  challengesTried?: string[];
 }
 
 /** A song's length as far as its diagram knows: where its last region ends. */
@@ -187,6 +190,9 @@ export async function encodeStudentSubmission(
       ])
     );
   }
+  if (extras.assignment) packed.a = packAssignment(extras.assignment);
+  const tried = CHALLENGE_IDS.map((id, i) => (extras.challengesTried?.includes(id) ? i : -1)).filter((i) => i >= 0);
+  if (tried.length) packed.ct = tried;
   const json = JSON.stringify(packed);
   return `${PREFIX_V2}${bytesToBase64Url(await compress(json))}.${hash(json)}`;
 }
@@ -272,6 +278,9 @@ async function decodeV2(code: string): Promise<DecodeResult> {
         };
       }
     }
+    const assignment = unpackAssignment(p.a);
+    if (assignment) submission.assignment = assignment;
+    if (Array.isArray(p.ct)) submission.challengesTried = p.ct.map((i: number) => CHALLENGE_IDS[i]).filter(Boolean);
     return { success: true, isValidSignature: true, submission };
   } catch (err) {
     return { success: false, error: `Couldn't read this code: ${(err as Error).message}` };
@@ -338,10 +347,11 @@ export interface RosterParseResult {
 }
 
 function toRow(sub: StudentSubmission, rawCode: string): RosterStudentRow {
-  const percentage = Math.round((sub.totalStars / (sub.maxStars || MAX_STARS)) * 100);
-  const status: RosterStudentRow['status'] =
-    sub.totalStars === sub.maxStars ? 'Perfect' : percentage < 70 ? 'Needs Review' : 'Passed';
+  const g = gradeSubmission(sub);
+  const percentage = g.percent;
+  const status: RosterStudentRow['status'] = g.missing ? 'Missing parts' : 'Done';
   return {
+    parts: g.parts,
     studentName: sub.studentName,
     timestamp: sub.timestamp,
     totalStars: sub.totalStars,
@@ -426,6 +436,13 @@ export async function parseBatchRoster(batchInput: string): Promise<RosterParseR
   rows.forEach((r) => (r.hasMultipleSubmissions = (counts.get(key(r)) || 0) > 1));
   flagCopies(rows);
 
+  // Codes made under a different assignment than most of the class (e.g. an edited link).
+  const keyOf = (r: RosterStudentRow) => JSON.stringify(packAssignment(r.submission.assignment || FULL_ASSIGNMENT));
+  const tally = new Map<string, number>();
+  rows.forEach((r) => tally.set(keyOf(r), (tally.get(keyOf(r)) || 0) + 1));
+  const common = [...tally.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+  if (tally.size > 1) rows.forEach((r) => (r.otherAssignment = keyOf(r) !== common));
+
   rows.sort((a, b) => a.studentName.localeCompare(b.studentName) || b.timestamp.localeCompare(a.timestamp));
   return { rows, unreadable, duplicatesRemoved };
 }
@@ -439,7 +456,7 @@ export function generateRosterCSV(rows: RosterStudentRow[]): string {
   const songHeaders = DIAGRAM_SONGS.flatMap((t) => [`Diagram a Song: ${t.title} first check %`, `Diagram a Song: ${t.title} final %`]);
   const explainHeaders = MIXING_CHALLENGES.map((c) => `${c.title.split(':')[0].replace('Challenge ', 'Ch. ')} explanation`);
   const mySongHeaders = [1, 2, 3].flatMap((n) => [`My Song ${n} title`, `My Song ${n} artist`, `My Song ${n} link`, `My Song ${n} instruments`]);
-  const headers = ['Student Name', 'My Songs done', ...mySongHeaders, ...songHeaders, ...challengeHeaders, 'Checks Passed', 'Total Checks', 'Challenges %', 'Status', 'Submitted', 'Flags', ...explainHeaders];
+  const headers = ['Student Name', 'My Songs done', ...mySongHeaders, ...songHeaders, ...challengeHeaders, 'Assignment', 'Grade %', 'Status', 'Not started', 'Submitted', 'Flags', ...explainHeaders];
   const isDone = (s?: MySong) => !!(s && isSongDone(s));
   const lines = rows.map((r) =>
     [
@@ -462,10 +479,10 @@ export function generateRosterCSV(rows: RosterStudentRow[]): string {
       ...CHALLENGE_IDS.map((id) =>
         r.submission.version === '2' ? challengePercent(id, r.submission.challengeScores?.[id] ?? 0) : ''
       ),
-      r.totalStars,
-      r.maxStars,
-      `${r.percentage}%`,
+      (r.submission.assignment || FULL_ASSIGNMENT).title,
+      r.percentage,
       r.status,
+      (r.parts || []).filter((p) => !p.attempted).map((p) => p.label).join('; '),
       new Date(r.timestamp).toLocaleString(),
       (r.flags || []).join('; '),
       ...CHALLENGE_IDS.map((id) => r.submission.explanations?.[id] ?? ''),

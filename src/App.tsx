@@ -12,6 +12,7 @@ import {
 } from './types';
 import { useMixHistory, CommitOptions } from './hooks/useMixHistory';
 import { loadJSON, saveJSON } from './utils/storage';
+import { Assignment, ASSIGNMENT_PARAM, assignmentSummary, packAssignment, readAssignmentParam, unpackAssignment } from './utils/assignment';
 import { RosterParseResult } from './utils/serialization';
 import { ReviewBar } from './components/ReviewBar';
 import { DiagramSongView } from './components/DiagramSongView';
@@ -41,6 +42,8 @@ const MY_SONGS_KEY = 'mySongs:v1';
 export const MY_SONG_COUNT = 3;
 // v2 = checks passed per challenge (v1 stored stars and is no longer read)
 const SCORES_KEY = 'scores:v2';
+const TRIED_KEY = 'challenges-tried:v1';
+const ASSIGNMENT_KEY = 'assignment:v1';
 const EXPLAIN_KEY = 'explanations:v1';
 const SONG_RESULTS_KEY = 'songResults:v1';
 
@@ -180,6 +183,23 @@ export default function App() {
   useEffect(() => {
     saveJSON(SCORES_KEY, challengeScores);
   }, [challengeScores]);
+
+  // Challenges checked at least once (a 0% check still counts as an attempt for grading).
+  const [challengesTried, setChallengesTried] = useState<string[]>(() => loadJSON(TRIED_KEY, []));
+  useEffect(() => saveJSON(TRIED_KEY, challengesTried), [challengesTried]);
+
+  // The teacher's assignment, from an assignment link (?assignment=...). Kept until another link is opened.
+  const [assignment, setAssignment] = useState<Assignment | null>(() => {
+    const fromLink = readAssignmentParam(window.location.search);
+    if (fromLink) {
+      saveJSON(ASSIGNMENT_KEY, packAssignment(fromLink));
+      const url = new URL(window.location.href);
+      url.searchParams.delete(ASSIGNMENT_PARAM);
+      window.history.replaceState(null, '', url.toString());
+      return fromLink;
+    }
+    return unpackAssignment(loadJSON(ASSIGNMENT_KEY, null));
+  });
 
   // "Explain your fix" answers per challenge (go into the submission code)
   const [explanations, setExplanations] = useState<Record<string, string>>(() => loadJSON(EXPLAIN_KEY, {}));
@@ -1045,7 +1065,18 @@ export default function App() {
           setIsTourOpen(true);
         }}
         challengePercent={challengePercent}
-      />
+      >
+        {assignment && activeTab !== 'grader' && (
+          <button
+            className="ml-pill hidden lg:inline-flex"
+            style={{ background: 'var(--sun)', color: 'var(--ink)', borderColor: 'var(--ink)' }}
+            onClick={() => setActiveTab('grader')}
+            title={`Your assignment: ${assignmentSummary(assignment)}. Click to see what's left.`}
+          >
+            <span className="truncate max-w-[180px]">{assignment.title}</span>
+          </button>
+        )}
+      </Header>
 
       {/* 2. Main Content Area */}
       <main className="flex-1 flex overflow-hidden relative">
@@ -1192,12 +1223,13 @@ export default function App() {
             theme={theme}
             currentTime={currentTime}
             challengeScores={challengeScores}
-            onUpdateScore={(id, passed) =>
+            onUpdateScore={(id, passed) => {
               setChallengeScores((prev) => ({
                 ...prev,
                 [id]: Math.max(prev[id] || 0, passed),
-              }))
-            }
+              }));
+              setChallengesTried((prev) => (prev.includes(id) ? prev : [...prev, id]));
+            }}
             explanations={explanations}
             onExplanationChange={(id, text) => setExplanations((prev) => ({ ...prev, [id]: text }))}
           />
@@ -1239,6 +1271,8 @@ export default function App() {
             onReviewStudents={startReview}
             explanations={explanations}
             songResults={songResults}
+            assignment={assignment}
+            challengesTried={challengesTried}
           />
         )}
       </main>

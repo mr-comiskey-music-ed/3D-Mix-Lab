@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { MySong, StudentSubmission, RosterStudentRow, ThemeMode } from '../types';
 import { isSongDone, isSongStarted } from './MySongsBar';
 import { needsSongName } from '../utils/mySongs';
-import { TeacherTools } from './TeacherTools';
+import { TeacherTools, AssignmentBuilder } from './TeacherTools';
+import { Assignment, gradeAgainst, listeningPrompts, assignmentSummary, FULL_ASSIGNMENT } from '../utils/assignment';
 import {
   encodeStudentSubmission,
   decodeStudentSubmission,
@@ -48,6 +49,9 @@ interface GradeReportViewProps {
   /** Student's "Explain your fix" answers and "Diagram a Song" results, included in the code. */
   explanations: Record<string, string>;
   songResults: Record<string, SongResult>;
+  /** The assignment from the teacher's link (null = none opened: everything counts). */
+  assignment?: Assignment | null;
+  challengesTried?: string[];
 }
 
 /** Average final match across the songs a student diagrammed (null if none). */
@@ -68,6 +72,8 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
   onReviewStudents,
   explanations,
   songResults,
+  assignment = null,
+  challengesTried = [],
 }) => {
   const [studentName, setStudentName] = useState('');
   const [generatedCode, setGeneratedCode] = useState<string | null>(null);
@@ -93,6 +99,8 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
     const code = await encodeStudentSubmission(studentName.trim(), challengeScores, mySongs, {
       explanations,
       songResults,
+      assignment,
+      challengesTried,
     });
     setGeneratedCode(code);
     setHasCopied(false);
@@ -135,8 +143,66 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
         <div className="ml-card" style={{ padding: '20px 22px' }}>
           <h2 className="ml-display" style={{ fontSize: 20 }}>Turn in your work</h2>
           <p className="ml-muted mt-1" style={{ fontSize: 13 }}>
-            Makes one code with your 3 song diagrams, your Diagram a Song results and your challenges. Paste it into Google Classroom.
+            Makes one code with your work for this assignment. Paste it into Google Classroom.
           </p>
+
+          {/* The assignment: what counts, and how far along each part is */}
+          {(() => {
+            const a = assignment || FULL_ASSIGNMENT;
+            const g = gradeAgainst(a, { mySongs, songResults, challengeScores, challengesTried, explanations });
+            const counted = new Set(
+              g.parts.filter((p) => p.kind === 'song' && p.attempted).map((p) => Number((p.label.match(/My Song (\d)/) || [])[1]) - 1)
+            );
+            const prompts = mySongs
+              .map((s, i) => ({ i, list: a.mySongs ? listeningPrompts(s, a.minSounds) : [] }))
+              .filter((x) => x.list.length && counted.has(x.i));
+            return (
+              <div className="grid gap-2 mt-4">
+                <div className="flex items-baseline justify-between gap-2">
+                  <h3 className="ml-display" style={{ fontSize: 15 }}>{assignment ? assignment.title : 'No assignment link opened'}</h3>
+                  <span className="ml-muted" style={{ fontSize: 12 }}>{assignment ? assignmentSummary(assignment) : 'everything counts'}</span>
+                </div>
+                <ul className="grid gap-1.5">
+                  {g.parts.map((p, i) => {
+                    const done = p.raw >= 90;
+                    return (
+                      <li key={i} className="ml-inst flex items-center justify-between gap-2" style={{ fontSize: 12.5 }}>
+                        <span className="flex items-center gap-2 min-w-0">
+                          <span
+                            className="w-4 h-4 rounded-full shrink-0 grid place-items-center text-[10px] font-black"
+                            style={{ border: '2px solid var(--ink)', background: done ? 'var(--sun)' : p.attempted ? 'var(--tint)' : '#fff' }}
+                          >
+                            {done ? '✓' : ''}
+                          </span>
+                          <span className="truncate font-semibold">{p.label}</span>
+                        </span>
+                        <span className="shrink-0 ml-muted">
+                          {!p.attempted ? 'Not started' : done ? 'Done' : `${p.raw}%`}
+                          {p.note ? ` · ${p.note}` : ''}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {prompts.length > 0 && (
+                  <div className="ml-nudge grid gap-1" style={{ fontSize: 12.5 }}>
+                    <b>Listen again</b>
+                    {prompts.map(({ i, list }) => (
+                      <div key={i}>
+                        <span className="font-semibold">Song {i + 1}:</span>{' '}
+                        {list.map((t, j) => (
+                          <span key={j} className="block pl-3">→ {t}</span>
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <p className="ml-muted" style={{ fontSize: 11.5 }}>
+                  Anything you start counts for at least half credit, so try every part.
+                </p>
+              </div>
+            );
+          })()}
 
           <form onSubmit={handleGenerateSubmission} className="grid gap-3 mt-4">
             <label className="grid gap-1">
@@ -152,51 +218,17 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
               />
             </label>
 
-            <div className="ml-nudge grid gap-1.5" style={{ fontSize: 13 }}>
-              {mySongs.map((s, i) => (
-                <div key={i} className="flex justify-between gap-3">
-                  <span className="truncate">
-                    <b>Song {i + 1}:</b> {s.title.trim() ? `${s.title.trim()}${s.artist.trim() ? ` — ${s.artist.trim()}` : ''}` : <span className="ml-muted">no title yet</span>}
-                  </span>
-                  <span className="shrink-0 font-semibold" style={{ color: isSongDone(s) ? 'var(--cobalt)' : undefined }}>
-                    {isSongDone(s) ? '✓ ' : ''}
-                    {s.bubbles.length} {s.bubbles.length === 1 ? 'sound' : 'sounds'}
-                    {s.youtubeId ? '' : s.audioFile ? ' · MP3' : isSongStarted(s) ? ' · no song' : ''}
-                  </span>
-                </div>
-              ))}
-              {mySongs.some(needsSongName) && (
-                <p className="flex items-center gap-1.5 font-semibold" style={{ fontSize: 12 }}>
-                  <span className="ml-dot" />
-                  Add the song title and artist for{' '}
-                  {mySongs
-                    .map((s, i) => (needsSongName(s) ? `Song ${i + 1}` : ''))
-                    .filter(Boolean)
-                    .join(' and ')}{' '}
-                  so your teacher knows which song it is.
-                </p>
-              )}
-              {mySongs.some((s) => isSongStarted(s) && !isSongDone(s)) && (
-                <p className="ml-muted" style={{ fontSize: 12 }}>
-                  A song counts as done once it has a YouTube link or MP3, a title, an artist and at least one sound. You can still turn in what you have.
-                </p>
-              )}
-              <div className="flex justify-between pt-1.5" style={{ borderTop: '1.5px solid var(--ink)' }}>
-                <span>Challenges</span>
-                <b>{gradePercentage}% solved</b>
-              </div>
-              <div className="flex justify-between">
-                <span>Explanations written</span>
-                <b>{Object.values(explanations).filter((t) => String(t || '').trim()).length}</b>
-              </div>
-              <div className="flex justify-between">
-                <span>Songs diagrammed</span>
-                <b>
-                  {Object.keys(songResults).length}
-                  {songAverage(songResults) !== null ? ` (avg ${songAverage(songResults)}% match)` : ''}
-                </b>
-              </div>
-            </div>
+            {mySongs.some(needsSongName) && (
+              <p className="flex items-center gap-1.5 font-semibold" style={{ fontSize: 12.5 }}>
+                <span className="ml-dot" />
+                Add the song title and artist for{' '}
+                {mySongs
+                  .map((s, i) => (needsSongName(s) ? `Song ${i + 1}` : ''))
+                  .filter(Boolean)
+                  .join(' and ')}{' '}
+                so your teacher knows which song it is.
+              </p>
+            )}
 
             <button type="submit" className="ml-primary">
               Make my code
@@ -241,6 +273,8 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
         )}
         {teacherOpen && (
           <div className="max-w-5xl mx-auto grid gap-3 w-full">
+            <AssignmentBuilder />
+
             {/* Class roster: paste every student's code */}
             <div className="ml-card grid gap-3" style={{ padding: '18px 20px' }}>
               <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -319,9 +353,9 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
                     <thead style={{ background: 'var(--tint)', borderBottom: '2px solid var(--ink)' }}>
                       <tr className="text-[11px] uppercase tracking-wider">
                         <th className="px-3 py-2">Student</th>
-                        <th className="px-3 py-2" title="My 3 Songs: songs with a link or MP3, a title, an artist and at least one sound">My songs</th>
-                        <th className="px-3 py-2" title="How much of the challenges is solved">Challenges</th>
+                        <th className="px-3 py-2" title="Graded only on what the student's assignment link asked for. Anything started counts at least 50%.">Grade</th>
                         <th className="px-3 py-2">Status</th>
+                        <th className="px-3 py-2" title="My 3 Songs: songs with a link or MP3, a title, an artist and at least one sound">My songs</th>
                         <th className="px-3 py-2" title="Average final score on Diagram a Song">Diagram a Song</th>
                         <th className="px-3 py-2">Turned in</th>
                         <th className="px-3 py-2 text-right"></th>
@@ -341,11 +375,28 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
                                   more than one code
                                 </span>
                               )}
+                              {row.otherAssignment && (
+                                <span className="block text-[11px] font-semibold" style={{ color: '#c0264f' }} title="This code was made under a different assignment than most of the class. Check the student opened the right link.">
+                                  ⚠ different assignment: {(row.submission.assignment || FULL_ASSIGNMENT).title}
+                                </span>
+                              )}
                               {(row.flags || []).length > 0 && (
                                 <span className="block text-[11px] font-semibold" style={{ color: '#c0264f' }} title={row.flags!.join('\n')}>
                                   ⚠ {row.flags!.length === 1 ? row.flags![0] : `${row.flags![0]} (+${row.flags!.length - 1} more)`}
                                 </span>
                               )}
+                            </td>
+                            <td className="px-3 py-2 tabular-nums font-bold" title={(row.parts || []).map((p) => `${p.label}: ${p.attempted ? `${p.score}%` : 'not started'}`).join('\n')}>
+                              {row.percentage}%
+                            </td>
+                            <td className="px-3 py-2">
+                              <span
+                                className="px-2 rounded-full text-[11px] font-bold whitespace-nowrap"
+                                title={(row.parts || []).filter((p) => !p.attempted).map((p) => p.label).join('\n') || 'Every assigned part was started'}
+                                style={{ border: '1.5px solid var(--ink)', background: row.status === 'Done' ? 'var(--sun)' : '#fff' }}
+                              >
+                                {row.status === 'Done' ? 'Done' : `${(row.parts || []).filter((p) => !p.attempted).length} not started`}
+                              </span>
                             </td>
                             <td className="px-3 py-2 tabular-nums">
                               <span
@@ -360,18 +411,6 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
                                 className={done === songs.length && done > 0 ? 'font-bold' : done ? '' : 'ml-muted'}
                               >
                                 {done} / {songs.length || 3}
-                              </span>
-                            </td>
-                            <td className="px-3 py-2 tabular-nums font-bold">{row.percentage}%</td>
-                            <td className="px-3 py-2">
-                              <span
-                                className="px-2 rounded-full text-[11px] font-bold"
-                                style={{
-                                  border: '1.5px solid var(--ink)',
-                                  background: row.status === 'Perfect' ? 'var(--sun)' : row.status === 'Passed' ? 'var(--tint)' : '#fff',
-                                }}
-                              >
-                                {row.status}
                               </span>
                             </td>
                             <td className="px-3 py-2 tabular-nums">
