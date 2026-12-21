@@ -227,7 +227,7 @@ function buildSubmission(
   };
 }
 
-async function decodeV2(code: string): Promise<DecodeResult> {
+async function decodeV2(code: string, allowEdited = false): Promise<DecodeResult & { edited?: boolean }> {
   const body = code.slice(PREFIX_V2.length);
   const dot = body.lastIndexOf('.');
   if (dot <= 0) return { success: false, error: 'This code is incomplete (the end is missing).' };
@@ -237,7 +237,9 @@ async function decodeV2(code: string): Promise<DecodeResult> {
   } catch {
     return { success: false, error: 'This code is incomplete or was changed after it was made.' };
   }
-  if (hash(json) !== body.slice(dot + 1)) {
+  // The teacher's class list reads an edited code too (flagged), instead of hiding it; everything else stays strict.
+  const edited = hash(json) !== body.slice(dot + 1);
+  if (edited && !allowEdited) {
     return { success: false, error: 'This code was changed after it was made, or part of it is missing.' };
   }
   try {
@@ -281,7 +283,7 @@ async function decodeV2(code: string): Promise<DecodeResult> {
     const assignment = unpackAssignment(p.a);
     if (assignment) submission.assignment = assignment;
     if (Array.isArray(p.ct)) submission.challengesTried = p.ct.map((i: number) => CHALLENGE_IDS[i]).filter(Boolean);
-    return { success: true, isValidSignature: true, submission };
+    return { success: true, isValidSignature: !edited, submission, ...(edited ? { edited: true } : {}) };
   } catch (err) {
     return { success: false, error: `Couldn't read this code: ${(err as Error).message}` };
   }
@@ -377,6 +379,9 @@ export async function parseBatchRoster(batchInput: string): Promise<RosterParseR
   const unreadable: string[] = [];
   const seen = new Set<string>();
   let duplicatesRemoved = 0;
+  // How often each exact code was pasted: two students turning in one code looks like this.
+  const pasted = new Map<string, number>();
+  const editedCodes = new Set<string>();
 
   const tryRead = async (candidate: string) => {
     if (candidate.startsWith(PREFIX_V2)) {
@@ -416,11 +421,20 @@ export async function parseBatchRoster(batchInput: string): Promise<RosterParseR
         }
       }
     }
+    // Last try: a whole code that unpacks but fails its check (edited by hand, or damaged): shown, flagged.
+    if (!found && piece.startsWith(PREFIX_V2)) {
+      const res = await decodeV2(piece, true);
+      if (res.success && res.submission) {
+        found = { code: piece, res };
+        editedCodes.add(piece);
+      }
+    }
     if (!found || !found.res.submission) {
       unreadable.push(`code starting ${piece.slice(0, 14)}…`);
       continue;
     }
     i += used;
+    pasted.set(found.code, (pasted.get(found.code) || 0) + 1);
     if (seen.has(found.code)) {
       duplicatesRemoved++;
       continue;
@@ -435,6 +449,14 @@ export async function parseBatchRoster(batchInput: string): Promise<RosterParseR
   rows.forEach((r) => counts.set(key(r), (counts.get(key(r)) || 0) + 1));
   rows.forEach((r) => (r.hasMultipleSubmissions = (counts.get(key(r)) || 0) > 1));
   flagCopies(rows);
+  rows.forEach((r) => {
+    const extra: string[] = [];
+    if (editedCodes.has(r.rawCode)) extra.push('Edited or damaged: this code fails its check, so it may have been changed by hand');
+    const times = pasted.get(r.rawCode) || 1;
+    if (times > 1) extra.push(`This exact code was pasted ${times} times: two students may have turned in the same code`);
+    if (r.hasMultipleSubmissions) extra.push('More than one code with this name');
+    if (extra.length) r.flags = [...extra, ...(r.flags || [])];
+  });
 
   // Codes made under a different assignment than most of the class (e.g. an edited link).
   const keyOf = (r: RosterStudentRow) => JSON.stringify(packAssignment(r.submission.assignment || FULL_ASSIGNMENT));

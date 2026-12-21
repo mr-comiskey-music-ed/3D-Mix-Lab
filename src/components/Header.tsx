@@ -19,6 +19,11 @@ interface HeaderProps {
   challengePercent: number;
   /** Extra pills shown before the view switcher (e.g. which song). */
   children?: React.ReactNode;
+  /**
+   * With an assignment link: each assigned tab's step number and progress (done / total). Tabs not in the
+   * assignment are faded (still clickable); Turn In is always the last step.
+   */
+  steps?: Partial<Record<ActiveTab, { n: number; done: number; total: number }>> | null;
 }
 
 const TABS: { id: ActiveTab; label: string }[] = [
@@ -47,6 +52,7 @@ const HeaderInner: React.FC<HeaderProps> = ({
   onOpenTour,
   challengePercent,
   children,
+  steps = null,
 }) => {
   const showViews = activeTab !== 'grader';
   return (
@@ -61,11 +67,25 @@ const HeaderInner: React.FC<HeaderProps> = ({
             key={t.id}
             id={`tab-${t.id}`}
             onClick={() => setActiveTab(t.id)}
-            className={activeTab === t.id ? 'on' : ''}
+            className={`${activeTab === t.id ? 'on' : ''} ${steps && !steps[t.id] ? 'opacity-45' : ''}`}
             aria-current={activeTab === t.id ? 'page' : undefined}
+            title={steps && !steps[t.id] ? 'Not part of this assignment' : undefined}
           >
+            {steps?.[t.id] && (
+              <span
+                className="mr-1.5 inline-grid place-items-center w-[17px] h-[17px] rounded-full text-[10px] font-black align-middle"
+                style={{ border: '1.5px solid currentColor', background: steps[t.id]!.total && steps[t.id]!.done >= steps[t.id]!.total ? 'var(--sun)' : 'transparent', color: steps[t.id]!.total && steps[t.id]!.done >= steps[t.id]!.total ? 'var(--ink)' : undefined }}
+              >
+                {steps[t.id]!.total && steps[t.id]!.done >= steps[t.id]!.total ? '✓' : steps[t.id]!.n}
+              </span>
+            )}
             {t.label}
-            {t.id === 'challenges' && challengePercent > 0 && (
+            {steps?.[t.id] && steps[t.id]!.total > 1 && !(steps[t.id]!.done >= steps[t.id]!.total) && (
+              <span className="ml-1 text-[10.5px] font-bold opacity-80">
+                {steps[t.id]!.done}/{steps[t.id]!.total}
+              </span>
+            )}
+            {!steps && t.id === 'challenges' && challengePercent > 0 && (
               <span className="ml-1.5 text-[10.5px] font-bold px-1.5 rounded-full" style={{ background: 'var(--sun)', color: 'var(--ink)' }}>
                 {challengePercent}%
               </span>
