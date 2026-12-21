@@ -557,6 +557,16 @@
   font-weight: 600;
   min-width: 0;
 }
+.ml-tl-opt {
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--sun);
+  padding: 0 7px;
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  line-height: 16px;
+}
 .ml-x {
   width: 22px;
   height: 22px;

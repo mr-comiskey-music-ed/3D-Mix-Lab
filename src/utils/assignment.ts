@@ -218,10 +218,5 @@ export function listeningPrompts(s: MySong, minSounds = 6): string[] {
     out.push('Everything is panned to the center. On headphones, is anything more on one side?');
   if (bs.length >= 4 && Math.max(...bs.map((b) => b.z)) - Math.min(...bs.map((b) => b.z)) < 10)
     out.push('Everything is at the same depth. Which parts sound close and which sound further away?');
-  if (bs.length >= 4) {
-    const len = Math.max(...bs.flatMap((b) => (b.regions || []).map((r) => r.end)));
-    const whole = bs.every((b) => (b.regions || []).length === 1 && b.regions[0].start <= 1 && b.regions[0].end >= len - 1);
-    if (whole) out.push('Every part plays for the whole song. Do any parts drop out or come in later? Try the Timeline.');
-  }
   return out;
 }

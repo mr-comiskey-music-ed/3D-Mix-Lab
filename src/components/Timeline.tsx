@@ -482,7 +482,8 @@ export const Timeline: React.FC<TimelineProps> = ({
         <div className="flex items-center gap-2 pointer-events-none">
           <Layers className="w-4 h-4" />
           <span className="ml-display" style={{ fontSize: 13 }}>Timeline</span>
-          <span className="ml-muted text-[11.5px]">when each part plays · {bubbles.length} {bubbles.length === 1 ? 'part' : 'parts'}</span>
+          {!readOnly && <span className="ml-tl-opt" title="Editing the timeline is optional and doesn't count toward your grade">Optional · not graded</span>}
+          <span className="ml-muted text-[11.5px] hidden sm:inline">when each part plays · {bubbles.length} {bubbles.length === 1 ? 'part' : 'parts'}</span>
         </div>
         <span
           className="ml-btn pointer-events-none"
@@ -516,6 +517,7 @@ export const Timeline: React.FC<TimelineProps> = ({
           <div className="flex items-center gap-1.5">
             <Layers className="w-4 h-4" />
             <span className="ml-display" style={{ fontSize: 13 }}>Timeline</span>
+            {!readOnly && <span className="ml-tl-opt" title="Editing the timeline is optional and doesn't count toward your grade">Optional · not graded</span>}
           </div>
           <span className="ml-muted text-[11px] hidden md:inline truncate">
             {readOnly

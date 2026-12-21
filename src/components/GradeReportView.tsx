@@ -198,7 +198,7 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
                   </div>
                 )}
                 <p className="ml-muted" style={{ fontSize: 11.5 }}>
-                  Anything you start counts for at least half credit, so try every part.
+                  Anything you start counts for at least half credit, so try every part. The Timeline is optional and isn't graded.
                 </p>
               </div>
             );

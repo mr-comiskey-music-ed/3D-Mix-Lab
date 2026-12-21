@@ -63,11 +63,11 @@ const TOUR_STEPS: InteractiveTourStep[] = [
   },
   {
     targetId: 'arrangement-timeline-drawer',
-    badge: 'Timeline',
+    badge: 'Timeline · optional',
     title: 'When does each part play?',
-    subtitle: 'Parts come in and drop out',
+    subtitle: 'Optional, and not graded',
     content:
-      'Drag and resize the blocks to show when each part plays. Bubbles fade out on the stage when their part is silent.',
+      'If you want, drag and resize the blocks to show when each part plays. Bubbles fade out on the stage when their part is silent. This part is optional and doesn\'t count toward your grade, so you can skip it.',
     preferredPosition: 'top',
   },
   {
