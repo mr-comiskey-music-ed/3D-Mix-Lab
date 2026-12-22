@@ -277,7 +277,11 @@ export const StickerRoom = React.memo(function StickerRoom({ cam, view, HR, uid,
     const B = P(b);
     return <line key={key} x1={A.x} y1={A.y} x2={B.x} y2={B.y} stroke={stroke} strokeOpacity={op} strokeWidth={w} strokeLinecap="round" />;
   };
-  const walls = view === 'front' ? [-1, 1] : view === '3d' ? [1] : [];
+  // A side wall is drawn when the camera sees its inside (in 3D that depends on the angle).
+  const walls =
+    view === 'front' ? [-1, 1] : view === '3d' ? [-1, 1].filter((x) => (x > 0 ? cam.pos[0] < x : cam.pos[0] > x)) : [];
+  // The ceiling shows when the camera is below it (the 3D view from low down).
+  const ceiling = view === 'front' || (view === '3d' && cam.pos[1] < HR);
   const blurOf = (k: number) => (view === 'top' ? 0 : (2.9 * k) / SL);
 
   // Bird's-eye: the floor plan with its three zones.
@@ -297,7 +301,7 @@ export const StickerRoom = React.memo(function StickerRoom({ cam, view, HR, uid,
       const zb = Math.min(1, (k + 1) / SL + 0.012) * DR;
       const s: React.ReactNode[] = [];
       s.push(<polygon key="f" points={pts(cam, [[-1, 0, za], [1, 0, za], [1, 0, zb], [-1, 0, zb]])} fill={SURF.floor} />);
-      if (view === 'front') s.push(<polygon key="c" points={pts(cam, [[-1, HR, za], [1, HR, za], [1, HR, zb], [-1, HR, zb]])} fill={SURF.ceil} />);
+      if (ceiling) s.push(<polygon key="c" points={pts(cam, [[-1, HR, za], [1, HR, za], [1, HR, zb], [-1, HR, zb]])} fill={SURF.ceil} />);
       walls.forEach((x) =>
         BANDS.forEach((_, i) =>
           s.push(
@@ -320,7 +324,7 @@ export const StickerRoom = React.memo(function StickerRoom({ cam, view, HR, uid,
       const corners: [number, number][] = view === 'front' ? [[-1, 0], [1, 0], [-1, HR], [1, HR]] : [[-1, 0], [1, 0], [1, HR], [-1, HR]];
       edges.unshift(
         <g key={`e${k}`} filter={bl > 0.05 ? `url(#${uid}-s${k})` : undefined}>
-          {corners.map(([X, Y], i) => line([X, Y, za], [X, Y, zb], `c${i}`, INK, view === '3d' && X === -1 && Y === HR ? 0.35 : 1, 2.5))}
+          {corners.map(([X, Y], i) => line([X, Y, za], [X, Y, zb], `c${i}`, INK, view === '3d' && Y === HR && !walls.includes(X) && !ceiling ? 0.35 : 1, 2.5))}
         </g>
       );
     }
@@ -379,20 +383,40 @@ export const StickerRoom = React.memo(function StickerRoom({ cam, view, HR, uid,
       );
     });
   } else if (view === '3d') {
-    // Band names outside the cube's left edge (the back-left corner from this angle); pan along the front.
-    BANDS.forEach((b, i) => {
-      const q = P([-1, (bandY[i] + bandY[i + 1]) / 2, DR]);
-      out.push(
-        <g key={`bl${i}`}>
-          <text x={q.x - 12} y={q.y} textAnchor="end" fontWeight={700} fontSize={12.5} fill={INK}>
-            {b.name.replace('Lows/Bass', 'Lows')}
-          </text>
-          <text x={q.x - 12} y={q.y + 12} textAnchor="end" fontSize={10.5} fill={MUTED}>
-            {b.hz}
-          </text>
-        </g>
-      );
-    });
+    // Band names outside the room's outer vertical edge on the camera's side; pan along the front.
+    // From high up, height can't be read, so they fade out on the way to overhead.
+    const fromLeft = cam.pos[0] <= 0;
+    const X = fromLeft ? -1 : 1;
+    const midY = HR / 2;
+    const edgeZ = [0, DR].reduce((best, z) => {
+      const a = P([X, midY, z]).x;
+      const b2 = P([X, midY, best]).x;
+      return fromLeft ? (a < b2 ? z : best) : a > b2 ? z : best;
+    }, DR);
+    const up = (cam.pos[1] - HR * 0.45) / 3.6; // sin(pitch)
+    const bandOp = Math.max(0, Math.min(1, (0.93 - up) / 0.12));
+    const dx = fromLeft ? -12 : 12;
+    const anchor = fromLeft ? 'end' : 'start';
+    // Low or high angles squeeze the bands together: drop the Hz line first, then the names.
+    const ys = BANDS.map((_, i) => P([X, (bandY[i] + bandY[i + 1]) / 2, edgeZ]).y);
+    const gap = Math.min(...ys.slice(1).map((y, i) => Math.abs(y - ys[i])));
+    const showHz = gap >= 25;
+    if (bandOp > 0.02 && gap >= 13)
+      BANDS.forEach((b, i) => {
+        const q = P([X, (bandY[i] + bandY[i + 1]) / 2, edgeZ]);
+        out.push(
+          <g key={`bl${i}`} opacity={bandOp}>
+            <text x={q.x + dx} y={q.y} textAnchor={anchor} fontWeight={700} fontSize={12.5} fill={INK}>
+              {b.name.replace('Lows/Bass', 'Lows')}
+            </text>
+            {showHz && (
+              <text x={q.x + dx} y={q.y + 12} textAnchor={anchor} fontSize={10.5} fill={MUTED}>
+                {b.hz}
+              </text>
+            )}
+          </g>
+        );
+      });
     ([['Left', -1], ['Center', 0], ['Right', 1]] as [string, number][]).forEach(([t, x]) => {
       const q = P([x * 0.86, 0, 0]);
       out.push(
@@ -630,7 +654,9 @@ export function placeLabels(order: StickerShape[], isDim: (b: SoundBubble) => bo
   const idx = new Map(order.map((d, i) => [d.b.id, i]));
   const placed: { x: number; y: number; w: number; h: number }[] = [];
   const out: Record<string, LabelSpot> = {};
-  const inside = (o: StickerShape, x: number, y: number) => insidePoly(o.vol.hull, x, y);
+  // Bounding box first: most points are nowhere near most sounds, and the polygon test is the costly part.
+  const inside = (o: StickerShape, x: number, y: number) =>
+    Math.abs(x - o.vol.cx) <= o.vol.bw && Math.abs(y - o.vol.cy) <= o.vol.bh && insidePoly(o.vol.hull, x, y);
   const sorted = [...order].sort((a, b) => Number(isDim(a.b)) - Number(isDim(b.b)) || idx.get(b.b.id)! - idx.get(a.b.id)!);
   sorted.forEach((o) => {
     const dim = isDim(o.b);
@@ -673,10 +699,10 @@ export function placeLabels(order: StickerShape[], isDim: (b: SoundBubble) => bo
     const widthOf = (t: string) => t.length * fs * 0.6 + 16;
     let text = o.b.name;
     let w = widthOf(text);
-    let { pos } = place(w);
+    const full = place(w);
+    let pos = full.pos;
     const short = shortName(o.b.name);
     if (short !== text) {
-      const full = place(w);
       if (!full.ideal) {
         text = short;
         w = widthOf(short);

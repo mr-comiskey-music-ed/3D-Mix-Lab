@@ -99,10 +99,10 @@ interface FitBox {
   points: Vec3[];
 }
 
-/** A pinhole camera, scaled and centered so `fit.points` fill the stage. */
-function makeCamera(pos: Vec3, target: Vec3, fit: FitBox): Camera {
+/** A pinhole camera, scaled and centered so `fit.points` fill the stage. `right` is needed when looking straight down. */
+function makeCamera(pos: Vec3, target: Vec3, fit: FitBox, right?: Vec3): Camera {
   const F = norm(sub(target, pos));
-  const R = norm(cross([0, 1, 0], F));
+  const R = right ? norm(right) : norm(cross([0, 1, 0], F));
   const U = cross(F, R);
   const raw = (p: Vec3) => {
     const v = sub(p, pos);
@@ -134,7 +134,23 @@ const boxCorners = (HR: number): Vec3[] => {
   return out;
 };
 
-export function cameraFor(view: ViewMode, width: number, height: number, HR: number, side = 4): Camera {
+/**
+ * Where the 3D view looks from, in degrees. yaw: 0 = straight in front of the room, negative = from the
+ * left, positive = from the right. pitch: 0 = level with the middle of the room, 90 = straight down.
+ */
+export interface Orbit {
+  yaw: number;
+  pitch: number;
+}
+export const ORBIT_YAW = 80;
+export const ORBIT_PITCH: [number, number] = [4, 90];
+export const DEFAULT_ORBIT: Orbit = { yaw: -58, pitch: 22 };
+export const clampOrbit = (o: Orbit): Orbit => ({
+  yaw: Math.max(-ORBIT_YAW, Math.min(ORBIT_YAW, o.yaw)),
+  pitch: Math.max(ORBIT_PITCH[0], Math.min(ORBIT_PITCH[1], o.pitch)),
+});
+
+export function cameraFor(view: ViewMode, width: number, height: number, HR: number, side = 4, orbit: Orbit = DEFAULT_ORBIT): Camera {
   if (view === 'front') {
     // Straight on from the listener's seat; the front opening fills the stage.
     return makeCamera([0, HR * 0.5, -2.4], [0, HR * 0.5, 1], {
@@ -153,13 +169,26 @@ export function cameraFor(view: ViewMode, width: number, height: number, HR: num
       points: [[-1, 0, 0], [1, 0, 0], [-1, 0, DR], [1, 0, DR]],
     });
   }
-  // 3D: up and to the left of the front corner, to see depth.
-  return makeCamera([-2.0, HR * 1.35, -1.1], [0.1, HR * 0.42, DR * 0.55], {
-    width,
-    height,
-    pad: { l: 96, r: 30, t: 30, b: 40 },
-    points: boxCorners(HR),
-  });
+  // 3D: circling the middle of the room, from anywhere in front of it or above it.
+  const { yaw, pitch } = clampOrbit(orbit);
+  const th = (yaw * Math.PI) / 180;
+  const ph = (pitch * Math.PI) / 180;
+  const T: Vec3 = [0, HR * 0.45, DR * 0.5];
+  const dist = 3.6;
+  const pos: Vec3 = [T[0] + dist * Math.sin(th) * Math.cos(ph), T[1] + dist * Math.sin(ph), T[2] - dist * Math.cos(th) * Math.cos(ph)];
+  // Band names go on the side the camera is on, so leave room there.
+  const labelsLeft = yaw <= 0;
+  return makeCamera(
+    pos,
+    T,
+    {
+      width,
+      height,
+      pad: { l: labelsLeft ? 96 : 30, r: labelsLeft ? 30 : 96, t: 30, b: 40 },
+      points: boxCorners(HR),
+    },
+    [Math.cos(th), 0, Math.sin(th)]
+  );
 }
 
 // ---------- Ellipsoid outline + lighting ----------

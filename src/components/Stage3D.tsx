@@ -20,6 +20,8 @@ import {
   screenToWorldDelta,
   worldOf,
 } from '../stage/roomMath';
+import { RotateCcw } from 'lucide-react';
+import { useOrbit, setOrbit, resetOrbit, isDefaultOrbit } from '../stage/orbitStore';
 import { StickerDefs, StickerLabel, StickerRoom, StickerSound, TrailStep, Volume, hashId, placeLabels, reverbTrail, volumeOf, INK, BRAND } from '../stage/sticker';
 
 /** Sounds right at the front (0-5% depth) get extra prominence. */
@@ -62,7 +64,7 @@ interface Stage3DProps {
 const VIEW_HINT: Record<ViewMode, string> = {
   front: 'Front view · drag a bubble to set pan (X) and frequency (Y)',
   top: "Bird's-eye view · drag to set pan (X) and depth (Z)",
-  '3d': '3D view · look only. Move sounds in Front or Bird\u2019s-eye',
+  '3d': '3D view · drag to look around · move sounds in Front or Bird\u2019s-eye',
 };
 
 // A single region from 0:00 to the default song length (3:30) means "plays the whole song",
@@ -142,7 +144,12 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
   // Front view: room in the middle, band names in a column either side.
   const side = viewMode === 'front' ? (dims.width > 640 ? 118 : 72) : 4;
   const HR = roomHeight(dims.width - 2 * side, dims.height);
-  const cam: Camera = useMemo(() => cameraFor(viewMode, dims.width, dims.height, HR, side), [viewMode, dims.width, dims.height, HR, side]);
+  const orbitNow = useOrbit();
+  const orbit = viewMode === '3d' ? orbitNow : null;
+  const cam: Camera = useMemo(
+    () => cameraFor(viewMode, dims.width, dims.height, HR, side, orbit ?? undefined),
+    [viewMode, dims.width, dims.height, HR, side, orbit]
+  );
   const grid = useMemo(() => roomGrid(cam, viewMode, HR), [cam, viewMode, HR]);
 
   // ---------- Sounds as the camera sees them ----------
@@ -296,6 +303,11 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
 
   const handleBubblePointerDown = (e: React.PointerEvent, hit: SoundBubble) => {
     e.stopPropagation();
+    if (viewMode === '3d' && e.button === 0) {
+      const shift = e.shiftKey;
+      startOrbit(e, () => onSelectBubble(hit.id, shift));
+      return;
+    }
     let b = hit;
     cycleRef.current = null;
     if (!e.shiftKey && !e.altKey && currentSelectedIds.length === 1) {
@@ -451,10 +463,50 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
     };
   }, [dragState, resizeState, marquee, bubbles, drawn, viewMode, HR, onUpdateBubble, onUpdateBubbles, onSelectMultiple, onSelectBubble]);
 
+  // ---- 3D: drag anywhere to look around the room (a plain click still selects) ----
+  const startOrbit = (e: React.PointerEvent, onClick?: () => void) => {
+    const start = { x: e.clientX, y: e.clientY, yaw: orbitNow.yaw, pitch: orbitNow.pitch };
+    let moved = false;
+    const move = (ev: PointerEvent) => {
+      const dx = ev.clientX - start.x;
+      const dy = ev.clientY - start.y;
+      if (!moved && Math.hypot(dx, dy) < 4) return;
+      moved = true;
+      // Drag right: the room turns to show more of its left side. Drag down: look from higher up.
+      setOrbit({ yaw: start.yaw - dx * 0.35, pitch: start.pitch + dy * 0.35 });
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      if (!moved) onClick?.();
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+  };
+  const orbitKey = (e: React.KeyboardEvent) => {
+    const step = e.shiftKey ? 15 : 5;
+    const d: Record<string, [number, number]> = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] };
+    const m = d[e.key];
+    if (!m) return false;
+    e.preventDefault();
+    e.stopPropagation();
+    setOrbit({ yaw: orbitNow.yaw + m[0], pitch: orbitNow.pitch + m[1] });
+    return true;
+  };
+
   const handleStagePointerDown = (e: React.PointerEvent) => {
+    if (viewMode === '3d' && e.button === 0) {
+      const target = e.target as Element;
+      if (target.closest('button') || target.closest('[data-stage-control="true"]')) return;
+      startOrbit(e, () => onSelectBubble(null));
+      return;
+    }
     if (e.button !== 0 || readOnly) return;
     const target = e.target as Element;
-    if (target.closest('button') || target.closest('[data-no-marquee="true"]')) return;
+    if (target.closest('button') || target.closest('[data-stage-control="true"]')) return;
+    // Front and Bird's-eye: drag on empty space to select several sounds at once.
     setMarquee({
       startX: e.clientX,
       startY: e.clientY,
@@ -521,21 +573,12 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
     return { x1: a.x, y1: a.y, x2: b.x, y2: b.y };
   }, [snapDepth, cam, viewMode, HR]);
 
-  const marqueeBox =
-    marquee && containerRef.current && Math.hypot(marquee.currentX - marquee.startX, marquee.currentY - marquee.startY) > 5
-      ? (() => {
-          const rect = containerRef.current!.getBoundingClientRect();
-          return {
-            left: Math.min(marquee.startX, marquee.currentX) - rect.left,
-            top: Math.min(marquee.startY, marquee.currentY) - rect.top,
-            width: Math.abs(marquee.currentX - marquee.startX),
-            height: Math.abs(marquee.currentY - marquee.startY),
-          };
-        })()
-      : null;
-
   /** Keyboard: arrow keys move the focused sound (Shift for bigger steps). */
   const handleBubbleKey = (e: React.KeyboardEvent, b: SoundBubble) => {
+    if (viewMode === '3d') {
+      orbitKey(e);
+      return;
+    }
     if (!canEdit) return;
     const step = e.shiftKey ? 8 : 2;
     const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0;
@@ -561,6 +604,19 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
   const singleSelected =
     canEdit && viewMode === 'front' && currentSelectedIds.length === 1 ? drawn.find((d) => d.b.id === currentSelectedIds[0]) : undefined;
 
+  const marqueeBox =
+    marquee && containerRef.current && Math.hypot(marquee.currentX - marquee.startX, marquee.currentY - marquee.startY) > 5
+      ? (() => {
+          const rect = containerRef.current!.getBoundingClientRect();
+          return {
+            left: Math.min(marquee.startX, marquee.currentX) - rect.left,
+            top: Math.min(marquee.startY, marquee.currentY) - rect.top,
+            width: Math.abs(marquee.currentX - marquee.startX),
+            height: Math.abs(marquee.currentY - marquee.startY),
+          };
+        })()
+      : null;
+
   return (
     <div
       ref={containerRef}
@@ -572,7 +628,10 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
       }}
       onDrop={handleStageDrop}
       className="relative w-full h-full overflow-hidden select-none"
-      style={{ background: '#fff' }}
+      style={{ background: '#fff', cursor: viewMode === '3d' ? 'grab' : undefined, touchAction: viewMode === '3d' ? 'none' : undefined }}
+      tabIndex={viewMode === '3d' ? 0 : undefined}
+      aria-label={viewMode === '3d' ? '3D view of the mix. Arrow keys turn the room; Shift for bigger steps.' : undefined}
+      onKeyDown={viewMode === '3d' ? (e) => { if (e.target === e.currentTarget) orbitKey(e); } : undefined}
     >
       <StickerRoom cam={cam} view={viewMode} HR={HR} uid={uid} width={dims.width} height={dims.height} labels={grid.labels} />
       <svg
@@ -692,7 +751,7 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
           const spot = labelSpots[b.id];
           const smY = spot ? spot.y + spot.h / 2 + 3 : d.cy + d.bh + 4;
           return (
-            <g key={`badge-${b.id}`} data-no-marquee="true">
+            <g key={`badge-${b.id}`} data-stage-control="true">
               {guidance && (
                 <g
                   transform={`translate(${(d.vol.cx - d.vol.bw * 0.78).toFixed(1)} ${(d.vol.cy - d.vol.bh * 0.78).toFixed(1)})`}
@@ -782,7 +841,7 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
             return (
               <rect
                 key={h}
-                data-no-marquee="true"
+                data-stage-control="true"
                 x={x - 6.5}
                 y={y - 6.5}
                 width={13}
@@ -824,8 +883,24 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
             ? viewMode === 'top'
               ? '← → pan · ↑ ↓ back / front · Shift: bigger steps · Tab: next sound'
               : '← → pan · ↑ ↓ higher / lower · Shift: bigger steps · Tab: next sound'
-            : 'Tab: next sound · switch to Front or Bird\u2019s-eye to move it'}
+            : viewMode === '3d'
+              ? 'Arrow keys turn the room · Tab: next sound'
+              : 'Tab: next sound · switch to Front or Bird\u2019s-eye to move it'}
         </div>
+      )}
+
+      {viewMode === '3d' && !isDefaultOrbit(orbitNow) && (
+        <button
+          type="button"
+          onClick={resetOrbit}
+          onPointerDown={(e) => e.stopPropagation()}
+          className="ml-btn absolute top-2 right-2"
+          style={{ padding: '3px 10px', fontSize: 12.5 }}
+          title="Back to the starting angle"
+        >
+          <RotateCcw className="w-3.5 h-3.5" />
+          Reset view
+        </button>
       )}
 
       {/* What this view lets you do */}
