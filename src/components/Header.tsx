@@ -69,7 +69,7 @@ const HeaderInner: React.FC<HeaderProps> = ({
           >
             {t.label}
             {t.id === 'challenges' && challengePercent > 0 && (
-              <span className="ml-1.5 text-[10.5px] font-bold px-1.5 rounded-full" style={{ background: 'var(--sun)', color: 'var(--ink)' }}>
+              <span className="ml-1.5 text-[10.5px] font-bold px-1.5 rounded-full" style={activeTab === t.id ? { background: 'var(--ink)', color: '#fff' } : { background: 'var(--sun)', color: 'var(--ink)' }}>
                 {challengePercent}%
               </span>
             )}

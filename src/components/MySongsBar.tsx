@@ -98,10 +98,10 @@ className="@container bg-white px-3 py-2 flex flex-wrap items-center gap-x-2.5 g
             key={i}
             onClick={() => onSelect(i)}
             title={s.title ? `${s.title}${s.artist ? ` — ${s.artist}` : ''}` : `Song ${i + 1}`}
-            className={`ml-tab h-8 max-w-[170px] min-w-0 ${i === active ? 'on' : ''}`}
+            className={`ml-tab ml-tab-sun h-8 max-w-[170px] min-w-0 ${i === active ? 'on' : ''}`}
           >
             {isSongDone(s) ? (
-              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" style={{ color: i === active ? 'var(--sun)' : 'var(--brand)' }} />
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" style={{ color: i === active ? 'var(--ink)' : 'var(--brand)' }} />
             ) : (
               <Music2 className="w-3.5 h-3.5 shrink-0" />
             )}

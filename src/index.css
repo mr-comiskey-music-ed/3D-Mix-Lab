@@ -458,8 +458,13 @@
   border-color: #fff;
 }
 .ml-pill.on {
-  background: var(--ink);
+  background: var(--sun);
   border-color: var(--ink);
+  color: var(--ink);
+}
+.ml-pill.on em {
+  background: var(--ink);
+  color: #fff;
 }
 .ml-pill em {
   font-style: normal;
@@ -484,8 +489,9 @@
 }
 .ml-nav .on,
 .ml-nav .on:hover {
-  background: #fff;
+  background: var(--sun);
   color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--ink);
 }
 .ml-input {
   border: 2px solid var(--ink);
@@ -631,6 +637,11 @@
   color: #fff;
 }
 .ml-tab.on em {
+  background: var(--sun);
+  color: var(--ink);
+}
+/* Song tabs: the open song is sunflower */
+.ml-tab.ml-tab-sun.on {
   background: var(--sun);
   color: var(--ink);
 }
