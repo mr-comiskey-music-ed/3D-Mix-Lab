@@ -17,11 +17,27 @@ export function loadJSON<T>(key: string, fallback: T): T {
   }
 }
 
+/** Whether the last save worked, for the "Saved" status in the header. */
+export type SaveStatus = 'saved' | 'failed';
+let status: SaveStatus = 'saved';
+const listeners = new Set<(s: SaveStatus) => void>();
+const setStatus = (s: SaveStatus) => {
+  status = s;
+  listeners.forEach((fn) => fn(s));
+};
+export const getSaveStatus = () => status;
+export function onSaveStatus(fn: (s: SaveStatus) => void): () => void {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
 export function saveJSON(key: string, value: unknown): void {
   try {
     window.localStorage.setItem(PREFIX + key, JSON.stringify(value));
+    setStatus('saved');
   } catch {
-    // Storage full or blocked: keep working without saving.
+    // Storage full or blocked: keep working without saving, and say so in the header.
+    setStatus('failed');
   }
 }
 

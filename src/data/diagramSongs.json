@@ -18,7 +18,6 @@
         "volume": 85,
         "saturation": 0,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -46,7 +45,6 @@
         "volume": 72,
         "saturation": 61,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -74,7 +72,6 @@
         "volume": 70,
         "saturation": 0,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -102,7 +99,6 @@
         "volume": 42,
         "saturation": 0,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -130,7 +126,6 @@
         "volume": 84,
         "saturation": 39,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -153,7 +148,6 @@
         "volume": 66,
         "saturation": 0,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -181,7 +175,6 @@
         "volume": 76,
         "saturation": 18,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -204,7 +197,6 @@
         "volume": 85,
         "saturation": 0,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -232,7 +224,6 @@
         "volume": 73,
         "saturation": 0,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -260,7 +251,6 @@
         "volume": 79,
         "saturation": 0,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -288,7 +278,6 @@
         "volume": 68,
         "saturation": 0,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -311,7 +300,6 @@
         "volume": 67,
         "saturation": 0,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -339,7 +327,6 @@
         "volume": 100,
         "saturation": 96,
         "reverb": 36,
-        "compression": 70,
         "notes": "",
         "regions": [
           {
@@ -370,7 +357,6 @@
         "volume": 56,
         "saturation": 0,
         "reverb": 59,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -413,7 +399,6 @@
         "volume": 69,
         "saturation": 0,
         "reverb": 42,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -441,7 +426,6 @@
         "volume": 62,
         "saturation": 42,
         "reverb": 22,
-        "compression": 38,
         "notes": "",
         "regions": [
           {
@@ -474,7 +458,6 @@
         "volume": 90,
         "saturation": 0,
         "reverb": 24,
-        "compression": 69,
         "notes": "",
         "regions": [
           {
@@ -497,7 +480,6 @@
         "volume": 82,
         "saturation": 0,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -535,7 +517,6 @@
         "volume": 83,
         "saturation": 0,
         "reverb": 22,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -563,7 +544,6 @@
         "volume": 85,
         "saturation": 0,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -596,7 +576,6 @@
         "volume": 68,
         "saturation": 0,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -634,7 +613,6 @@
         "volume": 53,
         "saturation": 0,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -662,7 +640,6 @@
         "volume": 58,
         "saturation": 0,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -700,7 +677,6 @@
         "volume": 51,
         "saturation": 0,
         "reverb": 52,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -733,7 +709,6 @@
         "volume": 52,
         "saturation": 0,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -771,7 +746,6 @@
         "volume": 72,
         "saturation": 0,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -804,7 +778,6 @@
         "volume": 51,
         "saturation": 0,
         "reverb": 52,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -832,7 +805,6 @@
         "volume": 82,
         "saturation": 0,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -865,7 +837,6 @@
         "volume": 35,
         "saturation": 0,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -911,7 +882,6 @@
         "volume": 100,
         "saturation": 61,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -954,7 +924,6 @@
         "volume": 100,
         "saturation": 10,
         "reverb": 34,
-        "compression": 49,
         "notes": "",
         "regions": [
           {
@@ -987,7 +956,6 @@
         "volume": 91,
         "saturation": 0,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -1030,7 +998,6 @@
         "volume": 97,
         "saturation": 52,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -1068,7 +1035,6 @@
         "volume": 80,
         "saturation": 0,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -1096,7 +1062,6 @@
         "volume": 55,
         "saturation": 0,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -1134,7 +1099,6 @@
         "volume": 55,
         "saturation": 0,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -1182,7 +1146,6 @@
         "volume": 60,
         "saturation": 0,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -1230,7 +1193,6 @@
         "volume": 50,
         "saturation": 0,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -1268,7 +1230,6 @@
         "volume": 49,
         "saturation": 0,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -1311,7 +1272,6 @@
         "volume": 55,
         "saturation": 0,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -1349,7 +1309,6 @@
         "volume": 93,
         "saturation": 0,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -1372,7 +1331,6 @@
         "volume": 32,
         "saturation": 0,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -1395,7 +1353,6 @@
         "volume": 87,
         "saturation": 0,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -1426,7 +1383,6 @@
         "volume": 82,
         "saturation": 0,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -1449,7 +1405,6 @@
         "volume": 78,
         "saturation": 0,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -1507,7 +1462,6 @@
         "volume": 78,
         "saturation": 0,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -1565,7 +1519,6 @@
         "volume": 84,
         "saturation": 0,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -1588,7 +1541,6 @@
         "volume": 88,
         "saturation": 0,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -1611,7 +1563,6 @@
         "volume": 85,
         "saturation": 0,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -1634,7 +1585,6 @@
         "volume": 70,
         "saturation": 0,
         "reverb": 55,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -1672,7 +1622,6 @@
         "volume": 80,
         "saturation": 0,
         "reverb": 23,
-        "compression": 41,
         "notes": "",
         "regions": [
           {
@@ -1705,7 +1654,6 @@
         "volume": 71,
         "saturation": 0,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -1728,7 +1676,6 @@
         "volume": 88,
         "saturation": 0,
         "reverb": 50,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -1761,7 +1708,6 @@
         "volume": 88,
         "saturation": 0,
         "reverb": 50,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -1794,7 +1740,6 @@
         "volume": 66,
         "saturation": 0,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -1832,7 +1777,6 @@
         "volume": 68,
         "saturation": 0,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -1855,7 +1799,6 @@
         "volume": 100,
         "saturation": 0,
         "reverb": 41,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -1888,7 +1831,6 @@
         "volume": 100,
         "saturation": 0,
         "reverb": 32,
-        "compression": 0,
         "notes": "",
         "regions": [
           {
@@ -1926,7 +1868,6 @@
         "volume": 46,
         "saturation": 0,
         "reverb": 0,
-        "compression": 0,
         "notes": "",
         "regions": [
           {

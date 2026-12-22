@@ -77,7 +77,6 @@ const PaletteInner: React.FC<PaletteProps> = ({
       volume: 80,
       saturation: 0,
       reverb: 0,
-      compression: 0,
       notes: '',
     });
 
@@ -93,7 +92,6 @@ const PaletteInner: React.FC<PaletteProps> = ({
       height: 100,
       saturation: 0,
       reverb: 0,
-      compression: 0,
       notes: '',
     });
   };
@@ -200,7 +198,6 @@ const PaletteInner: React.FC<PaletteProps> = ({
                       height: 100,
                       saturation: 0,
                       reverb: 0,
-                      compression: 0,
                       notes: '',
                     });
                   } else {

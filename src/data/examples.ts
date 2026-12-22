@@ -22,7 +22,6 @@ const RAW_EXAMPLE_TRACKS: ExampleTrack[] = [
         "volume": 88,
         "saturation": 20,
         "reverb": 4,
-        "compression": 85,
         "notes": "Anchored dead center with high transient snap at 3.5kHz.",
         "regions": [
           {
@@ -47,7 +46,6 @@ const RAW_EXAMPLE_TRACKS: ExampleTrack[] = [
         "volume": 84,
         "saturation": 25,
         "reverb": 26,
-        "compression": 75,
         "notes": "Stereo clap layer with tight pre-delay plate reverb.",
         "regions": [
           {
@@ -72,7 +70,6 @@ const RAW_EXAMPLE_TRACKS: ExampleTrack[] = [
         "volume": 90,
         "saturation": 35,
         "reverb": 2,
-        "compression": 88,
         "notes": "Mono sub-harmonic foundation sitting directly below kick.",
         "regions": [
           {
@@ -97,7 +94,6 @@ const RAW_EXAMPLE_TRACKS: ExampleTrack[] = [
         "volume": 92,
         "saturation": 18,
         "reverb": 16,
-        "compression": 80,
         "notes": "In-your-face foreground presence with parallel 1176 compression.",
         "regions": [
           {
@@ -122,7 +118,6 @@ const RAW_EXAMPLE_TRACKS: ExampleTrack[] = [
         "volume": 68,
         "saturation": 10,
         "reverb": 48,
-        "compression": 60,
         "notes": "Hard left/right panned vocal chorus with wide stereo spread.",
         "regions": [
           {
@@ -147,7 +142,6 @@ const RAW_EXAMPLE_TRACKS: ExampleTrack[] = [
         "volume": 74,
         "saturation": 30,
         "reverb": 38,
-        "compression": 45,
         "notes": "Warm chorus saw wave panned right to balance guitars.",
         "regions": [
           {
@@ -172,7 +166,6 @@ const RAW_EXAMPLE_TRACKS: ExampleTrack[] = [
         "volume": 60,
         "saturation": 8,
         "reverb": 75,
-        "compression": 30,
         "notes": "Deep background atmosphere creating front-to-back 3D depth.",
         "regions": [
           {
@@ -197,7 +190,6 @@ const RAW_EXAMPLE_TRACKS: ExampleTrack[] = [
         "volume": 70,
         "saturation": 12,
         "reverb": 18,
-        "compression": 48,
         "notes": "Top-end sparkle sitting panned left for stereo balance.",
         "regions": [
           {
@@ -231,7 +223,6 @@ const RAW_EXAMPLE_TRACKS: ExampleTrack[] = [
         "volume": 86,
         "saturation": 25,
         "reverb": 12,
-        "compression": 82,
         "notes": "Punchy 60Hz thud with beater click at 4kHz.",
         "regions": [
           {
@@ -256,7 +247,6 @@ const RAW_EXAMPLE_TRACKS: ExampleTrack[] = [
         "volume": 85,
         "saturation": 30,
         "reverb": 24,
-        "compression": 76,
         "notes": "Cracking rimshot centered with natural drum room bleed.",
         "regions": [
           {
@@ -281,7 +271,6 @@ const RAW_EXAMPLE_TRACKS: ExampleTrack[] = [
         "volume": 87,
         "saturation": 65,
         "reverb": 6,
-        "compression": 84,
         "notes": "SVT tube amp drive providing gritty glue between kick & guitars.",
         "regions": [
           {
@@ -306,7 +295,6 @@ const RAW_EXAMPLE_TRACKS: ExampleTrack[] = [
         "volume": 82,
         "saturation": 85,
         "reverb": 18,
-        "compression": 65,
         "notes": "Marshall stack hard-panned 85% Left.",
         "regions": [
           {
@@ -331,7 +319,6 @@ const RAW_EXAMPLE_TRACKS: ExampleTrack[] = [
         "volume": 82,
         "saturation": 85,
         "reverb": 18,
-        "compression": 65,
         "notes": "Mesa Boogie stack hard-panned 85% Right.",
         "regions": [
           {
@@ -356,7 +343,6 @@ const RAW_EXAMPLE_TRACKS: ExampleTrack[] = [
         "volume": 90,
         "saturation": 40,
         "reverb": 20,
-        "compression": 85,
         "notes": "Gritty vocal right at the front of the stage with slapback echo.",
         "regions": [
           {
@@ -381,7 +367,6 @@ const RAW_EXAMPLE_TRACKS: ExampleTrack[] = [
         "volume": 72,
         "saturation": 15,
         "reverb": 35,
-        "compression": 60,
         "notes": "Spaced pair capturing stereo cymbal wash and natural air.",
         "regions": [
           {
@@ -415,7 +400,6 @@ const RAW_EXAMPLE_TRACKS: ExampleTrack[] = [
         "volume": 82,
         "saturation": 10,
         "reverb": 65,
-        "compression": 55,
         "notes": "Back of stage left percussion riser.",
         "regions": [
           {
@@ -440,7 +424,6 @@ const RAW_EXAMPLE_TRACKS: ExampleTrack[] = [
         "volume": 84,
         "saturation": 12,
         "reverb": 50,
-        "compression": 50,
         "notes": "Stage right orchestral low anchor.",
         "regions": [
           {
@@ -465,7 +448,6 @@ const RAW_EXAMPLE_TRACKS: ExampleTrack[] = [
         "volume": 85,
         "saturation": 8,
         "reverb": 45,
-        "compression": 40,
         "notes": "Stage left sweeping melodic string section.",
         "regions": [
           {
@@ -490,7 +472,6 @@ const RAW_EXAMPLE_TRACKS: ExampleTrack[] = [
         "volume": 82,
         "saturation": 10,
         "reverb": 45,
-        "compression": 45,
         "notes": "Rich warm midrange counterpoint.",
         "regions": [
           {
@@ -515,7 +496,6 @@ const RAW_EXAMPLE_TRACKS: ExampleTrack[] = [
         "volume": 76,
         "saturation": 5,
         "reverb": 55,
-        "compression": 35,
         "notes": "Center mid-stage delicate acoustic air.",
         "regions": [
           {
@@ -540,7 +520,6 @@ const RAW_EXAMPLE_TRACKS: ExampleTrack[] = [
         "volume": 86,
         "saturation": 22,
         "reverb": 68,
-        "compression": 60,
         "notes": "Deep back-row heroic fanfares echoing off hall rear walls.",
         "regions": [
           {
@@ -565,7 +544,6 @@ const RAW_EXAMPLE_TRACKS: ExampleTrack[] = [
         "volume": 72,
         "saturation": 5,
         "reverb": 88,
-        "compression": 25,
         "notes": "Huge cathedral acoustic space encircling the orchestra.",
         "regions": [
           {

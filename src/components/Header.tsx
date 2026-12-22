@@ -1,7 +1,39 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { memoIgnoringCallbacks } from '../utils/memo';
-import { Undo2, Redo2, HelpCircle } from 'lucide-react';
+import { Undo2, Redo2, HelpCircle, CloudCheck, CloudAlert } from 'lucide-react';
+import { getSaveStatus, onSaveStatus } from '../utils/storage';
 import { ViewMode, ActiveTab, ThemeMode } from '../types';
+
+/** "Saved": everything is kept in this browser as you work. Says so loudly if saving stops working. */
+const SaveBadge: React.FC = () => {
+  const [status, setStatus] = useState(getSaveStatus);
+  useEffect(() => onSaveStatus(setStatus), []);
+  if (status === 'failed') {
+    return (
+      <span
+        role="status"
+        className="ml-chip shrink-0"
+        style={{ background: 'var(--sun)', paddingRight: 10 }}
+        title="This browser isn't letting the app save. Make your code on Turn In before you close the tab."
+      >
+        <CloudAlert className="w-4 h-4" />
+        Not saving
+      </span>
+    );
+  }
+  return (
+    <span
+      role="status"
+      className="flex items-center gap-1 shrink-0 text-[12.5px] font-semibold"
+      style={{ color: '#e2f4ea' }}
+      title="Your work saves automatically in this browser on this Chromebook."
+    >
+      <CloudCheck className="w-4 h-4" aria-hidden="true" />
+      <span className="hidden min-[1500px]:inline">Saved</span>
+      <span className="sr-only min-[1500px]:hidden">Saved</span>
+    </span>
+  );
+};
 
 interface HeaderProps {
   activeTab: ActiveTab;
@@ -56,7 +88,7 @@ const HeaderInner: React.FC<HeaderProps> = ({
 }) => {
   const showViews = activeTab !== 'grader';
   return (
-    <header id="app-header" className="h-[58px] px-4 flex items-center gap-4 shrink-0 text-white z-30 select-none">
+    <header id="app-header" className="h-[58px] px-4 flex items-center gap-3 min-[1500px]:gap-4 shrink-0 text-white z-30 select-none">
       <div className="flex items-center gap-2.5 shrink-0">
         <img src="/favicon.svg" alt="" width={36} height={36} className="block" draggable={false} />
         <div className="ml-display whitespace-nowrap" style={{ fontSize: 21 }}>
@@ -116,6 +148,8 @@ const HeaderInner: React.FC<HeaderProps> = ({
         </div>
       )}
 
+      <SaveBadge />
+
       <div id="undo-redo-controls" className="flex items-center gap-1">
         <button id="btn-undo" onClick={onUndo} disabled={!canUndo} title="Undo (Ctrl+Z)" aria-label="Undo" className="ml-pill disabled:opacity-40" style={{ padding: '4px 7px' }}>
           <Undo2 className="w-3.5 h-3.5" />
@@ -125,9 +159,9 @@ const HeaderInner: React.FC<HeaderProps> = ({
         </button>
       </div>
 
-      <button id="btn-quick-tour" onClick={onOpenTour} title="Quick tour" className="ml-pill">
+      <button id="btn-quick-tour" onClick={onOpenTour} title="Quick tour" aria-label="Quick tour" className="ml-pill">
         <HelpCircle className="w-3.5 h-3.5" />
-        <span className="hidden xl:inline">Tour</span>
+        <span className="hidden min-[1500px]:inline">Tour</span>
       </button>
     </header>
   );

@@ -8,6 +8,9 @@ import {
   PAN_WORLD,
   Vec3,
   axesOf,
+  bandOfY,
+  formatHz,
+  hzOfY,
   cameraFor,
   depthOf,
   lighting,
@@ -121,6 +124,7 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
   const lastDragPos = useRef<{ clientX: number; clientY: number } | null>(null);
   const [dims, setDims] = useState({ width: 900, height: 600 });
   const [hoverId, setHoverId] = useState<string | null>(null);
+  const [keyFocusId, setKeyFocusId] = useState<string | null>(null);
   const currentSelectedIds = selectedIds && selectedIds.length > 0 ? selectedIds : selectedId ? [selectedId] : [];
   const canEdit = !readOnly && viewMode !== '3d';
 
@@ -530,6 +534,30 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
         })()
       : null;
 
+  /** Keyboard: arrow keys move the focused sound (Shift for bigger steps). */
+  const handleBubbleKey = (e: React.KeyboardEvent, b: SoundBubble) => {
+    if (!canEdit) return;
+    const step = e.shiftKey ? 8 : 2;
+    const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0;
+    const dv = e.key === 'ArrowUp' ? step : e.key === 'ArrowDown' ? -step : 0;
+    if (!dx && !dv) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const x = clampPan(b.x + dx);
+    if (viewMode === 'top') {
+      // Bird's-eye: up moves the sound toward the back wall (further away, quieter).
+      const depth = Math.max(0, Math.min(100, depthOf(b) + dv));
+      onUpdateBubble({ ...b, x, z: depth, volume: 100 - depth });
+    } else {
+      onUpdateBubble({ ...b, x, y: Math.max(0, Math.min(100, b.y + dv)) });
+    }
+  };
+  const describe = (b: SoundBubble) => {
+    const pan = Math.abs(b.x) < 1 ? 'center' : `${Math.abs(Math.round(b.x))} ${b.x < 0 ? 'left' : 'right'}`;
+    const band = bandOfY(b.y).name.replace('/Bass', '');
+    return `${b.name}: panned ${pan}, ${band} (about ${formatHz(hzOfY(b.y))}), ${Math.round(depthOf(b))}% back`;
+  };
+
   const singleSelected =
     canEdit && viewMode === 'front' && currentSelectedIds.length === 1 ? drawn.find((d) => d.b.id === currentSelectedIds[0]) : undefined;
 
@@ -771,6 +799,34 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
             );
           })}
       </svg>
+
+      {/* Keyboard access: one button per sound (Tab to it, arrow keys move it) */}
+      <div className="sr-only" role="group" aria-label="Sounds on the stage">
+        {bubbles.map((b) => (
+          <button
+            key={b.id}
+            type="button"
+            aria-pressed={currentSelectedIds.includes(b.id)}
+            aria-label={describe(b) + (canEdit ? '. Arrow keys move it; Shift for bigger steps.' : '')}
+            onFocus={() => {
+              setKeyFocusId(b.id);
+              if (!currentSelectedIds.includes(b.id)) onSelectBubble(b.id);
+            }}
+            onBlur={() => setKeyFocusId((id) => (id === b.id ? null : id))}
+            onKeyDown={(e) => handleBubbleKey(e, b)}
+            onClick={() => onSelectBubble(b.id)}
+          />
+        ))}
+      </div>
+      {keyFocusId && (
+        <div className="absolute top-2 left-1/2 -translate-x-1/2 pointer-events-none ml-chip" style={{ background: 'var(--sun)', paddingRight: 10, whiteSpace: 'nowrap' }}>
+          {canEdit
+            ? viewMode === 'top'
+              ? '← → pan · ↑ ↓ back / front · Shift: bigger steps · Tab: next sound'
+              : '← → pan · ↑ ↓ higher / lower · Shift: bigger steps · Tab: next sound'
+            : 'Tab: next sound · switch to Front or Bird\u2019s-eye to move it'}
+        </div>
+      )}
 
       {/* What this view lets you do */}
       <div className="absolute bottom-1.5 left-1/2 -translate-x-1/2 pointer-events-none">

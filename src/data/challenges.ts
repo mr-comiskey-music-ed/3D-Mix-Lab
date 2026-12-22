@@ -136,23 +136,22 @@ export const MIXING_CHALLENGES: Challenge[] = [
     flawedDescription:
       'The song has a kick drum, piano, and Latin percussion, but the Bass is stranded and unanchored in the far bottom-right corner with weak volume and no punch. Without an anchored bass locked with the kick and without driving stereo percussion, listeners feel no physical dance impulse.',
     taskGoal:
-      'Lock the dancefloor foundation: Bring the Bass dead center (|X| ≤ 8%, Y ≤ 25%) with punchy volume (≥80%) and compression (≥65%) to lock with the Kick, and pan the Bongos and Congas wide (|X| ≥ 30%) to create syncopated rhythmic energy.',
+      'Lock the dancefloor foundation: Bring the Bass dead center (|X| ≤ 8%, Y ≤ 25%) with punchy volume (≥80%) to lock with the Kick, and pan the Bongos and Congas wide (|X| ≥ 30%) to create syncopated rhythmic energy.',
     targetStars: 3,
     initialBubbles: diagram('challenge-3'),
     requirements: [
       {
-        description: 'Dancefloor bass locked: Bass centered (|X| ≤ 8%, Y ≤ 25%) with Volume ≥ 80% and Compression ≥ 65%.',
+        description: 'Dancefloor bass locked: Bass centered (|X| ≤ 8%, Y ≤ 25%) with Volume ≥ 80%.',
         test: (bubbles) => {
           const bass = bubbles.find((b) => b.name === 'Bass' || b.category === 'bass');
           if (!bass) return false;
           return (
             Math.abs(bass.x) <= 8 &&
             bass.y <= 25 &&
-            bass.volume >= 78 &&
-            bass.compression >= 62
+            bass.volume >= 78
           );
         },
-        hint: 'Drag the stranded Bass from the bottom-right corner to center (|X| ≤ 8%, Y ≤ 25%), raise volume (≥80%) and compression (≥65%).',
+        hint: 'Drag the stranded Bass from the bottom-right corner to center (|X| ≤ 8%, Y ≤ 25%), and raise its volume (≥80%).',
       },
       {
         description: 'Kick anchor maintained: Kick centered (|X| ≤ 8%, Y ≤ 25%).',

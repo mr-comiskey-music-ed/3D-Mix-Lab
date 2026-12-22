@@ -9,7 +9,7 @@ import { SoundBubble, clampPan } from '../types';
  *   - frequency (low / high)
  *   - depth (front / back, which in this app comes from volume)
  * Being close counts fully; the score falls off gradually as the placement gets further away,
- * so a near miss still earns most of the credit. Effects (reverb, saturation, compression)
+ * so a near miss still earns most of the credit. Effects (reverb, saturation)
  * are not scored — they are much harder to hear reliably — but students can still set them.
  */
 
@@ -164,7 +164,6 @@ export function startingDiagram(answer: SoundBubble[]): SoundBubble[] {
     height: 70,
     saturation: 0,
     reverb: 0,
-    compression: 0,
     notes: '',
     solo: undefined,
     mute: undefined,

@@ -31,7 +31,7 @@ const TOUR_STEPS: InteractiveTourStep[] = [
     title: 'Pick your song',
     subtitle: 'Song 1, 2 or 3',
     content:
-      "Choose a song tab, paste the song's YouTube link and type the title and artist. If YouTube is blocked at school, use an MP3 instead. The play button at the bottom plays the song while you work.",
+      "Choose a song tab, paste the song's YouTube link (it loads right away) and type the title and artist. If YouTube is blocked at school, use an MP3 instead. The play button at the bottom plays the song while you work.",
     preferredPosition: 'bottom',
   },
   {
@@ -49,7 +49,7 @@ const TOUR_STEPS: InteractiveTourStep[] = [
     title: 'Place it in the room',
     subtitle: 'X = pan · Y = frequency · Z = depth',
     content:
-      'Left to right is pan. Bottom to top is frequency: low sounds sit low, high sounds sit high. Front to back is depth: louder sounds are closer. Drag a bubble to move it, or drag its edges to resize it. Switch between Front, Bird\'s-Eye and 3D at the top.',
+      'Left to right is pan. Bottom to top is frequency: low sounds sit low, high sounds sit high. Front to back is depth: louder sounds are closer. Drag a bubble to move it, or drag its edges to resize it. With the keyboard, Tab to a sound and use the arrow keys. Switch between Front, Bird\'s-Eye and 3D at the top.',
     preferredPosition: 'bottom',
   },
   {

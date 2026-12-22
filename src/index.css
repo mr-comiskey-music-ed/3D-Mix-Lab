@@ -509,10 +509,11 @@
   outline: 3px solid var(--sun);
   outline-offset: 0;
 }
-:where(.ml-app) button:focus-visible,
-:where(.ml-app) input:focus-visible {
-  outline: 3px solid var(--sun);
-  outline-offset: 1px;
+/* Keyboard focus: an ink ring with a sunflower halo, visible on white, green and sunflower */
+:where(.ml-app) :is(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 7px var(--sun);
 }
 
 /* Re-tune Tailwind's palette inside the app so older panels pick up the new look:

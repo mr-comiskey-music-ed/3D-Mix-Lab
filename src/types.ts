@@ -30,7 +30,6 @@ export interface SoundBubble {
   x: number; // Pan: -64 (Hard Left) to +64 (Hard Right), 0 = Center (see PAN_LIMIT)
   y: number; // Frequency: 0 (Sub/Bass 20-80Hz) to 100 (High Air 12-20kHz)
   z: number; // Depth: 0 (Foreground/In-face) to 100 (Deep background/Reverb tail)
-  autoZ?: boolean; // When true, Z is computed from Volume, Compression & Reverb
 
   // Dimensions
   width: number;  // Stereo spread / Chorus width (15 to 120)
@@ -40,7 +39,6 @@ export interface SoundBubble {
   volume: number;      // 0 to 100 (scales sphere visual radius)
   saturation: number;  // 0 to 100 (jagged spiky perimeter + upward HF stretch)
   reverb: number;      // 0 to 100 (translucent halo radius + pushes Z backward)
-  compression: number; // 0 to 100 (dense opaque core + thick perimeter ring)
 
   // Educational Annotations
   notes: string;

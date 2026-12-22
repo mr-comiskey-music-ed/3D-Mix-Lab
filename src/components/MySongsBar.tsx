@@ -12,8 +12,8 @@ interface MySongsBarProps {
   onSelect: (index: number) => void;
   /** Leave out for a read-only bar (teacher reviewing a student's songs). */
   onChangeInfo?: (patch: Partial<Pick<MySong, 'youtubeId' | 'title' | 'artist' | 'audioFile'>>) => void;
-  /** Load the active song's video into the player. */
-  onLoadVideo: () => void;
+  /** Load the active song's video (or the given one, just pasted) into the player. */
+  onLoadVideo: (youtubeId?: string) => void;
   /** The YouTube video that is loaded in the player right now. */
   loadedYouTubeId: string | null;
   /** The audio file in the player right now, if any. */
@@ -55,9 +55,9 @@ export const MySongsBar: React.FC<MySongsBarProps> = ({
     setLinkError(false);
   }, [active, savedLink]);
 
-  const commitLink = () => {
+  const commitLink = (raw = linkText) => {
     if (!onChangeInfo) return;
-    const text = linkText.trim();
+    const text = raw.trim();
     if (!text) {
       setLinkError(false);
       if (song.youtubeId) onChangeInfo({ youtubeId: null });
@@ -70,6 +70,8 @@ export const MySongsBar: React.FC<MySongsBarProps> = ({
     }
     setLinkError(false);
     if (id !== song.youtubeId) onChangeInfo({ youtubeId: id });
+    // A good link goes straight into the player: no extra "Load" step.
+    if (id !== loadedYouTubeId) onLoadVideo(id);
   };
 
   if (!song) return null;
@@ -83,6 +85,17 @@ export const MySongsBar: React.FC<MySongsBarProps> = ({
   const missingName = !readOnly && needsSongName(song);
   const nameBox = (empty: boolean) => (missingName && empty ? 'ml-need' : '');
   const button = 'ml-btn h-8 shrink-0';
+  // What to do next, until the song is playing and the first instrument is on the stage.
+  const hasSong = !!(song.youtubeId || file);
+  const nextStep = readOnly || missingName
+    ? null
+    : !hasSong
+      ? 'Start here: paste the YouTube link for your song. If YouTube is blocked at school, use an MP3 instead.'
+      : song.youtubeId && !isLoaded && !file
+        ? 'Press Load song to play it.'
+        : song.bubbles.length === 0 && (isLoaded || fileLoaded)
+          ? 'Song loaded. Press play below, listen, and add the first instrument you hear from Instruments.'
+          : null;
 
   return (
     <div
@@ -123,7 +136,15 @@ className="@container bg-white px-3 py-2 flex flex-wrap items-center gap-x-2.5 g
               setLinkText(e.target.value);
               setLinkError(false);
             }}
-            onBlur={commitLink}
+            onBlur={() => commitLink()}
+            onPaste={(e) => {
+              const pasted = e.clipboardData.getData('text');
+              if (extractYouTubeId(pasted)) {
+                e.preventDefault();
+                setLinkText(pasted.trim());
+                commitLink(pasted);
+              }
+            }}
             onKeyDown={(e) => {
               if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
             }}
@@ -149,15 +170,21 @@ className="@container bg-white px-3 py-2 flex flex-wrap items-center gap-x-2.5 g
           maxLength={60}
           onChange={(e) => onChangeInfo?.({ artist: e.target.value })}
         />
-        {(song.youtubeId || !file) && (
+        {isLoaded && (
+          <span className="ml-chip h-8 shrink-0" style={{ paddingRight: 10 }} title="This song's video is in the player">
+            <CheckCircle2 className="w-4 h-4" style={{ color: 'var(--brand)' }} />
+            <span className="@max-[640px]:hidden">Loaded</span>
+          </span>
+        )}
+        {!isLoaded && (song.youtubeId || !file) && (
           <button
-            onClick={onLoadVideo}
-            disabled={!song.youtubeId || isLoaded}
+            onClick={() => onLoadVideo()}
+            disabled={!song.youtubeId}
             className={button}
             title={song.youtubeId ? 'Load this song into the player' : 'Paste a YouTube link first'}
           >
             <Youtube className="w-4 h-4" style={{ color: '#e11d48' }} />
-            <span className="@max-[640px]:hidden">{isLoaded ? 'Song loaded' : 'Load song'}</span>
+            <span className="@max-[640px]:hidden">Load song</span>
           </button>
         )}
 
@@ -233,10 +260,20 @@ className="@container bg-white px-3 py-2 flex flex-wrap items-center gap-x-2.5 g
       </div>
       </div>
 
-      {/* Nudges: what's still missing, or the wrong MP3 */}
-      {(linkError || (!readOnly && (wrongFile || missingName))) && (
+      {/* Nudges: the next step, what's still missing, or the wrong MP3 */}
+      {(linkError || (!readOnly && (wrongFile || missingName || nextStep))) && (
         <div className="basis-full flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] font-medium">
-          {linkError && <span className="font-semibold" style={{ color: '#c0264f' }}>That doesn't look like a YouTube link.</span>}
+          {linkError && (
+            <span className="font-semibold" style={{ color: '#c0264f' }}>
+              That doesn't look like a YouTube link. Copy it from the address bar of the video's page.
+            </span>
+          )}
+          {!linkError && nextStep && (
+            <span className="flex items-center gap-1.5">
+              <span className="ml-dot" style={{ background: 'var(--brand)' }} />
+              {nextStep}
+            </span>
+          )}
           {!readOnly && wrongFile && file && (
             <span className="flex items-center gap-1.5" style={{ color: '#c0264f' }}>
               <AlertTriangle className="w-3.5 h-3.5 shrink-0" />

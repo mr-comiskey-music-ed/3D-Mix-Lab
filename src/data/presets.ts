@@ -71,7 +71,6 @@ const RAW_PALETTE_ITEMS: PaletteItem[] = [
     volume: 90,
     saturation: 20,
     reverb: 18,
-    compression: 75,
     notes: 'Front and center. Optical compressor pulls it forward.',
   },
   {
@@ -86,7 +85,6 @@ const RAW_PALETTE_ITEMS: PaletteItem[] = [
     volume: 65,
     saturation: 10,
     reverb: 42,
-    compression: 55,
     notes: 'Stereo spread L/R. Higher reverb sets them in background.',
   },
 
@@ -104,8 +102,7 @@ const RAW_PALETTE_ITEMS: PaletteItem[] = [
     volume: 85,
     saturation: 15,
     reverb: 5,
-    compression: 80,
-    notes: 'Punched at 55Hz center. High compression keeps it tight.',
+    notes: 'Punched at 55Hz center, tight and steady.',
   },
   {
     name: 'Snare Drum',
@@ -120,7 +117,6 @@ const RAW_PALETTE_ITEMS: PaletteItem[] = [
     volume: 82,
     saturation: 25,
     reverb: 20,
-    compression: 70,
     notes: '200Hz body with 4kHz snap. Gated plate reverb.',
   },
   {
@@ -135,7 +131,6 @@ const RAW_PALETTE_ITEMS: PaletteItem[] = [
     volume: 68,
     saturation: 10,
     reverb: 15,
-    compression: 45,
     notes: 'Panned mid-right for acoustic realism. 8kHz-14kHz air.',
   },
   {
@@ -151,7 +146,6 @@ const RAW_PALETTE_ITEMS: PaletteItem[] = [
     volume: 78,
     saturation: 18,
     reverb: 22,
-    compression: 65,
     notes: 'Dynamic stereo fills across rack and floor toms.',
   },
   {
@@ -166,7 +160,6 @@ const RAW_PALETTE_ITEMS: PaletteItem[] = [
     volume: 64,
     saturation: 8,
     reverb: 16,
-    compression: 42,
     notes: 'High-frequency groove stabilizer panned slightly left or right.',
   },
   {
@@ -181,7 +174,6 @@ const RAW_PALETTE_ITEMS: PaletteItem[] = [
     volume: 66,
     saturation: 12,
     reverb: 24,
-    compression: 50,
     notes: 'Bright transients cutting through the chorus mix.',
   },
   {
@@ -196,7 +188,6 @@ const RAW_PALETTE_ITEMS: PaletteItem[] = [
     volume: 72,
     saturation: 15,
     reverb: 32,
-    compression: 48,
     notes: 'Wide stereo cymbal wash with shimmer decay.',
   },
   {
@@ -211,7 +202,6 @@ const RAW_PALETTE_ITEMS: PaletteItem[] = [
     volume: 58,
     saturation: 5,
     reverb: 35,
-    compression: 35,
     notes: 'Piercing metallic acoustic ring perched high in frequency.',
   },
 
@@ -228,7 +218,6 @@ const RAW_PALETTE_ITEMS: PaletteItem[] = [
     volume: 88,
     saturation: 30,
     reverb: 0,
-    compression: 85,
     notes: 'Locked dead-center. High-pass rolled off at 30Hz.',
   },
   {
@@ -243,7 +232,6 @@ const RAW_PALETTE_ITEMS: PaletteItem[] = [
     volume: 84,
     saturation: 32,
     reverb: 5,
-    compression: 80,
     notes: 'Punchy fingerstyle or panned DI bite with 700Hz growl.',
   },
   {
@@ -258,7 +246,6 @@ const RAW_PALETTE_ITEMS: PaletteItem[] = [
     volume: 86,
     saturation: 45,
     reverb: 6,
-    compression: 82,
     notes: 'Moog-style resonant saw or acid square harmonics.',
   },
   {
@@ -273,7 +260,6 @@ const RAW_PALETTE_ITEMS: PaletteItem[] = [
     volume: 80,
     saturation: 15,
     reverb: 26,
-    compression: 65,
     notes: 'Acoustic woody body resonance and tactile string slap.',
   },
   {
@@ -288,7 +274,6 @@ const RAW_PALETTE_ITEMS: PaletteItem[] = [
     volume: 78,
     saturation: 12,
     reverb: 30,
-    compression: 60,
     notes: 'Warm acoustic brass low-end anchor in orchestral mix.',
   },
 
@@ -306,7 +291,6 @@ const RAW_PALETTE_ITEMS: PaletteItem[] = [
     volume: 72,
     saturation: 65,
     reverb: 22,
-    compression: 60,
     notes: 'Hard panned left. Midrange bite at 2.5kHz.',
   },
   {
@@ -322,7 +306,6 @@ const RAW_PALETTE_ITEMS: PaletteItem[] = [
     volume: 78,
     saturation: 75,
     reverb: 28,
-    compression: 68,
     notes: 'Singing overdrive solo tone cutting right down center-right.',
   },
   {
@@ -338,7 +321,6 @@ const RAW_PALETTE_ITEMS: PaletteItem[] = [
     volume: 70,
     saturation: 12,
     reverb: 25,
-    compression: 50,
     notes: 'Panned right to balance electric rhythm. Sparkle at 10kHz.',
   },
   {
@@ -354,7 +336,6 @@ const RAW_PALETTE_ITEMS: PaletteItem[] = [
     volume: 74,
     saturation: 15,
     reverb: 26,
-    compression: 55,
     notes: 'Intimate fingerstyle lead picking with airy presence.',
   },
 
@@ -372,7 +353,6 @@ const RAW_PALETTE_ITEMS: PaletteItem[] = [
     volume: 76,
     saturation: 10,
     reverb: 28,
-    compression: 55,
     notes: 'Full dynamic acoustic keys across 88-note stereo field.',
   },
   {
@@ -388,7 +368,6 @@ const RAW_PALETTE_ITEMS: PaletteItem[] = [
     volume: 72,
     saturation: 25,
     reverb: 30,
-    compression: 58,
     notes: 'Warm bell-like Rhodes or Wurlitzer with chorus tremolo.',
   },
   {
@@ -403,7 +382,6 @@ const RAW_PALETTE_ITEMS: PaletteItem[] = [
     volume: 72,
     saturation: 35,
     reverb: 36,
-    compression: 65,
     notes: 'B3 tonewheel organ spinning through rotary Leslie cabinet.',
   },
   {
@@ -418,7 +396,6 @@ const RAW_PALETTE_ITEMS: PaletteItem[] = [
     volume: 62,
     saturation: 15,
     reverb: 68,
-    compression: 30,
     notes: 'Ultra wide stereo spread with lush shimmer hall reverb.',
   },
   {
@@ -433,7 +410,6 @@ const RAW_PALETTE_ITEMS: PaletteItem[] = [
     volume: 80,
     saturation: 60,
     reverb: 25,
-    compression: 72,
     notes: 'Monophonic portamento lead piercing through the main mix.',
   },
   {
@@ -448,7 +424,6 @@ const RAW_PALETTE_ITEMS: PaletteItem[] = [
     volume: 76,
     saturation: 40,
     reverb: 32,
-    compression: 65,
     notes: 'Bright Jupiter/Prophet punchy 80s brass stabs.',
   },
   {
@@ -463,7 +438,6 @@ const RAW_PALETTE_ITEMS: PaletteItem[] = [
     volume: 68,
     saturation: 18,
     reverb: 48,
-    compression: 45,
     notes: 'Solina ensemble warmth filling upper mid-range.',
   },
   {
@@ -478,7 +452,6 @@ const RAW_PALETTE_ITEMS: PaletteItem[] = [
     volume: 74,
     saturation: 22,
     reverb: 35,
-    compression: 60,
     notes: 'Short envelope decay with ping-pong delay spread.',
   },
   {
@@ -493,7 +466,6 @@ const RAW_PALETTE_ITEMS: PaletteItem[] = [
     volume: 66,
     saturation: 15,
     reverb: 45,
-    compression: 40,
     notes: 'FM metallic digital chime providing delicate sparkle.',
   },
   {
@@ -509,7 +481,6 @@ const RAW_PALETTE_ITEMS: PaletteItem[] = [
     volume: 75,
     saturation: 30,
     reverb: 30,
-    compression: 55,
     notes: 'Multi-purpose synthesizer layer for general mix beds.',
   },
 
@@ -527,7 +498,6 @@ const RAW_PALETTE_ITEMS: PaletteItem[] = [
     volume: 76,
     saturation: 25,
     reverb: 32,
-    compression: 65,
     notes: 'Dynamic bursts. Positioned slightly behind vocal.',
   },
   {
@@ -542,7 +512,6 @@ const RAW_PALETTE_ITEMS: PaletteItem[] = [
     volume: 70,
     saturation: 10,
     reverb: 48,
-    compression: 45,
     notes: 'Full symphonic ensemble panned across orchestra stage.',
   },
   {
@@ -557,7 +526,6 @@ const RAW_PALETTE_ITEMS: PaletteItem[] = [
     volume: 78,
     saturation: 35,
     reverb: 26,
-    compression: 68,
     notes: 'Warm tenor breathiness and expressive vocal-like bends.',
   },
   {
@@ -572,7 +540,6 @@ const RAW_PALETTE_ITEMS: PaletteItem[] = [
     volume: 80,
     saturation: 30,
     reverb: 28,
-    compression: 70,
     notes: 'Crisp lead brass articulation piercing the upper mids.',
   },
   {
@@ -587,7 +554,6 @@ const RAW_PALETTE_ITEMS: PaletteItem[] = [
     volume: 68,
     saturation: 8,
     reverb: 38,
-    compression: 45,
     notes: 'Pure breathy woodwind acoustic air hovering atop the mix.',
   },
   {
@@ -602,7 +568,6 @@ const RAW_PALETTE_ITEMS: PaletteItem[] = [
     volume: 76,
     saturation: 15,
     reverb: 32,
-    compression: 55,
     notes: 'Solo expressive bowed melodies with rich vibrato.',
   },
   {
@@ -617,7 +582,6 @@ const RAW_PALETTE_ITEMS: PaletteItem[] = [
     volume: 76,
     saturation: 18,
     reverb: 30,
-    compression: 60,
     notes: 'Deep rich tenor string resonance supporting acoustic chords.',
   },
 
@@ -634,7 +598,6 @@ const RAW_PALETTE_ITEMS: PaletteItem[] = [
     volume: 62,
     saturation: 35,
     reverb: 55,
-    compression: 40,
     notes: 'Pitch-rising white noise build into chorus drops.',
   },
   {
@@ -649,7 +612,6 @@ const RAW_PALETTE_ITEMS: PaletteItem[] = [
     volume: 62,
     saturation: 25,
     reverb: 50,
-    compression: 45,
     notes: 'Sub-bass impact release dropping energy into verses.',
   },
 
@@ -665,131 +627,10 @@ const RAW_PALETTE_ITEMS: PaletteItem[] = [
     volume: 50,
     saturation: 10,
     reverb: 80,
-    compression: 25,
     notes: 'Atmospheric room tape hiss, vinyl crackle, or outdoor field texture.',
   },
 ];
 
-const RAW_SANDBOX_BUBBLES: SoundBubble[] = [
-  {
-    id: 'bubble-kick',
-    name: 'Kick',
-    category: 'drums',
-    color: '#ef4444',
-    x: 0,
-    y: 14,
-    z: 14,
-    width: 100,
-    height: 90,
-    volume: 86,
-    saturation: 18,
-    reverb: 6,
-    compression: 82,
-    notes: 'Sub foundation locked center.',
-    regions: [
-      { id: 'r1', start: 0, end: 60 },
-      { id: 'r2', start: 90, end: 180 },
-    ],
-  },
-  {
-    id: 'bubble-snare',
-    name: 'Snare',
-    category: 'drums',
-    color: '#f97316',
-    x: 2,
-    y: 44,
-    z: 18,
-    width: 90,
-    height: 80,
-    volume: 82,
-    saturation: 22,
-    reverb: 24,
-    compression: 72,
-    notes: 'Crack at 3kHz with slight room decay.',
-    regions: [
-      { id: 'r3', start: 15, end: 60 },
-      { id: 'r4', start: 90, end: 180 },
-    ],
-  },
-  {
-    id: 'bubble-bass',
-    name: 'Bass Guitar',
-    category: 'bass',
-    color: '#8b5cf6',
-    x: -2,
-    y: 22,
-    z: 16,
-    width: 95,
-    height: 85,
-    volume: 84,
-    saturation: 35,
-    reverb: 4,
-    compression: 80,
-    notes: 'Sitting right above sub kick fundamental.',
-    regions: [
-      { id: 'r5', start: 0, end: 60 },
-      { id: 'r6', start: 75, end: 195 },
-    ],
-  },
-  {
-    id: 'bubble-vocal',
-    name: 'Lead Vocal',
-    category: 'vocals',
-    color: '#ec4899',
-    x: 0,
-    y: 56,
-    z: 8,
-    width: 110,
-    height: 95,
-    volume: 92,
-    saturation: 15,
-    reverb: 16,
-    compression: 78,
-    notes: 'Intimate upfront vocal with optical leveling.',
-    regions: [
-      { id: 'r7', start: 15, end: 190 },
-    ],
-  },
-  {
-    id: 'bubble-guitar',
-    name: 'Stereo Guitar',
-    category: 'guitars',
-    color: '#eab308',
-    x: -54,
-    y: 50,
-    z: 28,
-    width: 95,
-    height: 80,
-    volume: 72,
-    saturation: 45,
-    reverb: 25,
-    compression: 58,
-    notes: 'Panned left rhythm bed.',
-    regions: [
-      { id: 'r8', start: 0, end: 180 },
-    ],
-  },
-  {
-    id: 'bubble-pad',
-    name: 'Atmosphere Pad',
-    category: 'synths',
-    color: '#06b6d4',
-    x: 48,
-    y: 62,
-    z: 36,
-    width: 150,
-    height: 90,
-    volume: 64,
-    saturation: 10,
-    reverb: 72,
-    compression: 25,
-    notes: 'Wide stereo ambient texture in background.',
-    regions: [
-      { id: 'r9', start: 45, end: 210 },
-    ],
-  },
-];
 
 // Colors come from the instrument type (see utils/trackColors).
 export const DEFAULT_PALETTE_ITEMS: PaletteItem[] = RAW_PALETTE_ITEMS.map(withTrackColor);
-export const INITIAL_SANDBOX_BUBBLES: SoundBubble[] = RAW_SANDBOX_BUBBLES.map(withTrackColor);

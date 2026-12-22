@@ -120,6 +120,17 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
   const answerView = revealed && showAnswer && answerOnly;
   const live = useMemo(() => (song ? matchSong(mine, song.bubbles) : { overall: 0, instruments: [] }), [mine, song]);
   const selected = mine.find((b) => b.id === selectedId) || null;
+  // Submit guard: how many instruments the student has moved from where they start.
+  const placed = useMemo(() => {
+    if (!song) return 0;
+    const start = new Map(startingDiagram(song.bubbles).map((b) => [b.id, b]));
+    return mine.filter((b) => {
+      const s = start.get(b.id);
+      return !s || Math.abs(b.x - s.x) > 1 || Math.abs(b.y - s.y) > 1 || Math.abs(b.volume - s.volume) > 1;
+    }).length;
+  }, [mine, song]);
+  const needPlaced = Math.ceil(mine.length / 2);
+  const canSubmit = placed >= needPlaced;
   const overlay = useMemo(() => (song ? answerForOverlay(mine, song.bubbles) : []), [mine, song]);
 
   const light = theme === 'light';
@@ -340,9 +351,20 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
             {/* Step 1: Submit for a score and two tips */}
             {!revealed && !check && (
               <div className="mt-auto grid gap-1.5">
-                <button onClick={doCheck} className="ml-primary">Submit</button>
+                <div className="flex items-center justify-between font-semibold" style={{ fontSize: 12.5 }}>
+                  <span>Placed</span>
+                  <span>{placed} of {mine.length} instruments</span>
+                </div>
+                <div className="h-2 rounded-full overflow-hidden" style={{ background: 'var(--hair)' }} aria-hidden="true">
+                  <div className="h-full" style={{ width: `${mine.length ? (100 * placed) / mine.length : 0}%`, background: 'var(--brand)' }} />
+                </div>
+                <button onClick={doCheck} className="ml-primary disabled:opacity-50 disabled:cursor-not-allowed" disabled={!canSubmit}>
+                  Submit
+                </button>
                 <p className="ml-muted text-center" style={{ fontSize: 12 }}>
-                  You'll get a score and two tips. Then you can keep working once, or finalize.
+                  {canSubmit
+                    ? "You'll get a score and two tips. Then you can keep working once, or finalize."
+                    : `Listen and move at least ${needPlaced - placed} more ${needPlaced - placed === 1 ? 'instrument' : 'instruments'} to where you hear ${needPlaced - placed === 1 ? 'it' : 'them'}, then submit.`}
                 </p>
               </div>
             )}

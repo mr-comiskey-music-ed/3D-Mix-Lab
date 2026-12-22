@@ -31,13 +31,13 @@ import { ExamplesView } from './components/ExamplesView';
 import { GradeReportView } from './components/GradeReportView';
 import { QuickTourModal } from './components/QuickTourModal';
 import { ConfirmDeleteModal, ConfirmDeleteState } from './components/ConfirmDeleteModal';
+import { PhoneGate } from './components/PhoneGate';
 import { YouTubeEmbed } from './components/YouTubeEmbed';
 import { audioEngine, AudioSourceInfo } from './utils/audioEngine';
 import { guessSongInfo } from './utils/songInfo';
 
 // ---- Saved work (this browser only) ----
 /** The old single Sandbox mix. Read once, to become Song 1 of "My 3 Songs". */
-const SANDBOX_KEY = 'sandbox:v1';
 const MY_SONGS_KEY = 'mySongs:v1';
 export const MY_SONG_COUNT = 3;
 // v2 = checks passed per challenge (v1 stored stars and is no longer read)
@@ -82,10 +82,7 @@ function loadMySongs(): { songs: MySong[]; active: number } {
       active: Math.max(0, Math.min(MY_SONG_COUNT - 1, Number(saved.active) || 0)),
     };
   }
-  // First visit since "My 3 Songs": the student's old Sandbox mix (if any) becomes Song 1.
-  const songs = sanitizeSongs([]);
-  songs[0].bubbles = sanitizeBubbles(loadJSON(SANDBOX_KEY, null), []);
-  return { songs, active: 0 };
+  return { songs: sanitizeSongs([]), active: 0 };
 }
 
 const DEFAULT_SCORES: Record<string, number> = {
@@ -578,7 +575,6 @@ export default function App() {
             volume: 88,
             saturation: 20,
             reverb: 5,
-            compression: 85,
             notes: 'Punched at 55Hz center.',
             regions: [{ id: 'r1', start: 0, end: 180 }],
           },
@@ -595,7 +591,6 @@ export default function App() {
             volume: 88,
             saturation: 30,
             reverb: 0,
-            compression: 85,
             notes: 'Sub foundation.',
             regions: [{ id: 'r2', start: 0, end: 180 }],
           },
@@ -612,7 +607,6 @@ export default function App() {
             volume: 92,
             saturation: 18,
             reverb: 16,
-            compression: 80,
             notes: 'In-your-face foreground presence.',
             regions: [{ id: 'r3', start: 15, end: 175 }],
           },
@@ -629,7 +623,6 @@ export default function App() {
             volume: 65,
             saturation: 12,
             reverb: 65,
-            compression: 35,
             notes: 'Wide stereo ambient texture.',
             regions: [{ id: 'r4', start: 30, end: 180 }],
           },
@@ -651,7 +644,6 @@ export default function App() {
             volume: 86,
             saturation: 20,
             reverb: 10,
-            compression: 82,
             notes: 'Solid punch center.',
             regions: [{ id: 'r1', start: 0, end: 200 }],
           },
@@ -668,7 +660,6 @@ export default function App() {
             volume: 84,
             saturation: 25,
             reverb: 22,
-            compression: 75,
             notes: '2.5kHz crack.',
             regions: [{ id: 'r2', start: 0, end: 200 }],
           },
@@ -685,7 +676,6 @@ export default function App() {
             volume: 86,
             saturation: 50,
             reverb: 5,
-            compression: 82,
             notes: 'Warm vintage tone.',
             regions: [{ id: 'r3', start: 0, end: 200 }],
           },
@@ -702,7 +692,6 @@ export default function App() {
             volume: 80,
             saturation: 75,
             reverb: 18,
-            compression: 65,
             notes: 'Hard panned rhythm left.',
             regions: [{ id: 'r4', start: 0, end: 200 }],
           },
@@ -719,7 +708,6 @@ export default function App() {
             volume: 80,
             saturation: 75,
             reverb: 18,
-            compression: 65,
             notes: 'Hard panned rhythm right.',
             regions: [{ id: 'r5', start: 0, end: 200 }],
           },
@@ -736,7 +724,6 @@ export default function App() {
             volume: 90,
             saturation: 35,
             reverb: 20,
-            compression: 85,
             notes: 'Front of stage.',
             regions: [{ id: 'r6', start: 10, end: 195 }],
           },
@@ -888,6 +875,11 @@ export default function App() {
         activeEl instanceof HTMLInputElement ||
         activeEl instanceof HTMLTextAreaElement ||
         activeEl instanceof HTMLSelectElement;
+      // A control already handled this key (e.g. arrow keys on a stage sound).
+      if (e.defaultPrevented) return;
+      // Space on a button reached with the keyboard presses that button instead of playing the song.
+      const onButton =
+        (activeEl instanceof HTMLButtonElement || activeEl instanceof HTMLAnchorElement) && activeEl.matches(':focus-visible');
 
       // Numbers 1-0: Hotkeys for Depth in the mix (1 = 0% Z, 0 = 100% Z)
       if (
@@ -1002,7 +994,7 @@ export default function App() {
       }
 
       // Media Play / Pause: Spacebar
-      if (e.code === 'Space' && !isInput) {
+      if (e.code === 'Space' && !isInput && !onButton) {
         e.preventDefault();
         audioEngine.togglePlay();
       }
@@ -1070,6 +1062,7 @@ export default function App() {
       id="visual-mix-lab-app"
       className="ml-app w-screen h-screen flex flex-col overflow-hidden select-none font-sans"
     >
+      <PhoneGate />
       {/* 1. Persistent Top Header */}
       <Header
         activeTab={activeTab}
@@ -1098,9 +1091,11 @@ export default function App() {
             className={`ml-pill inline-flex ${stepInfo.hereDone ? 'animate-pulse motion-reduce:animate-none' : ''}`}
             style={{ background: 'var(--sun)', color: 'var(--ink)', borderColor: 'var(--ink)' }}
             onClick={() => setActiveTab(stepInfo.next.tab)}
-            title={`${assignment.title}: ${assignmentSummary(assignment)}`}
+            title={`Next: ${stepInfo.next.label}. ${assignment.title}: ${assignmentSummary(assignment)}`}
+            aria-label={`Next: ${stepInfo.next.label}`}
           >
-            <span className="truncate max-w-[200px]">Next: {stepInfo.next.label} →</span>
+            <span className="truncate max-w-[200px] hidden min-[1500px]:inline">Next: {stepInfo.next.label} →</span>
+            <span className="min-[1500px]:hidden">Next →</span>
           </button>
         )}
       </Header>
@@ -1132,8 +1127,8 @@ export default function App() {
                 active={activeSong}
                 onSelect={selectMySong}
                 onChangeInfo={updateMySongInfo}
-                onLoadVideo={() => {
-                  const id = mySongs[activeSong]?.youtubeId;
+                onLoadVideo={(pasted) => {
+                  const id = pasted ?? mySongs[activeSong]?.youtubeId;
                   if (id) audioEngine.loadYouTubeVideo(id);
                 }}
                 loadedYouTubeId={audioSource.youtubeId}

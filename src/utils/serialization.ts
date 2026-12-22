@@ -91,7 +91,7 @@ function packBubble(b: SoundBubble, duration: number): PackedBubble {
     (b.color || '#888888').replace('#', ''),
     round1(b.x), round1(b.y), round1(b.volume),
     round1(b.width), round1(b.height),
-    round1(b.saturation), round1(b.reverb), round1(b.compression),
+    round1(b.saturation), round1(b.reverb), 0, // retired compression slot, kept so codes line up
   ];
   if (Object.keys(extras).length) row.push(extras);
   return row;
@@ -101,7 +101,7 @@ function unpackBubble(row: PackedBubble, i: number, duration: number, idPrefix =
   return refreshTrackColor(unpackBubbleRaw(row, i, duration, idPrefix));
 }
 function unpackBubbleRaw(row: PackedBubble, i: number, duration: number, idPrefix = 'student'): SoundBubble {
-  const [name, cat, color, x, y, volume, width, height, saturation, reverb, compression, extras = {}] = row;
+  const [name, cat, color, x, y, volume, width, height, saturation, reverb, , extras = {}] = row; // slot 10: retired compression
   const ex = extras as { o?: string; r?: [number, number][]; m?: number; s?: number; z?: number };
   const regions: TimelineRegion[] = ex.r
     ? ex.r.map(([start, end], j) => ({ id: `${idPrefix}-r${i}_${j}`, start, end }))
@@ -111,7 +111,7 @@ function unpackBubbleRaw(row: PackedBubble, i: number, duration: number, idPrefi
     name,
     category: CATEGORIES[cat] ?? 'fx',
     color: `#${color}`,
-    x, y, volume, width, height, saturation, reverb, compression,
+    x, y, volume, width, height, saturation, reverb,
     z: ex.z ?? 100 - volume,
     notes: ex.o ?? '',
     regions,
