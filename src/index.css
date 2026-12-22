@@ -215,29 +215,29 @@
 }
 
 /* ======================================================================
-   Sticker look (2026 redesign): cobalt + sunflower, ink outlines, white cards.
+   Sticker look (2026 redesign): jade green + sunflower, ink outlines, white cards.
    Plain classes so components stay readable; Tailwind is still used for layout.
    ====================================================================== */
 @theme {
   --font-sans: 'Rubik', system-ui, sans-serif;
   --font-display: 'Unbounded', 'Rubik', system-ui, sans-serif;
   --color-ink: #0f1533;
-  --color-cobalt: #1f4fff;
+  --color-brand: #127a52;
   --color-sun: #ffd23f;
   --color-muted: #5d5a6b;
-  --color-tint: #dfe6ff;
+  --color-tint: #d9efe5;
   --color-hair: #e4e4ec;
 }
 :root {
   --ink: #0f1533;
-  --cobalt: #1f4fff;
+  --brand: #127a52;
   --sun: #ffd23f;
   --muted: #5d5a6b;
-  --tint: #dfe6ff;
+  --tint: #d9efe5;
   --hair: #e4e4ec;
 }
 .ml-app {
-  background: var(--cobalt);
+  background: var(--brand);
   color: var(--ink);
   font-family: 'Rubik', system-ui, sans-serif;
 }
@@ -281,7 +281,7 @@
 .ml-grp > h3 .ml-xyz {
   font: 800 11px 'Unbounded', sans-serif;
   letter-spacing: 0.05em;
-  color: var(--cobalt);
+  color: var(--brand);
 }
 /* X / Y / Z axis badge */
 .ml-ax {
@@ -323,7 +323,7 @@
   margin-left: auto;
   font-weight: 700;
   font-size: 12px;
-  color: var(--cobalt);
+  color: var(--brand);
   flex: none;
   font-variant-numeric: tabular-nums;
 }
@@ -336,7 +336,7 @@
 }
 .ml-range {
   width: 100%;
-  accent-color: var(--cobalt);
+  accent-color: var(--brand);
   margin: 2px 0;
   cursor: pointer;
 }
@@ -441,14 +441,14 @@
   padding: 8px 11px;
   font-size: 12.5px;
 }
-/* Pills on the cobalt header */
+/* Pills on the green header */
 .ml-pill {
   padding: 4px 11px;
   font-size: 12.5px;
   font-weight: 600;
   border-radius: 999px;
   color: #fff;
-  border: 2px solid #6e8bff;
+  border: 2px solid #8fd9b5;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -476,7 +476,7 @@
   border-radius: 999px;
   font-weight: 600;
   font-size: 13.5px;
-  color: #cdd8ff;
+  color: #e2f4ea;
   white-space: nowrap;
 }
 .ml-nav button:hover {
@@ -510,17 +510,17 @@
 }
 
 /* Re-tune Tailwind's palette inside the app so older panels pick up the new look:
-   indigo becomes cobalt, slate leans toward the ink color, mono text uses Rubik. */
+   indigo becomes jade, slate leans toward the ink color, mono text uses Rubik. */
 .ml-app {
   --font-mono: 'Rubik', system-ui, sans-serif;
-  --color-indigo-50: #f0f3ff;
-  --color-indigo-100: #dfe6ff;
-  --color-indigo-200: #bccbff;
-  --color-indigo-300: #8ea6ff;
-  --color-indigo-400: #4d73ff;
-  --color-indigo-500: #1f4fff;
-  --color-indigo-600: #1f4fff;
-  --color-indigo-700: #183fd0;
+  --color-indigo-50: #eef7f2;
+  --color-indigo-100: #d9efe5;
+  --color-indigo-200: #b3dfca;
+  --color-indigo-300: #7cc6a5;
+  --color-indigo-400: #3a9c74;
+  --color-indigo-500: #127a52;
+  --color-indigo-600: #127a52;
+  --color-indigo-700: #0e5f40;
   --color-slate-50: #f6f6f9;
   --color-slate-100: #f0f0f4;
   --color-slate-200: #e4e4ec;

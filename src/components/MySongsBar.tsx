@@ -101,7 +101,7 @@ className="@container bg-white px-3 py-2 flex flex-wrap items-center gap-x-2.5 g
             className={`ml-tab h-8 max-w-[170px] min-w-0 ${i === active ? 'on' : ''}`}
           >
             {isSongDone(s) ? (
-              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" style={{ color: i === active ? 'var(--sun)' : 'var(--cobalt)' }} />
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" style={{ color: i === active ? 'var(--sun)' : 'var(--brand)' }} />
             ) : (
               <Music2 className="w-3.5 h-3.5 shrink-0" />
             )}
@@ -181,7 +181,7 @@ className="@container bg-white px-3 py-2 flex flex-wrap items-center gap-x-2.5 g
                 className={button}
                 title={file ? 'Pick a different audio file' : 'YouTube video blocked? Use an MP3 from your computer instead'}
               >
-                <FileAudio className="w-4 h-4" style={{ color: 'var(--cobalt)' }} />
+                <FileAudio className="w-4 h-4" style={{ color: 'var(--brand)' }} />
                 <span className="@max-[640px]:hidden">{file ? 'MP3 loaded' : 'Use an MP3'}</span>
               </button>
             ) : (
@@ -201,7 +201,7 @@ className="@container bg-white px-3 py-2 flex flex-wrap items-center gap-x-2.5 g
             className="ml-chip h-8"
             title="This song uses an MP3 from the student's computer. The file itself isn't turned in."
           >
-            <FileAudio className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--cobalt)' }} />
+            <FileAudio className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--brand)' }} />
             <span className="truncate max-w-[160px]">{file.name}</span>
             <span className="ml-muted tabular-nums">{formatLength(file.duration)}</span>
             {!readOnly && (

@@ -367,7 +367,7 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
                         const done = songs.filter(isSongDone).length;
                         const avg = songAverage(row.submission.songResults);
                         return (
-                          <tr key={idx} className="hover:bg-[#f2f4fb]" style={{ borderTop: idx ? '1px solid #e1e3ec' : undefined }}>
+                          <tr key={idx} className="hover:bg-[#f1f7f4]" style={{ borderTop: idx ? '1px solid #e1e3ec' : undefined }}>
                             <td className="px-3 py-2">
                               <b>{row.studentName}</b>
                               {row.hasMultipleSubmissions && (

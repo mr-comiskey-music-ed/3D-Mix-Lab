@@ -321,7 +321,7 @@ const InspectorInner: React.FC<InspectorProps> = ({
           value={b.name}
           aria-label="Sound name"
           onChange={(e) => set('name', e.target.value)}
-          className="ml-display flex-1 min-w-0 bg-transparent border-b-2 border-transparent hover:border-hair focus:border-cobalt focus:outline-none"
+          className="ml-display flex-1 min-w-0 bg-transparent border-b-2 border-transparent hover:border-hair focus:border-brand focus:outline-none"
           style={{ fontSize: 17 }}
         />
         <button onClick={() => onDuplicateBubble(b.id)} className="ml-icon-btn" title="Duplicate (Ctrl+D or Alt-drag)" aria-label="Duplicate">

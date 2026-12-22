@@ -17,7 +17,7 @@ import {
   screenToWorldDelta,
   worldOf,
 } from '../stage/roomMath';
-import { StickerDefs, StickerLabel, StickerRoom, StickerSound, TrailStep, Volume, hashId, placeLabels, reverbTrail, volumeOf, INK, COBALT } from '../stage/sticker';
+import { StickerDefs, StickerLabel, StickerRoom, StickerSound, TrailStep, Volume, hashId, placeLabels, reverbTrail, volumeOf, INK, BRAND } from '../stage/sticker';
 
 /** Sounds right at the front (0-5% depth) get extra prominence. */
 const UP_FRONT_DEPTH = 5;
@@ -578,7 +578,7 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
           ))}
         </defs>
 
-        {snapLine && <line {...snapLine} stroke={COBALT} strokeWidth={2} strokeDasharray="5 4" pointerEvents="none" />}
+        {snapLine && <line {...snapLine} stroke={BRAND} strokeWidth={2} strokeDasharray="5 4" pointerEvents="none" />}
 
         {/* Sounds: silent ones first (almost invisible), then playing ones far to near */}
         {paintOrder.map((d) => (
@@ -782,9 +782,9 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
       {marqueeBox && (
         <div
           className="absolute pointer-events-none z-50 rounded-md"
-          style={{ ...marqueeBox, border: `2px dashed ${COBALT}`, background: 'rgba(31,79,255,0.08)' }}
+          style={{ ...marqueeBox, border: `2px dashed ${BRAND}`, background: 'rgba(18,122,82,0.08)' }}
         >
-          <div className="absolute top-1 left-1.5 px-1.5 py-0.5 text-white text-[10px] font-semibold rounded-full" style={{ background: COBALT }}>
+          <div className="absolute top-1 left-1.5 px-1.5 py-0.5 text-white text-[10px] font-semibold rounded-full" style={{ background: BRAND }}>
             {currentSelectedIds.length} selected
           </div>
         </div>

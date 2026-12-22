@@ -51,8 +51,11 @@ const HeaderInner: React.FC<HeaderProps> = ({
   const showViews = activeTab !== 'grader';
   return (
     <header id="app-header" className="h-[58px] px-4 flex items-center gap-4 shrink-0 text-white z-30 select-none">
-      <div className="ml-display whitespace-nowrap" style={{ fontSize: 21 }}>
-        3D MIX <span style={{ color: 'var(--ink)' }}>LAB</span>
+      <div className="flex items-center gap-2.5 shrink-0">
+        <img src="/favicon.svg" alt="" width={36} height={36} className="block" draggable={false} />
+        <div className="ml-display whitespace-nowrap" style={{ fontSize: 21 }}>
+          3D MIX <span style={{ color: 'var(--sun)' }}>LAB</span>
+        </div>
       </div>
 
       <nav id="nav-tabs" className="ml-nav flex items-center gap-0.5" aria-label="Sections">

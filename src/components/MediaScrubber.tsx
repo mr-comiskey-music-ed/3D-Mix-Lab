@@ -140,7 +140,7 @@ export const MediaScrubber: React.FC<MediaScrubberProps> = ({
             </div>
           ) : sourceType === 'audio' ? (
             <div className="ml-chip">
-              <FileAudio className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--cobalt)' }} />
+              <FileAudio className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--brand)' }} />
               <span className="truncate max-w-[160px] sm:max-w-[220px]">{sourceName || 'Audio file'}</span>
               <button onClick={onUnloadMedia} title="Remove this audio file" aria-label="Remove this audio file" className="ml-x">
                 <X className="w-3.5 h-3.5" />
@@ -211,7 +211,7 @@ export const MediaScrubber: React.FC<MediaScrubberProps> = ({
         aria-valuemax={Math.round(songDuration)}
         aria-valuenow={Math.round(currentTime)}
       >
-        <div className="h-full relative" style={{ width: `${progressPct}%`, background: 'var(--cobalt)' }}>
+        <div className="h-full relative" style={{ width: `${progressPct}%`, background: 'var(--brand)' }}>
           <div className="absolute -right-1.5 -top-1 w-3 h-3.5 rounded-full opacity-0 group-hover:opacity-100 transition-opacity" style={{ background: 'var(--sun)', border: '2px solid var(--ink)' }} />
         </div>
       </div>

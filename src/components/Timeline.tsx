@@ -476,7 +476,7 @@ export const Timeline: React.FC<TimelineProps> = ({
         onDragOver={(e) => e.preventDefault()}
         onDrop={handleDropFromPalette}
         title="Click to open the Arrangement Timeline, or drag it up"
-        className="w-full px-3 py-1.5 flex items-center justify-between z-20 select-none cursor-pointer touch-none group bg-white hover:bg-[#dfe6ff]"
+        className="w-full px-3 py-1.5 flex items-center justify-between z-20 select-none cursor-pointer touch-none group bg-white hover:bg-[#d9efe5]"
         style={{ color: 'var(--ink)' }}
       >
         <div className="flex items-center gap-2 pointer-events-none">
@@ -510,7 +510,7 @@ export const Timeline: React.FC<TimelineProps> = ({
       <div
         {...barHandlers}
         title="Click to close · drag up or down to resize"
-        className="h-9 px-3 flex items-center justify-between text-xs shrink-0 cursor-ns-resize touch-none bg-white hover:bg-[#dfe6ff]"
+        className="h-9 px-3 flex items-center justify-between text-xs shrink-0 cursor-ns-resize touch-none bg-white hover:bg-[#d9efe5]"
         style={{ borderBottom: '2px solid var(--ink)' }}
       >
         <div className="flex items-center gap-3">
@@ -534,7 +534,7 @@ export const Timeline: React.FC<TimelineProps> = ({
       {/* Selection box */}
       {box && (Math.abs(box.x1 - box.x0) >= 3 || Math.abs(box.y1 - box.y0) >= 3) && (
         <div
-          className="fixed z-50 pointer-events-none border-2 border-dashed border-[#1f4fff] bg-[#1f4fff]/10 rounded"
+          className="fixed z-50 pointer-events-none border-2 border-dashed border-[#127a52] bg-[#127a52]/10 rounded"
           style={{
             left: Math.min(box.x0, box.x1),
             top: Math.min(box.y0, box.y1),
@@ -567,7 +567,7 @@ export const Timeline: React.FC<TimelineProps> = ({
                 onSelectRegion?.(null);
               }}
               className={`h-7 px-2 flex items-center justify-between text-xs cursor-pointer ${
-                selectedId === bubble.id ? 'bg-[#dfe6ff] font-bold' : 'hover:bg-[#f2f4fb] font-medium'
+                selectedId === bubble.id ? 'bg-[#d9efe5] font-bold' : 'hover:bg-[#f1f7f4] font-medium'
               }`}
               style={{ borderBottom: '1px solid #e6e8f0' }}
             >
@@ -607,7 +607,7 @@ export const Timeline: React.FC<TimelineProps> = ({
             </div>
             {snapAt !== null && (
               <div
-                className="absolute top-0 bottom-0 w-px bg-[#1f4fff]"
+                className="absolute top-0 bottom-0 w-px bg-[#127a52]"
                 style={{ left: `${(snapAt / safeDuration) * 100}%` }}
               />
             )}
@@ -655,7 +655,7 @@ export const Timeline: React.FC<TimelineProps> = ({
                 <div
                   key={bubble.id}
                   className={`h-7 relative flex items-center border-b border-[#e6e8f0] ${
-                    selectedId === bubble.id ? 'bg-[#dfe6ff]/60' : ''
+                    selectedId === bubble.id ? 'bg-[#d9efe5]/60' : ''
                   }`}
                 >
                   {/* Horizontal Region Blocks */}

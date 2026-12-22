@@ -537,7 +537,7 @@ export const ExamplesView: React.FC<ExamplesViewProps> = ({
                     {facts(b).map(([k, v]) => (
                       <div key={k} className="flex justify-between gap-2">
                         <span className="ml-muted">{k}</span>
-                        <b style={{ color: 'var(--cobalt)' }}>{v}</b>
+                        <b style={{ color: 'var(--brand)' }}>{v}</b>
                       </div>
                     ))}
                     {b.notes && <p className="mt-1.5" style={{ fontSize: 12 }}>{b.notes}</p>}

@@ -238,7 +238,7 @@ const BlockedVideoMessage: React.FC<{ errorCode: number; searchTerm: string }> =
           href={`https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="underline font-semibold" style={{ color: "var(--cobalt)" }}
+          className="underline font-semibold" style={{ color: "var(--brand)" }}
         >
           "{query}"
         </a>{' '}

@@ -217,12 +217,12 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
             <div key={i} className="grid gap-1">
               <div className="flex justify-between gap-2" style={{ fontSize: 12 }}>
                 <span style={{ fontWeight: 600 }}>{d.description}</span>
-                <span style={{ fontWeight: 700, color: 'var(--cobalt)', flex: 'none' }}>
+                <span style={{ fontWeight: 700, color: 'var(--brand)', flex: 'none' }}>
                   {d.guard ? (d.score >= 0.9 ? 'OK' : 'Watch out') : d.score >= 0.9 ? 'Solved' : d.score > 0.15 ? 'Getting there' : 'Not yet'}
                 </span>
               </div>
               <div style={{ height: 8, borderRadius: 99, background: '#fff', border: '1.5px solid var(--ink)', overflow: 'hidden' }}>
-                <div style={{ width: `${Math.round(d.score * 100)}%`, height: '100%', background: d.score >= 0.9 ? 'var(--cobalt)' : 'var(--sun)' }} />
+                <div style={{ width: `${Math.round(d.score * 100)}%`, height: '100%', background: d.score >= 0.9 ? 'var(--brand)' : 'var(--sun)' }} />
               </div>
               {d.score < 0.9 && <p className="ml-muted" style={{ fontSize: 11.5 }}>→ {d.hint}</p>}
             </div>

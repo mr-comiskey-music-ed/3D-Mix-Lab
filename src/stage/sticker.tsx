@@ -14,7 +14,7 @@ import { SoundBubble, ViewMode } from '../types';
 import { BANDS, Camera, DR, Vec3, fractionOfHz } from './roomMath';
 
 export const INK = '#0f1533';
-export const COBALT = '#1f4fff';
+export const BRAND = '#127a52';
 const MUTED = '#5d5a6b';
 
 /** How square the bubbles are (2 = ellipse, higher = squarer). */

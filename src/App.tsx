@@ -100,7 +100,7 @@ export default function App() {
   // Navigation & View State
   const [activeTab, setActiveTab] = useState<ActiveTab>('sandbox');
   const [viewMode, setViewMode] = useState<ViewMode>('front');
-  // One look now (the 2026 redesign): light panels on cobalt.
+  // One look now (the 2026 redesign): light panels on jade green.
   const [theme, setTheme] = useState<ThemeMode>('light');
 
   // Modals
