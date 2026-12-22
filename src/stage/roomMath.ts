@@ -227,79 +227,26 @@ export function outline(cam: Camera, c: Vec3, axes: Vec3[]): Outline {
   return { rx, ry, rot: (th * 180) / Math.PI, bw, bh };
 }
 
-// One light, fixed in the room: above, in front, and to the right. It stays put while the
-// camera moves, so in the Front view the balls are lit from the upper right, and in the 3D
-// (corner) view you see their shadow side turn toward you — that's what makes them read as round.
-// (It's deliberately NOT behind the camera: light from where you stand makes balls look flat.)
-const LIGHT = norm([0.6, 0.85, -0.55]);
+const add = (p: Vec3, q: Vec3): Vec3 => [p[0] + q[0], p[1] + q[1], p[2] + q[2]];
 
-export interface Lighting {
-  /** Brightest point of the body gradient, as 0–1 fractions of the (unrotated) outline box. */
-  fx: number;
-  fy: number;
-  glint: { x: number; y: number };
-  rings: { front: string; back: string }[];
-  /** The light as seen from the camera, in the outline's own frame (x right, y down, z toward you). */
-  view: Vec3;
-}
-
-export function lighting(cam: Camera, C: Vec3, [a, b, c]: Vec3, body: Outline, withRings: boolean): Lighting {
-  const toCam = norm(sub(cam.pos, C));
-  const surf = (dir: Vec3): Vec3 => {
-    const u = norm([a * dir[0], b * dir[1], c * dir[2]]);
-    return [C[0] + a * u[0], C[1] + b * u[1], C[2] + c * u[2]];
-  };
+/**
+ * Where the white shine sits on a sound. The light is fixed in the room, up and to the left, placed so
+ * the Front view shows the shine at the upper left; as the 3D view turns, the shine slides across the
+ * surface the way a real reflection would (it's where the surface faces halfway between light and eye).
+ */
+const SHINE_LIGHT = norm([-0.6, 0.79, -0.04]);
+export function shineOf(cam: Camera, C: Vec3, [a, b, c]: Vec3) {
+  const H = norm(add(SHINE_LIGHT, norm(sub(cam.pos, C))));
+  // point on the ellipsoid whose normal is H, pulled in a little so it sits inside the outline
+  const k = 0.82 / (Math.hypot(a * H[0], b * H[1], c * H[2]) || 1);
   const p0 = cam.project(C);
-  const r = (body.rot * Math.PI) / 180;
-  const local = (q: Projected) => {
-    const dx = q.x - p0.x;
-    const dy = q.y - p0.y;
-    return [(dx * Math.cos(r) + dy * Math.sin(r)) / body.rx, (-dx * Math.sin(r) + dy * Math.cos(r)) / body.ry];
-  };
-  const [lx, ly] = local(cam.project(surf(LIGHT)));
-  const H = norm([LIGHT[0] + toCam[0], LIGHT[1] + toCam[1], LIGHT[2] + toCam[2]]);
-  const sp = cam.project(surf(H));
-
-  const ring = (fn: (t: number) => Vec3, nf: (t: number) => Vec3) => {
-    let front = '';
-    let back = '';
-    let prev: boolean | null = null;
-    for (let i = 0; i <= 48; i++) {
-      const t = (i / 48) * Math.PI * 2;
-      const P = fn(t);
-      const q = cam.project(P);
-      const n = nf(t);
-      const vis = dot(n, sub(cam.pos, P)) > 0;
-      const seg = `${prev === vis ? 'L' : 'M'}${q.x.toFixed(1)} ${q.y.toFixed(1)}`;
-      if (vis) front += seg;
-      else back += seg;
-      prev = vis;
-    }
-    return { front, back };
-  };
-  const rings = withRings
-    ? [
-        // equator: shows how the sphere is tilted toward you
-        ring((t) => [C[0] + a * Math.cos(t), C[1], C[2] + c * Math.sin(t)], (t) => [Math.cos(t) / a, 0, Math.sin(t) / c]),
-        // side meridian: shows its depth
-        ring((t) => [C[0], C[1] + b * Math.cos(t), C[2] + c * Math.sin(t)], (t) => [0, Math.cos(t) / b, Math.sin(t) / c]),
-      ]
-    : [];
-  // Light direction on screen: where a small step toward the light lands, plus how much it
-  // points at the camera. Then turned into the outline's rotated frame for the sphere shader.
-  const e = 1e-3;
-  const pl = cam.project([C[0] + LIGHT[0] * e, C[1] + LIGHT[1] * e, C[2] + LIGHT[2] * e]);
-  const sx = (pl.x - p0.x) / (e * p0.s);
-  const sy = (pl.y - p0.y) / (e * p0.s);
-  const sz = dot(LIGHT, toCam);
-  const vlen = Math.hypot(sx, sy, sz) || 1;
-  const view: Vec3 = [
-    (sx * Math.cos(r) + sy * Math.sin(r)) / vlen,
-    (-sx * Math.sin(r) + sy * Math.cos(r)) / vlen,
-    sz / vlen,
-  ];
-  const clampF = (v: number) => Math.max(0.12, Math.min(0.88, v));
-  return { fx: clampF(0.5 + lx * 0.5), fy: clampF(0.5 + ly * 0.5), glint: { x: sp.x, y: sp.y }, rings, view };
+  const q = cam.project([C[0] + a * a * H[0] * k, C[1] + b * b * H[1] * k, C[2] + c * c * H[2] * k]);
+  const dx = q.x - p0.x;
+  const dy = q.y - p0.y;
+  // lie along the rim: at right angles to the line from the middle (flat when it's near the middle)
+  const off = Math.hypot(dx, dy);
+  const rot = off < 2 ? -18 : (Math.atan2(dy, dx) * 180) / Math.PI + 90;
+  return { x: q.x, y: q.y, rot: rot > 90 ? rot - 180 : rot < -90 ? rot + 180 : rot };
 }
 
 /**

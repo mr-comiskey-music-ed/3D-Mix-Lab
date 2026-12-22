@@ -13,7 +13,7 @@ import {
   hzOfY,
   cameraFor,
   depthOf,
-  lighting,
+  shineOf,
   outline,
   roomGrid,
   roomHeight,
@@ -91,7 +91,7 @@ interface Drawn {
   fade: number;
   floor: { x: number; y: number; rx: number; ry: number; rot: number } | null;
   drift: { x: number; y: number };
-  light: ReturnType<typeof lighting>;
+  shine: ReturnType<typeof shineOf>;
   scale: number;
   rx0?: number;
   depth: number;
@@ -196,7 +196,7 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
           fade: Math.min(1, 0.55 + 0.45 * t + (isUpFront(b) ? 0.1 : 0)),
           floor: viewMode === 'top' ? null : { x: fl.x, y: fl.y, rx: sh.rx, ry: sh.ry, rot: sh.rot },
           drift: { x: (bk.x - p.x) * 0.5, y: (bk.y - p.y) * 0.5 },
-          light: lighting(cam, C, axes, body, false),
+          shine: shineOf(cam, C, axes),
           scale: Math.min(1.1, p.s / sFront + 0.15),
           depth: depthOf(b),
           trail: reverbTrail(cam, C, body.rx, body.ry, b.reverb, viewMode),

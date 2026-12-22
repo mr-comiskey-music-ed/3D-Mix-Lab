@@ -474,6 +474,8 @@ export interface StickerShape {
   trail: TrailStep[];
   /** The bubble as the camera sees it. */
   vol: Volume;
+  /** Where the white shine goes (follows the camera in 3D). */
+  shine?: { x: number; y: number; rot: number };
 }
 
 /** Reverb trail: blurred copies of the bubble, growing as they recede toward the back wall. */
@@ -541,10 +543,16 @@ export const StickerSound = React.memo(function StickerSound({
   const seed = hashId(b.id);
   const clipId = `${uid}-clip-${b.id}`;
   const gradId = `${uid}-grad-${b.id}`;
+  const shine = d.shine ?? { x: cx - bw * 0.42, y: cy - bh * 0.55, rot: -18 };
   return (
     <g pointerEvents="none" mask={maskId ? `url(#${maskId})` : undefined}>
       <defs>
-        <radialGradient id={gradId} cx="36%" cy="30%" r="80%">
+        <radialGradient
+          id={gradId}
+          cx={`${Math.round(Math.max(15, Math.min(85, 50 + ((shine.x - cx) / Math.max(1, bw)) * 40)))}%`}
+          cy={`${Math.round(Math.max(15, Math.min(85, 50 + ((shine.y - cy) / Math.max(1, bh)) * 40)))}%`}
+          r="80%"
+        >
           <stop offset="0" stopColor={b.color} stopOpacity={0.74} />
           <stop offset="1" stopColor={b.color} stopOpacity={0.92} />
         </radialGradient>
@@ -582,11 +590,11 @@ export const StickerSound = React.memo(function StickerSound({
           )}
         </g>
         <ellipse
-          cx={cx - bw * 0.42}
-          cy={cy - bh * 0.55}
+          cx={shine.x}
+          cy={shine.y}
           rx={Math.max(2, bw * 0.18)}
-          ry={Math.max(1.5, bh * 0.09)}
-          transform={`rotate(-18 ${(cx - bw * 0.42).toFixed(1)} ${(cy - bh * 0.55).toFixed(1)})`}
+          ry={Math.max(1.5, Math.min(bw, bh) * 0.09)}
+          transform={`rotate(${shine.rot.toFixed(1)} ${shine.x.toFixed(1)} ${shine.y.toFixed(1)})`}
           fill="#fff"
           fillOpacity={0.85}
         />
