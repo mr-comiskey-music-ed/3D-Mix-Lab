@@ -29,6 +29,8 @@ interface DiagramSongViewProps {
   loadedYouTubeId: string | null;
   /** Length of the loaded song, for the (view-only) arrangement timeline. */
   songDuration: number;
+  /** Song ids an assignment link asked for (null = no link): it opens on the first, the rest are faded. */
+  assigned?: string[] | null;
 }
 
 const WORK_KEY = 'songWork:v1';
@@ -69,11 +71,15 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
   onReveal,
   loadedYouTubeId,
   songDuration,
+  assigned = null,
 }) => {
   // Teacher-chosen songs and their answer keys (src/data/diagramSongs.json).
   const songs = DIAGRAM_SONGS;
 
-  const [songIdx, setSongIdx] = useState(0);
+  const [songIdx, setSongIdx] = useState(() => {
+    const first = assigned?.length ? DIAGRAM_SONGS.findIndex((s) => assigned.includes(s.id)) : -1;
+    return first >= 0 ? first : 0;
+  });
   const song: DiagramSong | undefined = songs[Math.min(songIdx, songs.length - 1)];
   const hasKey = !!song && song.bubbles.length > 0;
 
@@ -197,7 +203,13 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
             const c = checks[t.id];
             const pct = r ? r.match : c ? c.score : null;
             return (
-              <button key={t.id} onClick={() => pickSong(i)} className={`ml-pill ${t.id === song.id ? 'on' : ''}`} aria-pressed={t.id === song.id}>
+              <button
+                key={t.id}
+                onClick={() => pickSong(i)}
+                className={`ml-pill ${t.id === song.id ? 'on' : ''} ${assigned && !assigned.includes(t.id) ? 'opacity-45' : ''}`}
+                aria-pressed={t.id === song.id}
+                title={assigned && !assigned.includes(t.id) ? 'Not part of this assignment' : undefined}
+              >
                 ♫ {label(t)}
                 {pct !== null && <em>{pct}%</em>}
               </button>

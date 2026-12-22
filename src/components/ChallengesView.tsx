@@ -35,6 +35,8 @@ interface ChallengesViewProps {
   /** "Explain your fix" answers by challenge id (saved in the browser and sent in the code). */
   explanations: Record<string, string>;
   onExplanationChange: (challengeId: string, text: string) => void;
+  /** Challenge ids an assignment link asked for (null = no link): it opens on the first, the rest are faded. */
+  assigned?: string[] | null;
 }
 
 export const ChallengesView: React.FC<ChallengesViewProps> = ({
@@ -45,8 +47,12 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
   onUpdateScore,
   explanations,
   onExplanationChange,
+  assigned = null,
 }) => {
-  const [activeChallengeIdx, setActiveChallengeIdx] = useState(0);
+  const [activeChallengeIdx, setActiveChallengeIdx] = useState(() => {
+    const first = assigned?.length ? MIXING_CHALLENGES.findIndex((c) => assigned.includes(c.id)) : -1;
+    return first >= 0 ? first : 0;
+  });
   const currentChallenge = MIXING_CHALLENGES[activeChallengeIdx];
 
   // Work in progress for every challenge, kept in this browser so switching challenges,
@@ -256,9 +262,9 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
                 <button
                   key={ch.id}
                   onClick={() => handleSelectChallenge(idx)}
-                  className={`ml-pill ${isSelected ? 'on' : ''}`}
+                  className={`ml-pill ${isSelected ? 'on' : ''} ${assigned && !assigned.includes(ch.id) ? 'opacity-45' : ''}`}
                   aria-pressed={isSelected}
-                  title={ch.title}
+                  title={assigned && !assigned.includes(ch.id) ? `${ch.title} (not part of this assignment)` : ch.title}
                 >
                   <span>#{idx + 1}</span>
                   <span className="truncate max-w-[130px]">{ch.title.split(': ')[1]}</span>

@@ -206,11 +206,11 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
 
           <form onSubmit={handleGenerateSubmission} className="grid gap-3 mt-4">
             <label className="grid gap-1">
-              <span className="font-bold" style={{ fontSize: 13 }}>Your full name</span>
+              <span className="font-bold" style={{ fontSize: 13 }}>Your Name</span>
               <input
                 type="text"
                 required
-                placeholder="e.g. Alex Chen"
+                placeholder="First name and last initial"
                 value={studentName}
                 onChange={(e) => setStudentName(e.target.value)}
                 className="ml-input w-full"
@@ -231,7 +231,7 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
             )}
 
             <button type="submit" className="ml-primary">
-              Make my code
+              {generatedCode ? 'Update my code' : 'Get my code'}
             </button>
           </form>
 
@@ -273,7 +273,6 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
         )}
         {teacherOpen && (
           <div className="max-w-5xl mx-auto grid gap-3 w-full">
-            <AssignmentBuilder />
 
             {/* Class roster: paste every student's code */}
             <div className="ml-card grid gap-3" style={{ padding: '18px 20px' }}>
@@ -329,7 +328,7 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
                     Read <b>{roster.rows.length}</b> submission{roster.rows.length === 1 ? '' : 's'}
                     {roster.duplicatesRemoved > 0 && (
                       <span className="ml-muted">
-                        {' '}· skipped {roster.duplicatesRemoved} exact duplicate{roster.duplicatesRemoved === 1 ? '' : 's'}
+                        {' '}· {roster.duplicatesRemoved} code{roster.duplicatesRemoved === 1 ? ' was' : 's were'} pasted more than once (listed once, flagged ⚑)
                       </span>
                     )}
                     .
@@ -370,11 +369,6 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
                           <tr key={idx} className="hover:bg-[#f1f7f4]" style={{ borderTop: idx ? '1px solid #e1e3ec' : undefined }}>
                             <td className="px-3 py-2">
                               <b>{row.studentName}</b>
-                              {row.hasMultipleSubmissions && (
-                                <span className="ml-2 text-[11px] font-semibold" style={{ color: '#c0264f' }} title="This student submitted more than one code">
-                                  more than one code
-                                </span>
-                              )}
                               {row.otherAssignment && (
                                 <span className="block text-[11px] font-semibold" style={{ color: '#c0264f' }} title="This code was made under a different assignment than most of the class. Check the student opened the right link.">
                                   ⚠ different assignment: {(row.submission.assignment || FULL_ASSIGNMENT).title}
@@ -382,7 +376,7 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
                               )}
                               {(row.flags || []).length > 0 && (
                                 <span className="block text-[11px] font-semibold" style={{ color: '#c0264f' }} title={row.flags!.join('\n')}>
-                                  ⚠ {row.flags!.length === 1 ? row.flags![0] : `${row.flags![0]} (+${row.flags!.length - 1} more)`}
+                                  ⚑ {row.flags!.length === 1 ? row.flags![0] : `${row.flags![0]} (+${row.flags!.length - 1} more)`}
                                 </span>
                               )}
                             </td>
@@ -438,6 +432,7 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
               )}
             </div>
 
+            <AssignmentBuilder />
             <TeacherTools mySongs={mySongs} onLoadIntoMySong={onLoadIntoMySong} />
           </div>
         )}

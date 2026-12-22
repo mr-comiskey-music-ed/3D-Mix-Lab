@@ -70,7 +70,7 @@ export const TeacherTools: React.FC<TeacherToolsProps> = ({ mySongs, onLoadIntoM
     <div className="ml-card grid gap-3" style={{ padding: '18px 20px' }}>
       <h3 className="ml-display flex items-center gap-2" style={{ fontSize: 17 }}>
         <Download className="w-4 h-4" />
-        Import a code
+        Bring in a code
       </h3>
       <p className="ml-muted" style={{ fontSize: 13, marginTop: -4 }}>
         Paste any Turn In code to load its songs into your own My 3 Songs. Imported songs are marked, and the mark shows on

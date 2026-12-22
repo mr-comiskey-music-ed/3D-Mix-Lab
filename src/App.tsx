@@ -12,7 +12,7 @@ import {
 } from './types';
 import { useMixHistory, CommitOptions } from './hooks/useMixHistory';
 import { loadJSON, saveJSON } from './utils/storage';
-import { Assignment, ASSIGNMENT_PARAM, assignmentSummary, packAssignment, readAssignmentParam, unpackAssignment } from './utils/assignment';
+import { Assignment, ASSIGNMENT_PARAM, assignmentSummary, gradeAgainst, packAssignment, readAssignmentParam, unpackAssignment } from './utils/assignment';
 import { RosterParseResult } from './utils/serialization';
 import { ReviewBar } from './components/ReviewBar';
 import { DiagramSongView } from './components/DiagramSongView';
@@ -1040,6 +1040,31 @@ export default function App() {
 
   const challengePercent = overallPercent(challengeScores);
 
+  // Assignment steps in the tabs (same idea as the other labs' step bar): My 3 Songs, Diagram a Song and Challenges
+  // in that order when assigned, then Turn In. "Next" goes to the next unfinished assigned tab after this one, else Turn In.
+  const stepInfo = (() => {
+    if (!assignment) return null;
+    const g = gradeAgainst(assignment, { mySongs: mySongsLive, songResults, challengeScores, challengesTried, explanations });
+    const order: { tab: ActiveTab; kind: 'song' | 'diagram' | 'challenge'; label: string }[] = [
+      { tab: 'sandbox', kind: 'song', label: 'My 3 Songs' },
+      { tab: 'songs', kind: 'diagram', label: 'Diagram a Song' },
+      { tab: 'challenges', kind: 'challenge', label: 'Challenges' },
+    ];
+    const steps: Partial<Record<ActiveTab, { n: number; done: number; total: number }>> = {};
+    const list: { tab: ActiveTab; label: string; finished: boolean }[] = [];
+    for (const o of order) {
+      const parts = g.parts.filter((p) => p.kind === o.kind);
+      if (!parts.length) continue;
+      const done = parts.filter((p) => p.raw >= 90).length;
+      steps[o.tab] = { n: list.length + 1, done, total: parts.length };
+      list.push({ tab: o.tab, label: o.label, finished: done >= parts.length });
+    }
+    steps.grader = { n: list.length + 1, done: 0, total: 0 };
+    const here = list.findIndex((s) => s.tab === activeTab);
+    const next = list.slice(here + 1).find((s) => !s.finished);
+    return { steps, next: next ? { tab: next.tab, label: next.label } : { tab: 'grader' as ActiveTab, label: 'Turn In' }, hereDone: here >= 0 && list[here].finished };
+  })();
+
   return (
     <div
       id="visual-mix-lab-app"
@@ -1065,15 +1090,17 @@ export default function App() {
           setIsTourOpen(true);
         }}
         challengePercent={challengePercent}
+        steps={stepInfo?.steps ?? null}
       >
-        {assignment && activeTab !== 'grader' && (
+        {assignment && stepInfo && activeTab !== 'grader' && (
           <button
-            className="ml-pill hidden lg:inline-flex"
+            id="assignment-next"
+            className={`ml-pill inline-flex ${stepInfo.hereDone ? 'animate-pulse motion-reduce:animate-none' : ''}`}
             style={{ background: 'var(--sun)', color: 'var(--ink)', borderColor: 'var(--ink)' }}
-            onClick={() => setActiveTab('grader')}
-            title={`Your assignment: ${assignmentSummary(assignment)}. Click to see what's left.`}
+            onClick={() => setActiveTab(stepInfo.next.tab)}
+            title={`${assignment.title}: ${assignmentSummary(assignment)}`}
           >
-            <span className="truncate max-w-[180px]">{assignment.title}</span>
+            <span className="truncate max-w-[200px]">Next: {stepInfo.next.label} →</span>
           </button>
         )}
       </Header>
@@ -1232,6 +1259,7 @@ export default function App() {
             }}
             explanations={explanations}
             onExplanationChange={(id, text) => setExplanations((prev) => ({ ...prev, [id]: text }))}
+            assigned={assignment ? assignment.challenges : null}
           />
         )}
 
@@ -1254,6 +1282,7 @@ export default function App() {
             onReveal={handleSongReveal}
             loadedYouTubeId={audioSource.youtubeId}
             songDuration={songDuration}
+            assigned={assignment ? assignment.diagramSongs : null}
           />
         )}
 
