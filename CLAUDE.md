@@ -28,7 +28,7 @@ Product and users: `PRODUCT.md`. Vite + React + TypeScript + Tailwind 4, deploye
 - Two rounds: one "Check my mix" (score + tips in the sidebar), then "Final submission" (confirm) locks the score
   and the stage. Diagram a Song uses the same words ("Check my diagram", "Final submission").
   Changes after the check count at 75% (`KEEP_WORKING_SHARE`, same as Diagram a Song), and students are told so
-  (`KEEP_WORKING_LINE`). Check my mix stays off until a sound has changed; there's no "Keep working" step.
+  (`KEEP_WORKING_LINE`). Check my mix stays off until two sounds have changed; there's no "Keep working" step.
 - Explanation box: the challenge's `explainPrompt`, else "Explain one of your fixes."
 
 ## Grading (`gradeAgainst` in `assignment.ts`)

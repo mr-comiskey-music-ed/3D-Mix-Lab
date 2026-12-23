@@ -53,6 +53,8 @@ interface Stage3DProps {
    * Drawn as dashed outlines, with a line from the matching sound (same id) to its spot.
    */
   ghostBubbles?: SoundBubble[];
+  /** Arrows from each sound to its ghost: only the selected sound's (default), or every ghost shown. */
+  ghostArrows?: 'selected' | 'all';
   /** Show the frequency-guidance "!" badges (off for ear-training). */
   showGuidance?: boolean;
   /**
@@ -119,6 +121,7 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
   onToggleSolo,
   onToggleMute,
   ghostBubbles,
+  ghostArrows = 'selected',
   showGuidance = true,
   protectLowEnd = true,
 }) => {
@@ -722,8 +725,8 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
           <g pointerEvents="none">
             {ghosts.map((g) => {
               // One arrow at a time (the selected sound's), so 13 arrows don't tangle.
-              const focus = currentSelectedIds.includes(g.b.id);
-              const quiet = currentSelectedIds.length > 0 && !focus;
+              const focus = ghostArrows === 'all' || currentSelectedIds.includes(g.b.id);
+              const quiet = ghostArrows !== 'all' && currentSelectedIds.length > 0 && !focus;
               const mine = focus ? drawn.find((d) => d.b.id === g.b.id) : undefined;
               const dx = mine ? g.cx - mine.cx : 0;
               const dy = mine ? g.cy - mine.cy : 0;

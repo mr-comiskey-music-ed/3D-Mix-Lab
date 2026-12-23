@@ -133,8 +133,16 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
     return -1;
   })();
 
-  // The one check can't be spent on the untouched starting mix.
-  const changedFromStart = JSON.stringify(challengeBubbles) !== JSON.stringify(currentChallenge.initialBubbles);
+  // The one check can't be spent on the (nearly) untouched starting mix: at least two sounds must change.
+  const MIN_CHANGED = 2;
+  const changedCount = (() => {
+    const start = new Map(currentChallenge.initialBubbles.map((b) => [b.id, JSON.stringify(b)]));
+    const now = new Set(challengeBubbles.map((b) => b.id));
+    let n = challengeBubbles.filter((b) => start.get(b.id) !== JSON.stringify(b)).length;
+    for (const id of start.keys()) if (!now.has(id)) n++; // deleted sounds count too
+    return n;
+  })();
+  const changedFromStart = changedCount >= MIN_CHANGED;
 
   // Switch challenge
   const handleSelectChallenge = (idx: number) => {
@@ -332,7 +340,7 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
           <p className="ml-muted text-center" style={{ fontSize: 11.5 }}>
             {changedFromStart
               ? "You get one check with tips. Then you fix what's left and make your final submission."
-              : 'Change at least one sound, then check. You only get one check.'}
+              : `Change at least ${MIN_CHANGED - changedCount} more ${MIN_CHANGED - changedCount === 1 ? 'sound' : 'sounds'}, then check. You only get one check.`}
           </p>
         </>
       )}

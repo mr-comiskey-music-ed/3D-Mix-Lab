@@ -8,6 +8,8 @@ import { audioEngine, YouTubeStatus } from '../utils/audioEngine';
 import { loadJSON, saveJSON } from '../utils/storage';
 import { matchPlaced, isMoved, startingDiagram, broadFeedback, answerForOverlay, finalScore, KEEP_WORKING_LINE, SongResult } from '../utils/songMatch';
 import {
+  ChevronLeft,
+  ChevronRight,
   Headphones,
   Eye,
   EyeOff,
@@ -125,6 +127,14 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
   const [showAnswer, setShowAnswer] = useState(true);
   // Show only the song's real diagram (no student sounds or "move here" lines), to compare cleanly.
   const [answerOnly, setAnswerOnly] = useState(false);
+  // Mine + answer: walk through the answers one sound at a time (default), tick the ones to see, or show all.
+  const [answerMode, setAnswerMode] = useState<'one' | 'pick' | 'all'>('one');
+  const [oneIdx, setOneIdx] = useState(0);
+  const [picked, setPicked] = useState<string[]>([]);
+  useEffect(() => {
+    setOneIdx(0);
+    setPicked([]);
+  }, [song?.id]);
 
   // The song plays in the player as soon as it's picked.
   useEffect(() => {
@@ -148,6 +158,23 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
   const needPlaced = Math.ceil(mine.length / 2);
   const canSubmit = placed >= needPlaced;
   const overlay = useMemo(() => (song ? answerForOverlay(mine, song.bubbles) : []), [mine, song]);
+  // The final list, furthest-off first; "one at a time" walks through it in this order.
+  const ranked = useMemo(() => [...live.instruments].sort((a, b) => a.overall - b.overall), [live]);
+  const oneId = ranked[Math.min(oneIdx, Math.max(0, ranked.length - 1))]?.id ?? null;
+  const shownIds =
+    answerOnly || answerMode === 'all' ? null : answerMode === 'one' ? (oneId ? [oneId] : []) : picked;
+  const shownOverlay = shownIds ? overlay.filter((g) => shownIds.includes(g.id)) : overlay;
+  const focusOne = (id: string) => {
+    const i = ranked.findIndex((m) => m.id === id);
+    if (i >= 0) setOneIdx(i);
+    setSelectedId(id);
+  };
+  const stepOne = (d: number) => {
+    if (!ranked.length) return;
+    const i = (oneIdx + d + ranked.length) % ranked.length;
+    setOneIdx(i);
+    setSelectedId(ranked[i].id);
+  };
 
   const light = theme === 'light';
   const label = (s: DiagramSong) => s.title.trim() || 'Untitled song';
@@ -261,8 +288,9 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
             <Stage3D
               key="mine"
               bubbles={mine}
-              selectedId={selectedId}
-              onSelectBubble={(id) => setSelectedId(id)}
+              // One at a time: the sound being looked at is highlighted (selected sounds always show fully).
+              selectedId={revealed && showAnswer && !answerOnly && answerMode === 'one' ? oneId : selectedId}
+              onSelectBubble={(id) => (revealed && answerMode === 'one' && id ? focusOne(id) : setSelectedId(id))}
               onUpdateBubble={updateOne}
               onUpdateBubbles={updateMany}
               onDuplicateBubble={() => {}}
@@ -270,7 +298,8 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
               viewMode={viewMode}
               theme={theme}
               currentTime={currentTime}
-              ghostBubbles={revealed && showAnswer ? overlay : undefined}
+              ghostBubbles={revealed && showAnswer ? shownOverlay : undefined}
+              ghostArrows={revealed && answerMode !== 'all' ? 'all' : 'selected'}
               showGuidance={false}
             />
           )}
@@ -492,22 +521,104 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
                     );
                   })}
                 </div>
+                {!answerOnly && showAnswer && (
+                  <div className="grid grid-cols-3 p-0.5 rounded-full" style={{ border: '2px solid var(--ink)', fontSize: 12, fontWeight: 600 }} role="group" aria-label="Which answers to show">
+                    {([
+                      ['one', 'One at a time'],
+                      ['pick', 'Pick'],
+                      ['all', 'All'],
+                    ] as const).map(([v, label]) => (
+                      <button
+                        key={v}
+                        aria-pressed={answerMode === v}
+                        onClick={() => {
+                          setAnswerMode(v);
+                          if (v === 'one' && oneId) setSelectedId(oneId);
+                        }}
+                        className="py-1 rounded-full"
+                        style={answerMode === v ? { background: 'var(--sun)', color: 'var(--ink)' } : undefined}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {!answerOnly && showAnswer && answerMode === 'one' && ranked.length > 0 && (() => {
+                  const m = ranked[Math.min(oneIdx, ranked.length - 1)];
+                  return (
+                    <div className="ml-nudge grid gap-1" style={{ padding: '8px 10px' }} aria-live="polite">
+                      <div className="flex items-center gap-2">
+                        <button onClick={() => stepOne(-1)} className="ml-icon-btn" aria-label="Previous sound" title="Previous sound">
+                          <ChevronLeft className="w-4 h-4" />
+                        </button>
+                        <span className="flex-1 text-center" style={{ fontSize: 13 }}>
+                          <span className="inline-block w-2.5 h-2.5 rounded-full mr-1.5" style={{ background: m.color, border: '1.5px solid var(--ink)' }} />
+                          <b>Your {m.name}</b>
+                          <span className="ml-muted whitespace-nowrap"> · {Math.min(oneIdx, ranked.length - 1) + 1}/{ranked.length}</span>
+                        </span>
+                        <button onClick={() => stepOne(1)} className="ml-icon-btn" aria-label="Next sound" title="Next sound">
+                          <ChevronRight className="w-4 h-4" />
+                        </button>
+                      </div>
+                      <p style={{ fontSize: 12.5 }}>
+                        <b>{closeness(m.overall)}.</b> {hint(m) ?? 'Right where it sits.'}
+                      </p>
+                    </div>
+                  );
+                })()}
                 <div className="flex items-center justify-between">
                   <p className="ml-muted" style={{ fontSize: 12 }}>
-                    {answerOnly ? "This is the song's real diagram." : 'Dashed outlines show where each sound really sits. Click a sound to see which way it should move.'}
+                    {answerOnly
+                      ? "This is the song's real diagram."
+                      : answerMode === 'one'
+                        ? 'The dashed outline is where this sound really sits. The arrow shows which way to move it.'
+                        : answerMode === 'pick'
+                          ? picked.length
+                            ? 'Dashed outlines show where the ticked sounds really sit.'
+                            : 'Tick sounds below to see where they really sit.'
+                          : 'Dashed outlines show where every sound really sits. Click a sound for its arrow.'}
                   </p>
                   <button onClick={() => setShowAnswer((v) => !v)} className="ml-link shrink-0 ml-2" title={showAnswer ? 'Hide the answer' : 'Show the answer'}>
                     {showAnswer ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
                 <ul className="grid" style={{ fontSize: 12 }}>
-                  {[...live.instruments]
-                    .sort((a, b) => a.overall - b.overall)
-                    .map((m) => (
-                      <li key={m.id} className="grid items-start gap-2 py-1" style={{ gridTemplateColumns: '10px 1fr auto', borderTop: '1px solid var(--hair)' }}>
+                  {ranked.map((m) => {
+                    const pickable = !answerOnly && showAnswer && answerMode === 'pick';
+                    const current = answerMode === 'one' && m.id === oneId && !answerOnly;
+                    return (
+                      <li
+                        key={m.id}
+                        className="grid items-start gap-2 py-1"
+                        style={{
+                          gridTemplateColumns: pickable ? '16px 10px 1fr auto' : '10px 1fr auto',
+                          borderTop: '1px solid var(--hair)',
+                          background: current ? 'var(--tint)' : undefined,
+                        }}
+                      >
+                        {pickable && (
+                          <input
+                            type="checkbox"
+                            className="mt-0.5 accent-[var(--brand)]"
+                            aria-label={`Show where ${m.name} really sits`}
+                            checked={picked.includes(m.id)}
+                            onChange={(e) => setPicked((p) => (e.target.checked ? [...p, m.id] : p.filter((id) => id !== m.id)))}
+                          />
+                        )}
                         <span className="w-2.5 h-2.5 rounded-full mt-1" style={{ background: m.color, border: '1.5px solid var(--ink)' }} />
                         <span>
-                          <button onClick={() => setSelectedId(m.id)} className="font-bold text-left hover:underline">{m.name}</button>
+                          <button
+                            onClick={() => {
+                              if (answerMode === 'one') focusOne(m.id);
+                              else if (pickable) {
+                                setPicked((p) => (p.includes(m.id) ? p : [...p, m.id]));
+                                setSelectedId(m.id);
+                              } else setSelectedId(m.id);
+                            }}
+                            className="font-bold text-left hover:underline"
+                          >
+                            {m.name}
+                          </button>
                           <span className="block ml-muted" style={{ fontSize: 11.5 }}>
                             {hint(m) ?? (
                               <>
@@ -519,7 +630,8 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
                         {/* A word, not a percent: how close this one sound got. */}
                         <b className="text-right" style={{ fontSize: 11.5 }} title={`${m.overall}% match`}>{closeness(m.overall)}</b>
                       </li>
-                    ))}
+                    );
+                  })}
                 </ul>
               </>
             )}
