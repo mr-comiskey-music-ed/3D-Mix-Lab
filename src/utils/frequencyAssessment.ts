@@ -177,20 +177,6 @@ const ZONES: Record<string, Omit<Zone, 'label'>> = {
     tooHigh: 'Up in the Highs it clashes with the cymbals.',
     tooLow: 'Down here it gets boomy and masks the kick and bass.',
   },
-  synthLead: {
-    min: yOfHz(500),
-    max: EDGE.highs,
-    bands: 'Mids – Hi-Mids',
-    tooHigh: 'Up in the Highs it gets piercing and clashes with the cymbals.',
-    tooLow: 'Down here it loses its edge and gets buried under the guitars and keys.',
-  },
-  synth: {
-    min: EDGE.lowMids,
-    max: EDGE.highs,
-    bands: 'Low-Mids – Hi-Mids',
-    tooHigh: 'Up in the Highs it clashes with the cymbals.',
-    tooLow: 'Down here it muddies the kick and bass.',
-  },
   mid: {
     min: EDGE.lowMids,
     max: EDGE.highs,
@@ -202,18 +188,20 @@ const ZONES: Record<string, Omit<Zone, 'label'>> = {
 
 function zoneFor(name: string, category?: string): Zone | null {
   if (isBassInstrument(name, category)) return { label: guidelineLabel(name, category, 'Bass / Low Drums'), ...ZONES.bass };
+  // Every synth except Synth Bass (caught just above) uses the same guide as piano and keys,
+  // even Synth Bells, Synth Strings and Synth Brass.
+  const lower = name.toLowerCase();
+  const synthy =
+    category === 'keys_synth' || category === 'keys' || category === 'synths' ||
+    ['synth', 'pad', 'arp', 'pluck', 'keys', 'keyboard'].some((w) => lower.includes(w));
+  if (synthy && !lower.includes('glock') && !lower.includes('celesta')) return { label: 'Keys/Synth', ...ZONES.mid };
   if (isHighTrebleInstrument(name, category)) return { label: guidelineLabel(name, category, 'Cymbals & High Percussion'), ...ZONES.high };
   if (isStringsHornsSection(name, category)) return { label: guidelineLabel(name, category, 'Strings/Horns'), ...ZONES.orchestral };
   const n = name.toLowerCase();
   if (isMidHarmonicInstrument(name, category) && (category === 'guitars' || n.includes('guitar') || n.includes('guit')))
     return { label: guidelineLabel(name, category, 'Guitars'), ...ZONES.guitar };
   if (isMidHarmonicInstrument(name, category)) return { label: guidelineLabel(name, category, 'Mids'), ...ZONES.mid };
-  // Keys and synths not covered above: pads, leads, plucks, arps, glockenspiel…
   if (n.includes('glock') || n.includes('celesta')) return { label: 'Keys/Synth', ...ZONES.high };
-  const synthy =
-    category === 'keys_synth' || category === 'keys' || category === 'synths' ||
-    ['synth', 'pad', 'arp', 'pluck', 'keys', 'keyboard'].some((w) => n.includes(w));
-  if (synthy) return { label: 'Keys/Synth', ...(n.includes('lead') ? ZONES.synthLead : ZONES.synth) };
   return null;
 }
 
