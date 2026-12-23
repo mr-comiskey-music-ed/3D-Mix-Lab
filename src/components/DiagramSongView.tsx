@@ -17,6 +17,7 @@ import {
   CheckCircle2,
   AlertTriangle,
   Loader2,
+  Clock,
 } from 'lucide-react';
 
 interface DiagramSongViewProps {
@@ -39,6 +40,7 @@ interface DiagramSongViewProps {
 
 const WORK_KEY = 'songWork:v1';
 /** The "Submit" check per song: score and tips, and whether the student chose to keep working. */
+const TIMELINE_TIP_KEY = 'diagramTimelineTip:v1';
 const CHECKS_KEY = 'songChecks:v1';
 interface SongCheck {
   score: number;
@@ -104,6 +106,12 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [inspectorOpen, setInspectorOpen] = useState(true);
   const [timelineOpen, setTimelineOpen] = useState(false);
+  // First visit only: point at the Timeline, since songs start with most sounds faded (not playing yet).
+  const [timelineTipSeen, setTimelineTipSeen] = useState(() => loadJSON(TIMELINE_TIP_KEY, false));
+  const dismissTimelineTip = () => {
+    setTimelineTipSeen(true);
+    saveJSON(TIMELINE_TIP_KEY, true);
+  };
   const [confirmReveal, setConfirmReveal] = useState(false);
   const [checks, setChecks] = useState<Record<string, SongCheck>>(() => loadJSON(CHECKS_KEY, {}));
   useEffect(() => saveJSON(CHECKS_KEY, checks), [checks]);
@@ -268,6 +276,21 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
         </div>
 
         {/* The song's arrangement (set by your teacher, view only) */}
+        <div className="relative shrink-0">
+        {!timelineTipSeen && !timelineOpen && (
+          <div
+            role="note"
+            className="ml-timeline-tip absolute right-3 bottom-full mb-2.5 z-30 flex items-start gap-2.5"
+          >
+            <Clock className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+            <p style={{ fontSize: 12.5, lineHeight: 1.4 }}>
+              <b>Faded sounds aren't playing right now.</b> Open the Timeline to see when each instrument comes in and drops out.
+            </p>
+            <button type="button" className="ml-btn shrink-0" style={{ padding: '1px 10px', fontSize: 12 }} onClick={dismissTimelineTip}>
+              Got it
+            </button>
+          </div>
+        )}
         <div className="ml-card-wrap">
           <Timeline
             bubbles={answerView ? song?.bubbles || [] : mine}
@@ -278,10 +301,14 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
             songDuration={songDuration}
             onSeek={(t) => audioEngine.seek(t)}
             isOpen={timelineOpen}
-            onToggleOpen={() => setTimelineOpen((v) => !v)}
+            onToggleOpen={() => {
+              setTimelineOpen((v) => !v);
+              if (!timelineTipSeen) dismissTimelineTip();
+            }}
             theme={theme}
             readOnly
           />
+        </div>
         </div>
       </div>
 

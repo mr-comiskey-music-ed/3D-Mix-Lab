@@ -356,6 +356,39 @@
   border-color: transparent;
 }
 
+/* Diagram a Song: one-time reminder that points down at the Timeline's Open button. */
+.ml-timeline-tip {
+  width: min(380px, calc(100% - 24px));
+  padding: 9px 11px;
+  background: var(--sun);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 0 3px 0 var(--ink);
+  animation: ml-tip-bounce 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.4s 4 both;
+}
+.ml-timeline-tip::after {
+  content: '';
+  position: absolute;
+  right: 34px;
+  bottom: -8px;
+  width: 12px;
+  height: 12px;
+  background: var(--sun);
+  border-right: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+  transform: rotate(45deg);
+}
+@keyframes ml-tip-bounce {
+  0%, 100% { transform: translateY(0); }
+  35% { transform: translateY(-7px); }
+  60% { transform: translateY(0); }
+  78% { transform: translateY(-2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ml-timeline-tip { animation: none; }
+}
+
 /* Shared bits for restyled holdovers */
 .ml-chip {
   display: inline-flex;
