@@ -340,7 +340,7 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
           <p className="ml-muted text-center" style={{ fontSize: 11.5 }}>
             {changedFromStart
               ? "You get one check with tips. Then you fix what's left and make your final submission."
-              : `Change at least ${MIN_CHANGED - changedCount} more ${MIN_CHANGED - changedCount === 1 ? 'sound' : 'sounds'}, then check. You only get one check.`}
+              : 'Make more changes before you check your mix.'}
           </p>
         </>
       )}
