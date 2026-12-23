@@ -292,7 +292,7 @@ export const hashId = (id: string) => {
 
 // ---------- Filters shared by the stage ----------
 /** Blur filters: `${uid}-b0..8` (reverb trails, shadows), `${uid}-s0..SL-1` (room depth). */
-export const ROOM_SLICES = 24;
+export const ROOM_SLICES = 12;
 export function StickerDefs({ uid }: { uid: string }) {
   return (
     <>
@@ -339,9 +339,8 @@ const pts = (cam: Camera, a: Vec3[]) =>
     .join(' ');
 
 /**
- * The room as a pale box, drawn in thin slices from back to front so the blur toward the back
- * wall is smooth rather than stepped. Edges are drawn after all the fills so the grid never
- * breaks them up.
+ * The room as a pale box that blurs smoothly toward the back wall. Edges are drawn after all
+ * the fills so the grid never breaks them up.
  */
 export const StickerRoom = React.memo(function StickerRoom({ cam, view, HR, uid, width, height, labels }: RoomProps) {
   const P = (p: Vec3) => cam.project(p);
@@ -349,6 +348,7 @@ export const StickerRoom = React.memo(function StickerRoom({ cam, view, HR, uid,
   const SL = view === 'top' ? 1 : ROOM_SLICES;
   const fills: React.ReactNode[] = [];
   const edges: React.ReactNode[] = [];
+  const clips: React.ReactNode[] = [];
   const line = (a: Vec3, b: Vec3, key: string, stroke: string, op: number, w = 1) => {
     const A = P(a);
     const B = P(b);
@@ -373,51 +373,70 @@ export const StickerRoom = React.memo(function StickerRoom({ cam, view, HR, uid,
     [-0.5, 0, 0.5].forEach((x) => fills.push(line([x, 0, 0], [x, 0, DR], `xl${x}`, SURF.grid, x === 0 ? 0.16 : 0.08)));
     edges.push(<polygon key="out" points={pts(cam, [[-1, 0, 0], [1, 0, 0], [1, 0, DR], [-1, 0, DR]])} fill="none" stroke={INK} strokeWidth={2.5} strokeLinejoin="round" />);
   } else {
-    for (let k = SL - 1; k >= 0; k--) {
-      const za = (k / SL) * DR;
-      const zb = Math.min(1, (k + 1) / SL + 0.012) * DR;
-      const s: React.ReactNode[] = [];
-      s.push(<polygon key="f" points={pts(cam, [[-1, 0, za], [1, 0, za], [1, 0, zb], [-1, 0, zb]])} fill={SURF.floor} />);
-      if (ceiling) s.push(<polygon key="c" points={pts(cam, [[-1, HR, za], [1, HR, za], [1, HR, zb], [-1, HR, zb]])} fill={SURF.ceil} />);
-      walls.forEach((x) =>
-        BANDS.forEach((_, i) =>
-          s.push(
-            <polygon
-              key={`w${x}${i}`}
-              points={pts(cam, [[x, bandY[i + 1], za], [x, bandY[i + 1], zb], [x, bandY[i], zb], [x, bandY[i], za]])}
-              fill={i % 2 ? SURF.sideA : SURF.sideB}
-            />
-          )
+    // Each surface is drawn whole (so it has no seams), once per blur level. Layer k shows only
+    // what lies at depth z_k or further back, and each layer is drawn over the one before, so
+    // every spot ends up with the blur of its own depth. Neighbouring levels differ by a fraction
+    // of a pixel, so the steps can't be seen.
+    // Each layer is opaque (on the stage's white) so it replaces the one under it rather than adding to it.
+    const surf: React.ReactNode[] = [<rect key="bg" x={-50} y={-50} width={width + 100} height={height + 100} fill="#fff" />];
+    surf.push(<polygon key="back" points={pts(cam, [[-1, 0, DR], [1, 0, DR], [1, HR, DR], [-1, HR, DR]])} fill={SURF.back} />);
+    bandY.slice(1, -1).forEach((y, i) => surf.push(line([-1, y, DR], [1, y, DR], `bg${i}`, SURF.grid, SURF.gridOp * 1.2)));
+    surf.push(<polygon key="f" points={pts(cam, [[-1, 0, 0], [1, 0, 0], [1, 0, DR], [-1, 0, DR]])} fill={SURF.floor} />);
+    [0.25, 0.5, 0.75].forEach((f) => surf.push(line([-1, 0, f * DR], [1, 0, f * DR], `fl${f}`, SURF.grid, SURF.gridOp * 1.2)));
+    if (ceiling) surf.push(<polygon key="c" points={pts(cam, [[-1, HR, 0], [1, HR, 0], [1, HR, DR], [-1, HR, DR]])} fill={SURF.ceil} />);
+    walls.forEach((x) => {
+      BANDS.forEach((_, i) =>
+        surf.push(
+          <polygon
+            key={`w${x}${i}`}
+            points={pts(cam, [[x, bandY[i + 1], 0], [x, bandY[i + 1], DR], [x, bandY[i], DR], [x, bandY[i], 0]])}
+            fill={i % 2 ? SURF.sideA : SURF.sideB}
+          />
         )
       );
-      walls.forEach((x) => bandY.slice(1, -1).forEach((y, i) => s.push(line([x, y, za], [x, y, zb], `g${x}${i}`, SURF.grid, SURF.gridOp))));
-      if ((k + 1) % (SL / 4) === 0 && k < SL - 1) s.push(line([-1, 0, ((k + 1) / SL) * DR], [1, 0, ((k + 1) / SL) * DR], 'fl', SURF.grid, SURF.gridOp * 1.2));
+      bandY.slice(1, -1).forEach((y, i) => surf.push(line([x, y, 0], [x, y, DR], `g${x}${i}`, SURF.grid, SURF.gridOp)));
+    });
+    const corners: [number, number][] = view === 'front' ? [[-1, 0], [1, 0], [-1, HR], [1, HR]] : [[-1, 0], [1, 0], [1, HR], [-1, HR]];
+    const inkOp = (X: number, Y: number) => (view === '3d' && Y === HR && !walls.includes(X) && !ceiling ? 0.35 : 1);
+    // Ink lines thicken a little as they blur, so the frame stays readable at the back.
+    const inkOf = (w: number) => [
+      ...corners.map(([X, Y], i) => line([X, Y, 0], [X, Y, DR], `c${i}`, INK, inkOp(X, Y), w)),
+      <polygon key="backedge" points={pts(cam, [[-1, 0, DR], [1, 0, DR], [1, HR, DR], [-1, HR, DR]])} fill="none" stroke={INK} strokeWidth={w} strokeLinejoin="round" />,
+    ];
+
+    // The part of the room at depth z or further back, a little past its outer edges so blur isn't cut off.
+    const m = 0.12;
+    const mY = HR * 0.12;
+    const behind = (z: number) => {
+      const zb = DR + m;
+      const q = [pts(cam, [[-1 - m, -mY, DR], [1 + m, -mY, DR], [1 + m, HR + mY, DR], [-1 - m, HR + mY, DR]])];
+      q.push(pts(cam, [[-1 - m, 0, z], [1 + m, 0, z], [1 + m, 0, zb], [-1 - m, 0, zb]]));
+      if (ceiling) q.push(pts(cam, [[-1 - m, HR, z], [1 + m, HR, z], [1 + m, HR, zb], [-1 - m, HR, zb]]));
+      walls.forEach((x) => q.push(pts(cam, [[x, -mY, z], [x, HR + mY, z], [x, HR + mY, zb], [x, -mY, zb]])));
+      return q;
+    };
+    for (let k = 0; k < SL; k++) {
+      const z = (k / SL) * DR;
       const bl = blurOf(k);
+      const f = bl > 0.05 ? `url(#${uid}-s${k})` : undefined;
+      const clip = k ? `url(#${uid}-z${k})` : undefined;
       fills.push(
-        <g key={`s${k}`} filter={bl > 0.05 ? `url(#${uid}-s${k})` : undefined}>
-          {s}
+        <g key={`s${k}`} clipPath={clip}>
+          <g filter={f}>
+            {surf}
+            {inkOf(2.5 + 0.9 * bl)}
+          </g>
         </g>
       );
-      const corners: [number, number][] = view === 'front' ? [[-1, 0], [1, 0], [-1, HR], [1, HR]] : [[-1, 0], [1, 0], [1, HR], [-1, HR]];
-      edges.unshift(
-        <g key={`e${k}`} filter={bl > 0.05 ? `url(#${uid}-s${k})` : undefined}>
-          {corners.map(([X, Y], i) => line([X, Y, za], [X, Y, zb], `c${i}`, INK, view === '3d' && Y === HR && !walls.includes(X) && !ceiling ? 0.35 : 1, 2.5))}
-        </g>
-      );
+      if (k)
+        clips.push(
+          <clipPath key={k} id={`${uid}-z${k}`}>
+            {behind(z).map((q, i) => (
+              <polygon key={i} points={q} />
+            ))}
+          </clipPath>
+        );
     }
-    // back wall, blurriest
-    const backPts = pts(cam, [[-1, 0, DR], [1, 0, DR], [1, HR, DR], [-1, HR, DR]]);
-    fills.unshift(
-      <g key="back" filter={`url(#${uid}-s${SL - 1})`}>
-        <polygon points={backPts} fill={SURF.back} />
-        {bandY.slice(1, -1).map((y, i) => line([-1, y, DR], [1, y, DR], `bg${i}`, SURF.grid, SURF.gridOp * 1.2))}
-      </g>
-    );
-    edges.push(
-      <g key="backedge" filter={`url(#${uid}-s${SL - 1})`}>
-        <polygon points={backPts} fill="none" stroke={INK} strokeWidth={2.5} strokeLinejoin="round" />
-      </g>
-    );
     if (view === '3d') {
       edges.push(
         <polygon
@@ -520,6 +539,7 @@ export const StickerRoom = React.memo(function StickerRoom({ cam, view, HR, uid,
             <feGaussianBlur stdDeviation={blurOf(k).toFixed(2)} />
           </filter>
         ))}
+        {clips}
       </defs>
       {fills}
       {edges}
