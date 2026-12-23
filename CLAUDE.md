@@ -45,3 +45,5 @@ Product and users: `PRODUCT.md`. Vite + React + TypeScript + Tailwind 4, deploye
 - With an assignment link, assigned tabs show step numbers (✓ when done, n/m progress), unassigned tabs fade, Turn In
   is the last step, and the header's "Next" pill goes to the next unfinished assigned tab (it pulses once the
   current one is done). Challenges and Diagram a Song open on their first assigned item and fade the rest.
+- Opening an assignment link shows a one-time welcome card (`AssignmentWelcome.tsx`): the title, the assigned steps in
+  tab order, Turn In last, and "Start with …". Without a link, the Challenges tab shows challenges submitted (n/5).

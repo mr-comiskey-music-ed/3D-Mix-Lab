@@ -17,7 +17,7 @@ import { RosterParseResult } from './utils/serialization';
 import { ReviewBar } from './components/ReviewBar';
 import { DiagramSongView } from './components/DiagramSongView';
 import { SongResult } from './utils/songMatch';
-import { overallPercent } from './utils/progress';
+import { MIXING_CHALLENGES } from './data/challenges';
 import { getDiagramName } from './data/presets';
 import { MySongsBar, isSongStarted } from './components/MySongsBar';
 import { Header } from './components/Header';
@@ -33,6 +33,7 @@ import { QuickTourModal } from './components/QuickTourModal';
 import { ConfirmDeleteModal, ConfirmDeleteState } from './components/ConfirmDeleteModal';
 import { PhoneGate, usePhoneGate } from './components/PhoneGate';
 import { ArrowLeft } from 'lucide-react';
+import { AssignmentWelcome } from './components/AssignmentWelcome';
 import { YouTubeEmbed } from './components/YouTubeEmbed';
 import { audioEngine, AudioSourceInfo } from './utils/audioEngine';
 import { guessSongInfo } from './utils/songInfo';
@@ -198,6 +199,8 @@ export default function App() {
   const [challengesSubmitted, setChallengesSubmitted] = useState<string[]>(() => loadJSON(SUBMITTED_KEY, []));
   useEffect(() => saveJSON(SUBMITTED_KEY, challengesSubmitted), [challengesSubmitted]);
 
+  // A just-opened assignment link gets a one-time welcome (read before the link is cleared from the address bar).
+  const [showWelcome, setShowWelcome] = useState(() => !!readAssignmentParam(window.location.search));
   // The teacher's assignment, from an assignment link (?assignment=...). Kept until another link is opened.
   const [assignment, setAssignment] = useState<Assignment | null>(() => {
     const fromLink = readAssignmentParam(window.location.search);
@@ -1062,7 +1065,6 @@ export default function App() {
     isTourOpen,
   ]);
 
-  const challengePercent = overallPercent(challengeScores);
 
   // Assignment steps in the tabs (same idea as the other labs' step bar): My 3 Songs, Diagram a Song and Challenges
   // in that order when assigned, then Turn In. "Next" goes to the next unfinished assigned tab after this one, else Turn In.
@@ -1152,7 +1154,7 @@ export default function App() {
           setIsTimelineOpen(true);
           setIsTourOpen(true);
         }}
-        challengePercent={challengePercent}
+        challengesDone={{ done: MIXING_CHALLENGES.filter((c) => challengesSubmitted.includes(c.id)).length, total: MIXING_CHALLENGES.length }}
         steps={stepInfo?.steps ?? null}
       >
         {assignment && stepInfo && activeTab !== 'grader' && (
@@ -1434,6 +1436,17 @@ export default function App() {
             </div>
           </div>
         </div>
+      )}
+
+      {assignment && showWelcome && (
+        <AssignmentWelcome
+          assignment={assignment}
+          onStart={(tab) => {
+            setActiveTab(tab);
+            setShowWelcome(false);
+          }}
+          onClose={() => setShowWelcome(false)}
+        />
       )}
 
       {/* Guided Walkthrough Tour Modal */}

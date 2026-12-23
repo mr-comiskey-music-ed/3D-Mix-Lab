@@ -340,7 +340,8 @@ const InspectorInner: React.FC<InspectorProps> = ({
         </button>
         {closeBtn}
       </div>
-      <p className="ml-muted" style={{ fontSize: 12.5, marginTop: -4 }}>
+      {/* On a short screen (a 768px Chromebook) this hint gives its room to the sliders, so Reverb isn't cut off. */}
+      <p className="ml-muted hidden roomy:block" style={{ fontSize: 12.5, marginTop: -4 }}>
         Drag the bubble to move it{scoredOnly ? '' : ', or drag its edges to resize'}
       </p>
 
@@ -364,7 +365,7 @@ const InspectorInner: React.FC<InspectorProps> = ({
           id="sl-freq"
           axis="Y"
           name="Frequency"
-          sub="main pitch range"
+          sub="pitch range"
           value={b.y}
           word={freqWord(b.y)}
           min={0}

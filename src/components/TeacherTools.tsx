@@ -86,7 +86,12 @@ export const TeacherTools: React.FC<TeacherToolsProps> = ({ mySongs, onLoadIntoM
           className="ml-input flex-1 resize-none"
           style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 11.5, padding: '8px 10px' }}
         />
-        <button onClick={readCode} disabled={!code.trim()} className="ml-btn sm:self-start" style={{ padding: '6px 16px' }}>
+        <button
+          onClick={readCode}
+          disabled={!code.trim()}
+          className="ml-primary sm:self-start disabled:opacity-60"
+          style={{ width: 'auto', padding: '8px 18px', whiteSpace: 'nowrap' }}
+        >
           Read code
         </button>
       </div>

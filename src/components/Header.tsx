@@ -48,7 +48,8 @@ interface HeaderProps {
   onRedo: () => void;
   onOpenTour: () => void;
   /** Overall challenge progress, 0–100 (checks passed out of all checks). */
-  challengePercent: number;
+  /** Challenges with a final submission, out of all of them (shown on the tab without an assignment link). */
+  challengesDone: { done: number; total: number };
   /** Extra pills shown before the view switcher (e.g. which song). */
   children?: React.ReactNode;
   /**
@@ -82,7 +83,7 @@ const HeaderInner: React.FC<HeaderProps> = ({
   onUndo,
   onRedo,
   onOpenTour,
-  challengePercent,
+  challengesDone,
   children,
   steps = null,
 }) => {
@@ -120,9 +121,13 @@ const HeaderInner: React.FC<HeaderProps> = ({
                 {steps[t.id]!.done}/{steps[t.id]!.total}
               </span>
             )}
-            {!steps && t.id === 'challenges' && challengePercent > 0 && (
-              <span className="ml-1.5 text-[10.5px] font-bold px-1.5 rounded-full" style={activeTab === t.id ? { background: 'var(--ink)', color: '#fff' } : { background: 'var(--sun)', color: 'var(--ink)' }}>
-                {challengePercent}%
+            {!steps && t.id === 'challenges' && challengesDone.done > 0 && (
+              <span
+                className="ml-1.5 text-[10.5px] font-bold px-1.5 rounded-full tabular-nums"
+                style={activeTab === t.id ? { background: 'var(--ink)', color: '#fff' } : { background: 'var(--sun)', color: 'var(--ink)' }}
+                title={`${challengesDone.done} of ${challengesDone.total} challenges submitted`}
+              >
+                {challengesDone.done}/{challengesDone.total}
               </span>
             )}
           </button>

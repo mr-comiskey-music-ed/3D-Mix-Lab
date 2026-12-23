@@ -121,6 +121,18 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
   const isAuthor = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('author');
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
+  // After a final submission: the next challenge (assigned ones only, with a link) that isn't submitted yet.
+  const nextChallengeIdx = (() => {
+    const n = MIXING_CHALLENGES.length;
+    for (let k = 1; k < n; k++) {
+      const i = (activeChallengeIdx + k) % n;
+      const c = MIXING_CHALLENGES[i];
+      if (assigned?.length && !assigned.includes(c.id)) continue;
+      if (checks[c.id]?.final === undefined) return i;
+    }
+    return -1;
+  })();
+
   // Switch challenge
   const handleSelectChallenge = (idx: number) => {
     setActiveChallengeIdx(idx);
@@ -357,6 +369,22 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
           </span>
           <b className="ml-display" style={{ fontSize: 26 }}>{check.final}%</b>
         </div>
+      )}
+      {locked && nextChallengeIdx >= 0 && (
+        <button
+          type="button"
+          onClick={() => handleSelectChallenge(nextChallengeIdx)}
+          className="ml-primary inline-flex items-center justify-center gap-2"
+          title={`Go to ${MIXING_CHALLENGES[nextChallengeIdx].shortTitle}`}
+        >
+          Next challenge
+          <ArrowRight className="w-4 h-4" />
+        </button>
+      )}
+      {locked && nextChallengeIdx < 0 && (
+        <p className="ml-muted text-center" style={{ fontSize: 12 }}>
+          {assigned?.length ? 'All your assigned challenges are submitted.' : 'Every challenge is submitted.'} Head to Turn In when you're ready.
+        </p>
       )}
     </div>
   );

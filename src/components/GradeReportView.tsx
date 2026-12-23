@@ -81,8 +81,10 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
   const [nameMissing, setNameMissing] = useState(false);
   // Nothing started yet: the first "Get my code" warns, a second press makes the code anyway.
   const [warnedEmpty, setWarnedEmpty] = useState(false);
-  const nothingStarted = !gradeAgainst(assignment || FULL_ASSIGNMENT, { mySongs, songResults, challengeScores, challengesTried, explanations })
-    .parts.some((p) => p.attempted);
+  const progress = gradeAgainst(assignment || FULL_ASSIGNMENT, { mySongs, songResults, challengeScores, challengesTried, explanations });
+  const nothingStarted = !progress.parts.some((p) => p.attempted);
+  const partsStarted = progress.parts.filter((p) => p.attempted).length;
+  const partsDone = progress.parts.filter((p) => p.raw >= 90).length;
   const [generatedCode, setGeneratedCode] = useState<string | null>(null);
   const [hasCopied, setHasCopied] = useState(false);
   const [teacherOpen, setTeacherOpen] = useState(false);
@@ -119,6 +121,8 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
     });
     setGeneratedCode(code);
     setHasCopied(false);
+    // Bring the code (and the last step) into view.
+    requestAnimationFrame(() => document.getElementById('turnin-code')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' }));
   };
 
   const handleCopyCode = () => {
@@ -275,7 +279,7 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
           </form>
 
           {generatedCode && (
-            <div className="grid gap-2 mt-4 pt-4" style={{ borderTop: '2px solid var(--ink)' }}>
+            <div id="turnin-code" className="grid gap-2 mt-4 pt-4" style={{ borderTop: '2px solid var(--ink)' }}>
               <div className="flex items-center justify-between">
                 <b style={{ fontSize: 14 }}>Your code is ready</b>
                 <button onClick={handleCopyCode} className="ml-btn">
@@ -291,7 +295,16 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
                 className="ml-input w-full resize-none select-all"
                 style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: 11 }}
               />
-              <p className="ml-muted" style={{ fontSize: 12 }}>Paste this code into your Google Classroom assignment.</p>
+              <div className="ml-nudge grid gap-1" style={{ fontSize: 13 }}>
+                <b>Last step: paste this code into your Google Classroom assignment and turn it in.</b>
+                <span>
+                  Your code has {partsStarted} of {progress.parts.length} parts started
+                  {partsDone ? `, ${partsDone} of them done` : ''}.{' '}
+                  {partsStarted < progress.parts.length
+                    ? 'You can keep working and press Update my code any time before it is due.'
+                    : 'Nice work: every part is in.'}
+                </span>
+              </div>
             </div>
           )}
         </div>
@@ -352,7 +365,7 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
                 />
                 <button
                   onClick={handleProcessBatchRoster}
-                  disabled={isWorking}
+                  disabled={isWorking || !batchInput.trim()}
                   className="ml-primary sm:self-start disabled:opacity-60"
                   style={{ width: 'auto', padding: '8px 18px', whiteSpace: 'nowrap' }}
                 >
@@ -361,7 +374,13 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
               </div>
 
               {/* What happened to everything that was pasted */}
-              {roster && (
+              {roster && roster.rows.length === 0 && roster.unreadable.length === 0 && (
+                <p className="ml-guide off flex items-start gap-1.5" style={{ display: 'flex', justifyContent: 'flex-start', padding: '6px 10px', fontSize: 12.5 }}>
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                  <span>No student codes in what you pasted. Codes start with VML2- (older ones with VML-).</span>
+                </p>
+              )}
+              {roster && (roster.rows.length > 0 || roster.unreadable.length > 0) && (
                 <div className="grid gap-1" style={{ fontSize: 12.5 }}>
                   <p>
                     Read <b>{roster.rows.length}</b> submission{roster.rows.length === 1 ? '' : 's'}

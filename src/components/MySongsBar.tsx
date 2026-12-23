@@ -144,7 +144,7 @@ className="@container bg-white px-3 py-2 flex flex-wrap items-center gap-x-2.5 g
           <input
             aria-label="YouTube link"
             className={`${input} w-full ${linkError ? 'ml-bad' : ''}`}
-            placeholder="Paste the YouTube link"
+            placeholder="YouTube link"
             value={linkText}
             readOnly={readOnly}
             onChange={(e) => {
