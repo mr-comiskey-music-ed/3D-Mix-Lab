@@ -212,7 +212,7 @@ function rawZone(name: string, category?: string): Zone | null {
 /**
  * Why a sound can't really sit outside its range. Mostly it's physics: the instrument doesn't make
  * sound at those frequencies (a tambourine has nothing down in the Lows; a kick has nothing up in the
- * Highs), so there's nothing there to mix. Keys and synths are the exception: they can play low, but
+ * Highs), so there's nothing there to mix. Keys, synths and guitars are the exception: they can play low, but
  * a part down there muddies the kick and bass.
  */
 function explain(z: Zone, name: string, category?: string): Zone {
@@ -240,7 +240,7 @@ function explain(z: Zone, name: string, category?: string): Zone {
     case '120 Hz – Hi-Mids':
       return say(
         "Its notes don't reach the Highs, just pick and string noise.",
-        "A guitar's lowest note is about 80 Hz. Down here it's just boom."
+        'Its lowest notes can reach this low, but here they muddy the kick and bass.'
       );
   }
   if (category === 'vocals' || n.includes('vocal') || n.includes('vox') || n.includes('voice'))
