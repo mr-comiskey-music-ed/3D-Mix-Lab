@@ -125,6 +125,8 @@ className="@container bg-white px-3 py-2 flex flex-wrap items-center gap-x-2.5 g
 
       {/* What song it is */}
       <div className="flex items-center gap-2 flex-1 min-w-0 justify-end @max-[900px]:basis-full @max-[900px]:justify-start">
+        {/* With an MP3 in use, the YouTube link is hidden (until the MP3 is removed), so the two can't fight. */}
+        {!file && (
         <div className="flex flex-col flex-1" style={{ minWidth: 90, maxWidth: 220 }}>
           <input
             aria-label="YouTube link"
@@ -150,6 +152,7 @@ className="@container bg-white px-3 py-2 flex flex-wrap items-center gap-x-2.5 g
             }}
           />
         </div>
+        )}
         <input
           aria-label="Song title"
           style={{ minWidth: 80, maxWidth: 200 }}
@@ -170,13 +173,13 @@ className="@container bg-white px-3 py-2 flex flex-wrap items-center gap-x-2.5 g
           maxLength={60}
           onChange={(e) => onChangeInfo?.({ artist: e.target.value })}
         />
-        {isLoaded && (
+        {isLoaded && !file && (
           <span className="ml-chip h-8 shrink-0" style={{ paddingRight: 10 }} title="This song's video is in the player">
             <CheckCircle2 className="w-4 h-4" style={{ color: 'var(--brand)' }} />
             <span className="@max-[640px]:hidden">Loaded</span>
           </span>
         )}
-        {!isLoaded && (song.youtubeId || !file) && (
+        {!isLoaded && !file && (
           <button
             onClick={() => onLoadVideo()}
             disabled={!song.youtubeId}

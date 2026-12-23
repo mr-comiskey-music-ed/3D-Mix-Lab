@@ -222,7 +222,7 @@ function explain(z: Zone, name: string, category?: string): Zone {
     return say('', "It doesn't make sound this low. It's all bright, high notes.");
   if (z.label === 'Keys/Synth' || n.includes('piano') || n.includes('organ') || n.includes('rhodes'))
     return say(
-      "Its notes rarely reach the Highs, just shimmer and air.",
+      'The notes it plays sit lower, even though some of its harmonics ring up here.',
       'It can play this low, but here it muddies the kick and bass.'
     );
   switch (z.bands) {
@@ -239,13 +239,13 @@ function explain(z: Zone, name: string, category?: string): Zone {
       );
     case '120 Hz – Hi-Mids':
       return say(
-        "Its notes don't reach the Highs, just pick and string noise.",
+        'The notes it plays sit lower, even though some of its harmonics ring up here.',
         'Its lowest notes can reach this low, but here they muddy the kick and bass.'
       );
   }
   if (category === 'vocals' || n.includes('vocal') || n.includes('vox') || n.includes('voice'))
     return say(
-      "A voice's notes don't reach the Highs, just breath and 's' sounds.",
+      'The notes it sings sit lower, even though some of its harmonics ring up here.',
       "A voice doesn't make sound this low."
     );
   if (n.includes('snare') || n.includes('tom'))

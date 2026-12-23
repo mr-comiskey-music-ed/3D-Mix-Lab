@@ -286,7 +286,8 @@ export default function App() {
   // My 3 Songs: on the songs tab, the player plays the song being diagrammed.
   useEffect(() => {
     if (activeTab !== 'sandbox' || review) return;
-    const id = mySongs[activeSong]?.youtubeId;
+    // A song that uses an MP3 doesn't use its YouTube link.
+    const id = mySongs[activeSong]?.audioFile ? null : mySongs[activeSong]?.youtubeId;
     if (id && audioEngine.getSourceInfo().youtubeId !== id) audioEngine.loadYouTubeVideo(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab]);
@@ -798,7 +799,7 @@ export default function App() {
       setSelectedBubbleIds([]);
       setSelectedTimelineRegion(null);
       // Put your own song back in the player.
-      const id = mySongs[activeSong]?.youtubeId;
+      const id = mySongs[activeSong]?.audioFile ? null : mySongs[activeSong]?.youtubeId;
       if (id) audioEngine.loadYouTubeVideo(id);
       else audioEngine.unloadCurrentMedia();
       if (backToList) setActiveTab('grader');
@@ -816,7 +817,7 @@ export default function App() {
       history.reset(live[i].bubbles);
       setSelectedBubbleIds([]);
       setSelectedTimelineRegion(null);
-      const id = live[i].youtubeId;
+      const id = live[i].audioFile ? null : live[i].youtubeId;
       if (id) audioEngine.loadYouTubeVideo(id);
       else audioEngine.unloadCurrentMedia();
     },
@@ -836,7 +837,7 @@ export default function App() {
       }
       if (open) {
         setActiveTab('sandbox');
-        if (clean.youtubeId) audioEngine.loadYouTubeVideo(clean.youtubeId);
+        if (clean.youtubeId && !clean.audioFile) audioEngine.loadYouTubeVideo(clean.youtubeId);
       }
     },
     [mySongsLive, activeSong, history.reset]
