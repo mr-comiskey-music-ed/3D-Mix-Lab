@@ -176,15 +176,17 @@ export function cameraFor(view: ViewMode, width: number, height: number, HR: num
   const T: Vec3 = [0, HR * 0.45, DR * 0.5];
   const dist = 3.6;
   const pos: Vec3 = [T[0] + dist * Math.sin(th) * Math.cos(ph), T[1] + dist * Math.sin(ph), T[2] - dist * Math.cos(th) * Math.cos(ph)];
-  // Band names go on the side the camera is on, so leave room there.
+  // Band names go on the side the camera is on, so leave room there. Near straight-on they swap sides,
+  // so leave room on both sides there; the far side then eases back as the view turns away.
   const labelsLeft = yaw <= 0;
+  const far = 30 + 66 * Math.max(0, Math.min(1, 1 - (Math.abs(yaw) - 8) / 22));
   return makeCamera(
     pos,
     T,
     {
       width,
       height,
-      pad: { l: labelsLeft ? 96 : 30, r: labelsLeft ? 30 : 96, t: 30, b: 40 },
+      pad: { l: labelsLeft ? 96 : far, r: labelsLeft ? far : 96, t: 30, b: 40 },
       points: boxCorners(HR),
     },
     [Math.cos(th), 0, Math.sin(th)]
@@ -225,28 +227,6 @@ export function outline(cam: Camera, c: Vec3, axes: Vec3[]): Outline {
   const bw = Math.sqrt(rx * rx * Math.cos(th) ** 2 + ry * ry * Math.sin(th) ** 2);
   const bh = Math.sqrt(rx * rx * Math.sin(th) ** 2 + ry * ry * Math.cos(th) ** 2);
   return { rx, ry, rot: (th * 180) / Math.PI, bw, bh };
-}
-
-const add = (p: Vec3, q: Vec3): Vec3 => [p[0] + q[0], p[1] + q[1], p[2] + q[2]];
-
-/**
- * Where the white shine sits on a sound. The light is fixed in the room, up and to the left, placed so
- * the Front view shows the shine at the upper left; as the 3D view turns, the shine slides across the
- * surface the way a real reflection would (it's where the surface faces halfway between light and eye).
- */
-const SHINE_LIGHT = norm([-0.6, 0.79, -0.04]);
-export function shineOf(cam: Camera, C: Vec3, [a, b, c]: Vec3) {
-  const H = norm(add(SHINE_LIGHT, norm(sub(cam.pos, C))));
-  // point on the ellipsoid whose normal is H, pulled in a little so it sits inside the outline
-  const k = 0.82 / (Math.hypot(a * H[0], b * H[1], c * H[2]) || 1);
-  const p0 = cam.project(C);
-  const q = cam.project([C[0] + a * a * H[0] * k, C[1] + b * b * H[1] * k, C[2] + c * c * H[2] * k]);
-  const dx = q.x - p0.x;
-  const dy = q.y - p0.y;
-  // lie along the rim: at right angles to the line from the middle (flat when it's near the middle)
-  const off = Math.hypot(dx, dy);
-  const rot = off < 2 ? -18 : (Math.atan2(dy, dx) * 180) / Math.PI + 90;
-  return { x: q.x, y: q.y, rot: rot > 90 ? rot - 180 : rot < -90 ? rot + 180 : rot };
 }
 
 /**

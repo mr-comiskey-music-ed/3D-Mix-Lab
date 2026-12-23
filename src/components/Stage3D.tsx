@@ -13,7 +13,6 @@ import {
   hzOfY,
   cameraFor,
   depthOf,
-  shineOf,
   outline,
   roomGrid,
   roomHeight,
@@ -22,7 +21,7 @@ import {
 } from '../stage/roomMath';
 import { RotateCcw } from 'lucide-react';
 import { useOrbit, setOrbit, resetOrbit, isDefaultOrbit } from '../stage/orbitStore';
-import { StickerDefs, StickerLabel, StickerRoom, StickerSound, TrailStep, Volume, hashId, placeLabels, reverbTrail, volumeOf, INK, BRAND } from '../stage/sticker';
+import { StickerDefs, StickerLabel, StickerRoom, StickerSound, TrailStep, Volume, Shine, hashId, placeLabels, shineOf, reverbTrail, volumeOf, INK, BRAND } from '../stage/sticker';
 
 /** Sounds right at the front (0-5% depth) get extra prominence. */
 const UP_FRONT_DEPTH = 5;
@@ -91,7 +90,7 @@ interface Drawn {
   fade: number;
   floor: { x: number; y: number; rx: number; ry: number; rot: number } | null;
   drift: { x: number; y: number };
-  shine: ReturnType<typeof shineOf>;
+  shine: Shine | null;
   scale: number;
   rx0?: number;
   depth: number;

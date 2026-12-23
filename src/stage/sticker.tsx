@@ -117,6 +117,83 @@ function resample(poly: [number, number][], m: number): [number, number][] {
   return out;
 }
 
+/**
+ * The white shine on a sound, worked out from its real shape.
+ *
+ * A light fixed in the room (up and to the left) reflects toward your eye wherever the surface faces
+ * H, the direction halfway between the light and the eye. The shine's outline is every point that faces
+ * a few degrees away from H. On this rounded box each facing direction belongs to exactly one point, so
+ * we take a ring of directions around H, find the point that faces each one, and project those points:
+ * a small spot on a tightly rounded corner, a long streak along a long curved edge, and it always sits
+ * on the surface. Flat faces spread the shine out, so it is tightened until it stays a highlight.
+ */
+const SHINE_LIGHT: Vec3 = (() => {
+  const v: Vec3 = [-0.6, 0.79, -0.04];
+  const l = Math.hypot(...v);
+  return [v[0] / l, v[1] / l, v[2] / l];
+})();
+export interface Shine {
+  /** Brightest point, in screen pixels. */
+  x: number;
+  y: number;
+  path: string;
+  op: number;
+}
+export function shineOf(cam: Camera, C: Vec3, [a, b, c]: Vec3): Shine | null {
+  const unit = (v: Vec3): Vec3 => {
+    const l = Math.hypot(v[0], v[1], v[2]) || 1;
+    return [v[0] / l, v[1] / l, v[2] / l];
+  };
+  const dot = (p: Vec3, q: Vec3) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+  const V = unit([cam.pos[0] - C[0], cam.pos[1] - C[1], cam.pos[2] - C[2]]);
+  const H = unit([SHINE_LIGHT[0] + V[0], SHINE_LIGHT[1] + V[1], SHINE_LIGHT[2] + V[2]]);
+  const S: Vec3 = [a, b, c];
+  // The surface is |x/a|^N + |y/b|^N + |z/c|^N = 1. Its normal at a point leans along
+  // sign(x)|x/a|^(N-1)/a, so the point that faces n has |x/a| proportional to (|n_x| a)^(1/(N-1)).
+  const pointFacing = (n: Vec3): Vec3 => {
+    const u = n.map((v, i) => Math.pow(Math.abs(v) * S[i], 1 / (SQ_N - 1)));
+    const mu = Math.pow(u.reduce((t, v) => t + Math.pow(v, SQ_N), 0) || 1, -1 / SQ_N);
+    return [C[0] + Math.sign(n[0]) * a * mu * u[0], C[1] + Math.sign(n[1]) * b * mu * u[1], C[2] + Math.sign(n[2]) * c * mu * u[2]];
+  };
+  const faces = (P: Vec3, n: Vec3) => dot(n, unit([cam.pos[0] - P[0], cam.pos[1] - P[1], cam.pos[2] - P[2]])) > 0.08;
+  const peak = pointFacing(H);
+  if (!faces(peak, H)) return null;
+  // two directions at right angles to H
+  const ref: Vec3 = Math.abs(H[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+  const e1 = unit([H[1] * ref[2] - H[2] * ref[1], H[2] * ref[0] - H[0] * ref[2], H[0] * ref[1] - H[1] * ref[0]]);
+  const e2: Vec3 = [H[1] * e1[2] - H[2] * e1[1], H[2] * e1[0] - H[0] * e1[2], H[0] * e1[1] - H[1] * e1[0]];
+  const dir = (rho: number, t: number): Vec3 => {
+    const cr = Math.cos(rho);
+    const sr = Math.sin(rho);
+    return unit([0, 1, 2].map((i) => cr * H[i] + sr * (Math.cos(t) * e1[i] + Math.sin(t) * e2[i])) as Vec3);
+  };
+  const p0 = cam.project(peak);
+  const size = Math.min(Math.abs(cam.project([C[0] + a, C[1], C[2]]).x - cam.project([C[0] - a, C[1], C[2]]).x), Math.abs(cam.project([C[0], C[1] + b, C[2]]).y - cam.project([C[0], C[1] - b, C[2]]).y)) || 1;
+  const pts: [number, number][] = [];
+  for (let k = 0; k < 32; k++) {
+    const t = (k / 32) * 2 * Math.PI;
+    // where the ring would run round onto the far side, keep it on the side you can see
+    let r = 0.17;
+    let n = dir(r, t);
+    let P = pointFacing(n);
+    for (let j = 0; j < 6 && !faces(P, n); j++) {
+      r *= 0.6;
+      n = dir(r, t);
+      P = pointFacing(n);
+    }
+    const q = cam.project(P);
+    pts.push([q.x, q.y]);
+  }
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+  // A tight curve gives a small bright glint; a flatter part spreads the same light into a wide,
+  // soft sheen (as glossy plastic does), so it gets fainter as it gets bigger.
+  const op = Math.max(0.22, Math.min(0.85, 0.85 * Math.pow((0.32 * size) / Math.max(1, span), 0.9)));
+  const path = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('') + 'Z';
+  return { x: p0.x, y: p0.y, path, op };
+}
+
 export function volumeOf(cam: Camera, C: Vec3, [a, b, c]: Vec3, spike = 0, seed = 0, withLines = true): Volume {
   const P = (th: number, ph: number): Vec3 => {
     const ct = Math.cos(th);
@@ -474,8 +551,8 @@ export interface StickerShape {
   trail: TrailStep[];
   /** The bubble as the camera sees it. */
   vol: Volume;
-  /** Where the white shine goes (follows the camera in 3D). */
-  shine?: { x: number; y: number; rot: number };
+  /** The white shine, on the surface (follows the camera in 3D). */
+  shine?: Shine | null;
 }
 
 /** Reverb trail: blurred copies of the bubble, growing as they recede toward the back wall. */
@@ -543,14 +620,15 @@ export const StickerSound = React.memo(function StickerSound({
   const seed = hashId(b.id);
   const clipId = `${uid}-clip-${b.id}`;
   const gradId = `${uid}-grad-${b.id}`;
-  const shine = d.shine ?? { x: cx - bw * 0.42, y: cy - bh * 0.55, rot: -18 };
+  const shine = d.shine;
+  const glow = shine ?? { x: cx - bw * 0.42, y: cy - bh * 0.55 };
   return (
     <g pointerEvents="none" mask={maskId ? `url(#${maskId})` : undefined}>
       <defs>
         <radialGradient
           id={gradId}
-          cx={`${Math.round(Math.max(15, Math.min(85, 50 + ((shine.x - cx) / Math.max(1, bw)) * 40)))}%`}
-          cy={`${Math.round(Math.max(15, Math.min(85, 50 + ((shine.y - cy) / Math.max(1, bh)) * 40)))}%`}
+          cx={`${Math.round(Math.max(15, Math.min(85, 50 + ((glow.x - cx) / Math.max(1, bw)) * 40)))}%`}
+          cy={`${Math.round(Math.max(15, Math.min(85, 50 + ((glow.y - cy) / Math.max(1, bh)) * 40)))}%`}
           r="80%"
         >
           <stop offset="0" stopColor={b.color} stopOpacity={0.74} />
@@ -579,6 +657,9 @@ export const StickerSound = React.memo(function StickerSound({
               <path key={i} d={l.d} strokeOpacity={l.op} />
             ))}
           </g>
+          {shine && (
+            <path d={shine.path} fill="#fff" fillOpacity={shine.op} filter={shine.op < 0.6 ? `url(#${uid}-b2)` : undefined} />
+          )}
           {S > 0.04 && (
             <g fill={INK} fillOpacity={0.35}>
               {Array.from({ length: Math.round(12 + S * 40) }, (_, j) => {
@@ -589,15 +670,7 @@ export const StickerSound = React.memo(function StickerSound({
             </g>
           )}
         </g>
-        <ellipse
-          cx={shine.x}
-          cy={shine.y}
-          rx={Math.max(2, bw * 0.18)}
-          ry={Math.max(1.5, Math.min(bw, bh) * 0.09)}
-          transform={`rotate(${shine.rot.toFixed(1)} ${shine.x.toFixed(1)} ${shine.y.toFixed(1)})`}
-          fill="#fff"
-          fillOpacity={0.85}
-        />
+
       </g>
     </g>
   );
