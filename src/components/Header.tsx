@@ -103,7 +103,7 @@ const HeaderInner: React.FC<HeaderProps> = ({
             key={t.id}
             id={`tab-${t.id}`}
             onClick={() => setActiveTab(t.id)}
-            className={`${activeTab === t.id ? 'on' : ''} ${steps && !steps[t.id] ? 'opacity-45' : ''}`}
+            className={`${activeTab === t.id ? 'on' : ''} ${steps && !steps[t.id] ? 'ml-unassigned' : ''}`}
             aria-current={activeTab === t.id ? 'page' : undefined}
             title={steps && !steps[t.id] ? 'Not part of this assignment' : undefined}
           >
@@ -164,9 +164,9 @@ const HeaderInner: React.FC<HeaderProps> = ({
         </button>
       </div>
 
-      <button id="btn-quick-tour" onClick={onOpenTour} title="Quick tour" aria-label="Quick tour" className="ml-pill">
+      <button id="btn-quick-tour" onClick={onOpenTour} title="Quick tour and keyboard shortcuts" aria-label="Help" className="ml-pill">
         <HelpCircle className="w-3.5 h-3.5" />
-        <span className="hidden min-[1500px]:inline">Tour</span>
+        <span className="hidden min-[1440px]:inline">Help</span>
       </button>
     </header>
   );

@@ -87,7 +87,7 @@ export const PhoneGate: React.FC<PhoneGateProps> = ({ onTurnIn, onSkip }) => {
         <p className="ml-muted" style={{ fontSize: 12.5, lineHeight: 1.45 }}>
           Turning in from this phone only sends work you did on this phone's browser.
         </p>
-        <button type="button" className="ml-link" onClick={onSkip}>
+        <button type="button" className="ml-link self-center inline-flex items-center min-h-11 px-3" onClick={onSkip}>
           Try the full app anyway
         </button>
       </div>

@@ -143,7 +143,7 @@ export const MediaScrubber: React.FC<MediaScrubberProps> = ({
               <span
                 className="truncate max-w-[130px] sm:max-w-[200px]"
                 style={youtubeStatus === 'error' ? { color: 'var(--danger)' } : undefined}
-                title={youtubeStatus === 'error' ? "YouTube didn't load this video here. It may be blocked at school: use an audio file instead." : ytLabel}
+                title={youtubeStatus === 'error' ? "YouTube didn't load this video here. It may be blocked at school: use an MP3 instead." : ytLabel}
               >
                 {ytLabel}
               </span>
@@ -167,14 +167,14 @@ export const MediaScrubber: React.FC<MediaScrubberProps> = ({
             </div>
           ) : (
             <span className="ml-muted hidden md:inline" style={{ fontSize: 12 }}>
-              {hideLoaders ? 'No song loaded yet. Paste a YouTube link or use an MP3 above.' : 'No song loaded. Load an audio file or a YouTube link to play along.'}
+              {hideLoaders ? 'No song loaded yet. Paste a YouTube link or use an MP3 above.' : 'No song loaded. Use an MP3 or a YouTube link to play along.'}
             </span>
           )}
 
           {!hideLoaders && (<>
           <button onClick={() => fileInputRef.current?.click()} title="Load an .mp3 or .wav file" className="ml-btn">
             <Upload className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Audio file</span>
+            <span className="hidden sm:inline">Use an MP3</span>
           </button>
           <input ref={fileInputRef} type="file" accept="audio/*" onChange={handleFileChange} className="hidden" />
           <button
@@ -213,7 +213,8 @@ export const MediaScrubber: React.FC<MediaScrubberProps> = ({
         {/* Right: time */}
         <div className="flex items-center gap-1.5 text-xs tabular-nums" style={{ minWidth: 90, justifyContent: 'flex-end' }}>
           <b className="ml-display" style={{ fontSize: 13 }}>{formatTime(currentTime)}</b>
-          <span className="ml-muted">/ {formatTime(songDuration)}</span>
+          {/* No song yet: no length to show (the 3:30 is only a placeholder). */}
+          <span className="ml-muted">/ {sourceType === 'none' ? '–:––' : formatTime(songDuration)}</span>
         </div>
       </div>
 

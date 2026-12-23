@@ -6,7 +6,7 @@ import { Slider, panWord, freqWord, depthWord } from './Inspector';
 import { Timeline } from './Timeline';
 import { audioEngine, YouTubeStatus } from '../utils/audioEngine';
 import { loadJSON, saveJSON } from '../utils/storage';
-import { matchPlaced, isMoved, startingDiagram, broadFeedback, answerForOverlay, finalScore, SongResult } from '../utils/songMatch';
+import { matchPlaced, isMoved, startingDiagram, broadFeedback, answerForOverlay, finalScore, KEEP_WORKING_LINE, SongResult } from '../utils/songMatch';
 import {
   Headphones,
   Eye,
@@ -40,6 +40,9 @@ interface DiagramSongViewProps {
 
 const WORK_KEY = 'songWork:v1';
 /** The "Submit" check per song: score and tips, and whether the student chose to keep working. */
+/** How close one sound got, in words. */
+const closeness = (pct: number) => (pct >= 90 ? 'Spot on' : pct >= 65 ? 'Close' : pct >= 35 ? 'Getting there' : 'Far off');
+
 const TIMELINE_TIP_KEY = 'diagramTimelineTip:v1';
 const CHECKS_KEY = 'songChecks:v1';
 interface SongCheck {
@@ -108,6 +111,9 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
   const [timelineOpen, setTimelineOpen] = useState(false);
   // First visit only: point at the Timeline, since songs start with most sounds faded (not playing yet).
   const [timelineTipSeen, setTimelineTipSeen] = useState(() => loadJSON(TIMELINE_TIP_KEY, false));
+  // The Timeline reminder waits until the song has played: before that, fading means nothing yet.
+  const [hasPlayed, setHasPlayed] = useState(false);
+  useEffect(() => audioEngine.subscribe((_t, playing) => playing && setHasPlayed(true)), []);
   const dismissTimelineTip = () => {
     setTimelineTipSeen(true);
     saveJSON(TIMELINE_TIP_KEY, true);
@@ -164,10 +170,8 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
     if (!song) return;
     const m = matchPlaced(mine, song.bubbles);
     setChecks((prev) => ({ ...prev, [song.id]: { score: m.overall, tips: broadFeedback(m, song.bubbles) } }));
-  };
-  const keepWorking = () => {
-    if (!song) return;
-    setChecks((prev) => ({ ...prev, [song.id]: { ...prev[song.id], keepWorking: true } }));
+    // Show the score and tips, not a sound's sliders.
+    setSelectedId(null);
   };
 
   // Step 2 "Finalize": locks the score and shows the full breakdown and the answer.
@@ -225,7 +229,7 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
               <button
                 key={t.id}
                 onClick={() => pickSong(i)}
-                className={`ml-pill ${t.id === song.id ? 'on' : ''} ${assigned && !assigned.includes(t.id) ? 'opacity-45' : ''}`}
+                className={`ml-pill ${t.id === song.id ? 'on' : ''} ${assigned && !assigned.includes(t.id) ? 'ml-unassigned' : ''}`}
                 aria-pressed={t.id === song.id}
                 title={assigned && !assigned.includes(t.id) ? 'Not part of this assignment' : undefined}
               >
@@ -277,7 +281,7 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
 
         {/* The song's arrangement (set by your teacher, view only) */}
         <div className="relative shrink-0">
-        {!timelineTipSeen && !timelineOpen && (
+        {!timelineTipSeen && !timelineOpen && hasPlayed && !revealed && (
           <div
             role="note"
             className="ml-timeline-tip absolute right-3 bottom-full mb-2.5 z-30 flex items-start gap-2.5"
@@ -328,7 +332,7 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
                   <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> YouTube didn't load this song
                 </span>
                 <span className="ml-muted">
-                  It may be blocked at school. Ask your teacher for the audio file, then load it with <b>Audio file</b> at the bottom.
+                  It may be blocked at school. Ask your teacher for the audio file, then load it with <b>Use an MP3</b> at the bottom.
                 </span>
                 <button onClick={() => audioEngine.loadYouTubeVideo(song.youtubeId)} className="ml-btn self-start">
                   <Youtube className="w-3.5 h-3.5" /> Try YouTube again
@@ -358,9 +362,10 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
           </p>
         ) : (
           <>
-            {!revealed && (
+            {/* After the check, this space goes to the score, tips and Final submission. */}
+            {!revealed && !check && (
               <div className="ml-grp">
-                <h3>Place each instrument where you hear it</h3>
+                <h3 style={{ textWrap: 'balance' }}>Place each instrument where you hear it</h3>
                 <div className="grid gap-1.5" style={{ fontSize: 12.5 }}>
                   <div className="flex items-center gap-2"><span className="ml-ax">X</span><span><b>Left / right:</b> where it's panned</span></div>
                   <div className="flex items-center gap-2"><span className="ml-ax">Y</span><span><b>Low / high:</b> its main frequency range</span></div>
@@ -408,7 +413,7 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
                 </button>
                 <p className="ml-muted text-center" style={{ fontSize: 12 }}>
                   {canSubmit
-                    ? "You'll get a score and two tips. Then you can keep working once before your final submission."
+                    ? "You get one check: a score and two tips. Then keep working and make your final submission."
                     : `Listen and move at least ${needPlaced - placed} more ${needPlaced - placed === 1 ? 'instrument' : 'instruments'} to where you hear ${needPlaced - placed === 1 ? 'it' : 'them'}, then check.`}
                 </p>
               </div>
@@ -417,8 +422,8 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
             {/* After Submit: score + broad tips, then keep working or finalize */}
             {!revealed && check && (
               <>
-                <div className="ml-nudge flex items-baseline justify-between" style={{ padding: '8px 12px' }}>
-                  <span className="font-semibold" style={{ fontSize: 12.5 }}>{check.keepWorking ? 'Score at your check' : 'Your score'}</span>
+                <div className="ml-nudge flex items-baseline justify-between" style={{ padding: '8px 12px' }} role="status">
+                  <span className="font-semibold" style={{ fontSize: 12.5 }}>Score at your check</span>
                   <b className="ml-display" style={{ fontSize: 28 }}>{check.score}%</b>
                 </div>
                 {check.tips.length > 0 ? (
@@ -431,11 +436,10 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
                   <p style={{ fontSize: 12.5 }}>Everything is close. Nice listening!</p>
                 )}
                 <p className="ml-muted" style={{ fontSize: 12 }}>These are hints, not answers. Listen again, then move things.</p>
+                <p style={{ fontSize: 12.5 }}>{KEEP_WORKING_LINE}</p>
                 <div className="mt-auto grid gap-2">
-                  {!check.keepWorking && <button onClick={keepWorking} className="ml-primary">Keep working</button>}
-                  {check.keepWorking && <p className="ml-muted text-center" style={{ fontSize: 12 }}>Adjust your diagram, then make your final submission when you're happy with it.</p>}
                   {!confirmReveal ? (
-                    <button onClick={() => setConfirmReveal(true)} className={check.keepWorking ? 'ml-primary' : 'ml-secondary'}>
+                    <button onClick={() => setConfirmReveal(true)} className="ml-primary">
                       Final submission
                     </button>
                   ) : (
@@ -447,7 +451,6 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
                       </div>
                     </div>
                   )}
-                  {!check.keepWorking && <p className="ml-muted text-center" style={{ fontSize: 12 }}>You get one more try. Your final submission locks your score and shows the answer.</p>}
                 </div>
               </>
             )}
@@ -491,7 +494,7 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
                 </div>
                 <div className="flex items-center justify-between">
                   <p className="ml-muted" style={{ fontSize: 12 }}>
-                    {answerOnly ? "This is the song's real diagram." : 'Dashed outlines show where each sound really sits. Arrows show which way to move.'}
+                    {answerOnly ? "This is the song's real diagram." : 'Dashed outlines show where each sound really sits. Click a sound to see which way it should move.'}
                   </p>
                   <button onClick={() => setShowAnswer((v) => !v)} className="ml-link shrink-0 ml-2" title={showAnswer ? 'Hide the answer' : 'Show the answer'}>
                     {showAnswer ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -501,7 +504,7 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
                   {[...live.instruments]
                     .sort((a, b) => a.overall - b.overall)
                     .map((m) => (
-                      <li key={m.id} className="grid items-start gap-2 py-1" style={{ gridTemplateColumns: '10px 1fr 38px', borderTop: '1px solid var(--hair)' }}>
+                      <li key={m.id} className="grid items-start gap-2 py-1" style={{ gridTemplateColumns: '10px 1fr auto', borderTop: '1px solid var(--hair)' }}>
                         <span className="w-2.5 h-2.5 rounded-full mt-1" style={{ background: m.color, border: '1.5px solid var(--ink)' }} />
                         <span>
                           <button onClick={() => setSelectedId(m.id)} className="font-bold text-left hover:underline">{m.name}</button>
@@ -513,7 +516,8 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
                             )}
                           </span>
                         </span>
-                        <b className="text-right">{m.overall}%</b>
+                        {/* A word, not a percent: how close this one sound got. */}
+                        <b className="text-right" style={{ fontSize: 11.5 }} title={`${m.overall}% match`}>{closeness(m.overall)}</b>
                       </li>
                     ))}
                 </ul>

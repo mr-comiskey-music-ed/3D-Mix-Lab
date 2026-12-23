@@ -271,16 +271,17 @@ const PaletteInner: React.FC<PaletteProps> = ({
           <div className="ml-card ml-modal w-full max-w-sm">
             <h3 className="ml-display mb-3 flex items-center gap-2" style={{ fontSize: 16 }}>
               <PlusCircle className="w-4 h-4" />
-              <span>Add Custom Instrument</span>
+              <span>Custom instrument</span>
             </h3>
             <form onSubmit={handleCreateCustom} className="space-y-3.5 text-xs">
               <div>
-                <label className="block mb-1 font-semibold">Instrument Name</label>
+                <label htmlFor="custom-name" className="block mb-1 font-semibold">Name</label>
                 <input
+                  id="custom-name"
                   type="text"
                   autoFocus
                   required
-                  placeholder="e.g. Vintage Wurlitzer, 808 Cowbell..."
+                  placeholder="e.g. Cowbell, Banjo, Wurlitzer"
                   value={customName}
                   onChange={(e) => setCustomName(e.target.value)}
                   className="ml-input w-full"
@@ -288,8 +289,9 @@ const PaletteInner: React.FC<PaletteProps> = ({
               </div>
 
               <div>
-                <label className="block mb-1 font-semibold">Acoustic Section</label>
+                <label htmlFor="custom-group" className="block mb-1 font-semibold">Group</label>
                 <select
+                  id="custom-group"
                   value={customCategory}
                   onChange={(e) => setCustomCategory(e.target.value as SoundBubble['category'])}
                   className="ml-input w-full"
@@ -303,15 +305,15 @@ const PaletteInner: React.FC<PaletteProps> = ({
               </div>
 
               <div>
-                <label className="block mb-1 font-semibold">Sphere Color Accent</label>
+                <label htmlFor="custom-color" className="block mb-1 font-semibold">Color</label>
                 <div className="flex items-center gap-2">
                   <input
                     type="color"
+                    id="custom-color"
                     value={customColor}
                     onChange={(e) => setCustomColor(e.target.value)}
                     className="w-8 h-8 rounded border-2 border-[#0f1533] bg-transparent cursor-pointer"
                   />
-                  <span className="ml-muted text-[11px]">{customColor}</span>
                 </div>
               </div>
 
@@ -325,10 +327,10 @@ const PaletteInner: React.FC<PaletteProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="ml-primary" style={{ width: "auto", padding: "6px 16px" }}
+                  className="ml-primary inline-flex items-center gap-1.5" style={{ width: "auto", padding: "6px 16px" }}
                 >
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>Add to Diagram</span>
+                  <span>Add</span>
                 </button>
               </div>
             </form>

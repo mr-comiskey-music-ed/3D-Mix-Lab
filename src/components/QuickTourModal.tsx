@@ -15,6 +15,8 @@ interface InteractiveTourStep extends TourStep {
   targetId: string;
   badge: string;
   preferredPosition: 'bottom' | 'top' | 'left' | 'right' | 'center';
+  /** A list of keys and what they do (the shortcuts step). */
+  keys?: [string, string][];
 }
 
 const TOUR_STEPS: InteractiveTourStep[] = [
@@ -72,6 +74,23 @@ const TOUR_STEPS: InteractiveTourStep[] = [
       'Diagram a Song: diagram a song your teacher picked, then see how close you got. Challenges: fix a mix that sounds wrong. Examples: explore finished mixes. When you\'re done, go to Turn In, make your code and paste it into Google Classroom.',
     preferredPosition: 'bottom',
   },
+  {
+    targetId: 'mix-diagram-stage',
+    badge: 'Keyboard',
+    title: 'Keyboard shortcuts',
+    subtitle: 'Faster with the keyboard',
+    content: 'Click a bubble or Tab to it first.',
+    keys: [
+      ['Arrow keys', 'Move the sound (Shift: bigger steps)'],
+      ['1 – 0', 'Set depth, front (1) to back (0)'],
+      ['Ctrl+D', 'Duplicate'],
+      ['Delete', 'Delete'],
+      ['Ctrl+A', 'Select every sound'],
+      ['Ctrl+Z / Ctrl+Y', 'Undo / Redo'],
+      ['Space', 'Play or pause the song'],
+    ],
+    preferredPosition: 'right',
+  },
 ];
 
 export const QuickTourModal: React.FC<QuickTourModalProps> = ({
@@ -79,6 +98,10 @@ export const QuickTourModal: React.FC<QuickTourModalProps> = ({
   onClose,
 }) => {
   const [currentStep, setCurrentStep] = useState(0);
+  // Every time the tour opens, it starts from the first step.
+  useEffect(() => {
+    if (isOpen) setCurrentStep(0);
+  }, [isOpen]);
   const [targetRect, setTargetRect] = useState<DOMRect | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
 
@@ -271,6 +294,9 @@ export const QuickTourModal: React.FC<QuickTourModalProps> = ({
         className="ml-card ml-modal z-[101] w-[440px] max-w-[calc(100vw-32px)] flex flex-col overflow-hidden transition-all duration-300 motion-reduce:transition-none"
         // ml-modal adds padding; the sections below bring their own.
         data-tour-card
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="tour-step-title"
       >
         {/* Header */}
         <div className="flex items-center justify-between">
@@ -285,13 +311,25 @@ export const QuickTourModal: React.FC<QuickTourModalProps> = ({
         {/* Card Body */}
         <div className="space-y-3 pt-2">
           <div>
-            <h4 className="ml-display" style={{ fontSize: 17 }}>{step.title}</h4>
+            <h4 id="tour-step-title" className="ml-display" style={{ fontSize: 17 }}>{step.title}</h4>
             <p className="ml-muted mt-0.5" style={{ fontSize: 12.5 }}>{step.subtitle}</p>
           </div>
 
           <p style={{ fontSize: 13.5, lineHeight: 1.5 }}>
             {step.content}
           </p>
+          {step.keys && (
+            <dl className="grid gap-x-3 gap-y-1" style={{ gridTemplateColumns: 'auto 1fr', fontSize: 12.5 }}>
+              {step.keys.map(([k, what]) => (
+                <React.Fragment key={k}>
+                  <dt>
+                    <kbd className="ml-chip" style={{ padding: '0 7px', fontSize: 11.5, fontFamily: 'inherit', fontWeight: 700 }}>{k}</kbd>
+                  </dt>
+                  <dd>{what}</dd>
+                </React.Fragment>
+              ))}
+            </dl>
+          )}
 
           {/* Step Progress Dots */}
           <div className="flex items-center justify-between pt-1">
@@ -301,6 +339,8 @@ export const QuickTourModal: React.FC<QuickTourModalProps> = ({
                   key={i}
                   onClick={() => setCurrentStep(i)}
                   title={`Go to step ${i + 1}`}
+                  aria-label={`Step ${i + 1}`}
+                  aria-current={i === currentStep ? 'step' : undefined}
                   className="h-2.5 rounded-full transition-all motion-reduce:transition-none"
                   style={{ width: i === currentStep ? 22 : 10, background: i === currentStep ? 'var(--sun)' : '#fff', border: '1.5px solid var(--ink)' }}
                 />

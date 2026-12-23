@@ -3,7 +3,7 @@ import { Challenge, SoundBubble, ViewMode, ThemeMode } from '../types';
 import { MIXING_CHALLENGES } from '../data/challenges';
 import { loadJSON, saveJSON } from '../utils/storage';
 import { challengePercent } from '../utils/progress';
-import { finalScore } from '../utils/songMatch';
+import { finalScore, KEEP_WORKING_LINE } from '../utils/songMatch';
 
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
 const WORK_KEY = 'challengeWork:v1';
@@ -132,6 +132,9 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
     }
     return -1;
   })();
+
+  // The one check can't be spent on the untouched starting mix.
+  const changedFromStart = JSON.stringify(challengeBubbles) !== JSON.stringify(currentChallenge.initialBubbles);
 
   // Switch challenge
   const handleSelectChallenge = (idx: number) => {
@@ -315,14 +318,21 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
   );
 
   const checkPanel = (
-    <div className="grid gap-2">
+    <div className="grid gap-2" aria-live="polite">
       {!check && (
         <>
-          <button id="btn-check-mix" onClick={handleCheckMix} className="ml-primary">
+          <button
+            id="btn-check-mix"
+            onClick={handleCheckMix}
+            disabled={!changedFromStart}
+            className="ml-primary disabled:opacity-50 disabled:cursor-not-allowed"
+          >
             Check my mix
           </button>
           <p className="ml-muted text-center" style={{ fontSize: 11.5 }}>
-            You get one check with tips. Then you fix what's left and make your final submission.
+            {changedFromStart
+              ? "You get one check with tips. Then you fix what's left and make your final submission."
+              : 'Change at least one sound, then check. You only get one check.'}
           </p>
         </>
       )}
@@ -333,6 +343,7 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
               See your feedback ({check.first}% solved at your check)
             </button>
           )}
+          <p style={{ fontSize: 12.5 }}>{KEEP_WORKING_LINE}</p>
           {!confirmSubmit ? (
             <button id="btn-submit-fix" onClick={() => setConfirmSubmit(true)} className="ml-primary">
               Final submission
@@ -369,6 +380,25 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
           </span>
           <b className="ml-display" style={{ fontSize: 26 }}>{check.final}%</b>
         </div>
+      )}
+      {/* Turn In counts the explanation too (fix 80%, explanation 20%), so say why its number can differ. */}
+      {locked && explainRequired && (
+        (explanations[currentChallenge.id] || '').trim() ? (
+          <p className="flex items-center gap-1.5" style={{ fontSize: 12.5 }}>
+            <Check className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--brand)' }} />
+            Explanation written (20% of this challenge).
+          </p>
+        ) : (
+          <p className="flex items-start gap-1.5 font-semibold" style={{ fontSize: 12.5, color: 'var(--danger)' }}>
+            <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+            <span>
+              Explanation not written yet. It's 20% of this challenge, so Turn In shows a lower score until you add it.{' '}
+              <button type="button" className="underline" onClick={() => document.getElementById('explain-fix')?.focus()}>
+                Write it now
+              </button>
+            </span>
+          </p>
+        )
       )}
       {locked && nextChallengeIdx >= 0 && (
         <button
@@ -413,7 +443,7 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
                 <button
                   key={ch.id}
                   onClick={() => handleSelectChallenge(idx)}
-                  className={`ml-pill ${isSelected ? 'on' : ''} ${assigned && !assigned.includes(ch.id) ? 'opacity-45' : ''}`}
+                  className={`ml-pill ${isSelected ? 'on' : ''} ${assigned && !assigned.includes(ch.id) ? 'ml-unassigned' : ''}`}
                   aria-pressed={isSelected}
                   title={assigned && !assigned.includes(ch.id) ? `${ch.title} (not part of this assignment)` : ch.title}
                 >
@@ -505,7 +535,7 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
               readOnly={isABComparing || locked}
             />
             {isABComparing && (
-              <div className="absolute top-3 left-1/2 -translate-x-1/2 ml-pill on pointer-events-none">The original problem mix</div>
+              <div className="absolute top-3 left-3 ml-pill on pointer-events-none">The original problem mix</div>
             )}
           </div>
 

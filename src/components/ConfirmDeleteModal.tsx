@@ -64,30 +64,23 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({
 
   const isLight = theme === 'light';
 
-  let title = 'Delete Instrument';
+  // Plain words, and a reminder that Undo brings it back.
+  let title = 'Delete this sound?';
   let message = '';
-  let subMessage = '';
+  let subMessage = 'You can undo this (Ctrl+Z).';
 
   if (state.type === 'instrument') {
-    title = 'Delete Instrument';
-    message = `Are you sure you want to delete "${state.bubbleName}"?`;
-    subMessage = 'This will remove the instrument, its 3D stage presence, and all associated arrangement regions.';
+    title = `Delete ${state.bubbleName}?`;
+    message = 'It comes off the stage, along with its Timeline blocks.';
   } else if (state.type === 'multiple-instruments') {
-    title = `Delete ${state.bubbleIds.length} Instruments`;
-    message = `Are you sure you want to delete ${state.bubbleIds.length} selected instruments?`;
-    subMessage = state.bubbleNames.length > 0
-      ? `Tracks to delete: ${state.bubbleNames.join(', ')}`
-      : 'This will remove all selected instruments and their arrangement regions.';
+    title = `Delete ${state.bubbleIds.length} sounds?`;
+    message = state.bubbleNames.length > 0 ? state.bubbleNames.join(', ') : 'Every selected sound comes off the stage.';
   } else if (state.type === 'timeline-region') {
-    title = 'Delete Arrangement Region';
-    message = `Are you sure you want to delete this arrangement block for "${state.bubbleName}"${
-      state.timeRange ? ` (${state.timeRange})` : ''
-    }?`;
-    subMessage = 'Only this timeline region block will be removed. The instrument itself will remain active in your mix.';
+    title = 'Delete this Timeline block?';
+    message = `The block for ${state.bubbleName}${state.timeRange ? ` (${state.timeRange})` : ''} is removed. The sound stays in your mix.`;
   } else if (state.type === 'timeline-regions') {
-    title = `Delete ${state.regions.length} Arrangement Blocks`;
-    message = `Are you sure you want to delete the ${state.regions.length} selected arrangement blocks?`;
-    subMessage = `From: ${state.bubbleNames.join(', ')}. Only these blocks will be removed. The instruments stay in your mix.`;
+    title = `Delete ${state.regions.length} Timeline blocks?`;
+    message = `From ${state.bubbleNames.join(', ')}. The sounds stay in your mix.`;
   }
 
   return (
@@ -111,7 +104,7 @@ export const ConfirmDeleteModal: React.FC<ConfirmDeleteModalProps> = ({
           <button type="button" onClick={onCancel} className="ml-btn">
             Cancel
           </button>
-          <button type="button" onClick={onConfirm} className="ml-btn" style={{ background: '#ff5c8a', color: '#fff' }}>
+          <button type="button" onClick={onConfirm} className="ml-btn" style={{ background: 'var(--danger)', color: '#fff' }}>
             <Trash2 className="w-3.5 h-3.5" />
             <span>Delete</span>
           </button>

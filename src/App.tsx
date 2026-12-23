@@ -99,6 +99,16 @@ const DEFAULT_SCORES: Record<string, number> = {
 export default function App() {
   // Navigation & View State
   const [activeTab, setActiveTab] = useState<ActiveTab>('sandbox');
+  // Leaving a tab: Diagram a Song's song stays with Diagram a Song if YouTube failed (its error shouldn't
+  // follow the student around), and Turn In pauses the music since it has no player.
+  const prevTab = useRef(activeTab);
+  useEffect(() => {
+    const was = prevTab.current;
+    prevTab.current = activeTab;
+    if (was === activeTab) return;
+    if (was === 'songs' && audioEngine.getSourceInfo().youtubeStatus === 'error') audioEngine.unloadCurrentMedia();
+    if (activeTab === 'grader' && audioEngine.getIsPlaying()) audioEngine.togglePlay();
+  }, [activeTab]);
   // Phones get a "use a Chromebook" screen, with Turn In still reachable on its own.
   const phone = usePhoneGate();
   const [phoneTurnIn, setPhoneTurnIn] = useState(false);
@@ -111,7 +121,7 @@ export default function App() {
   // Modals
   const [isTourOpen, setIsTourOpen] = useState(false);
   // The tour opens every panel to point at it; put them back the way the student had them afterwards.
-  const panelsBeforeTour = useRef<{ palette: boolean; inspector: boolean; timeline: boolean } | null>(null);
+  const panelsBeforeTour = useRef<{ palette: boolean; inspector: boolean; timeline: boolean; tab: ActiveTab } | null>(null);
 
   // Panels Open/Close
   const [isPaletteOpen, setIsPaletteOpen] = useState(true);
@@ -1147,7 +1157,7 @@ export default function App() {
         onUndo={handleUndo}
         onRedo={handleRedo}
         onOpenTour={() => {
-          panelsBeforeTour.current = { palette: isPaletteOpen, inspector: isInspectorOpen, timeline: isTimelineOpen };
+          panelsBeforeTour.current = { palette: isPaletteOpen, inspector: isInspectorOpen, timeline: isTimelineOpen, tab: activeTab };
           setActiveTab('sandbox');
           setIsPaletteOpen(true);
           setIsInspectorOpen(true);
@@ -1158,6 +1168,11 @@ export default function App() {
         steps={stepInfo?.steps ?? null}
       >
         {assignment && stepInfo && activeTab !== 'grader' && (
+          // Set apart from the view switcher (Front / Bird's-Eye / 3D) next to it.
+          <div className="flex items-center gap-2 mr-1 shrink-0">
+          <span className="hidden min-[1500px]:inline truncate max-w-[220px] font-semibold" style={{ color: '#fff', fontSize: 12.5 }} title={assignment.title}>
+            {assignment.title}
+          </span>
           <button
             id="assignment-next"
             className={`ml-pill inline-flex ${stepInfo.hereDone ? 'animate-pulse motion-reduce:animate-none' : ''}`}
@@ -1169,6 +1184,7 @@ export default function App() {
             <span className="truncate max-w-[200px] hidden min-[1500px]:inline">Next: {stepInfo.next.label} →</span>
             <span className="min-[1500px]:hidden">Next →</span>
           </button>
+          </div>
         )}
       </Header>
 
@@ -1197,6 +1213,7 @@ export default function App() {
               <MySongsBar
                 songs={mySongsLive}
                 active={activeSong}
+                assignedSongs={assignment ? assignment.mySongs : null}
                 onSelect={selectMySong}
                 onChangeInfo={updateMySongInfo}
                 onLoadVideo={(pasted) => {
@@ -1377,8 +1394,8 @@ export default function App() {
         onToggleExpand={() => setIsYouTubeExpanded((prev) => !prev)}
       />
 
-      {/* 3. Docked Bottom Media Scrubber (Persistent Across All Views) */}
-      <div className="px-3 pb-2.5 shrink-0"><div className="ml-card-wrap">
+      {/* 3. Docked Bottom Media Scrubber (every tab but Turn In, where there's nothing to play along to) */}
+      <div className={`px-3 pb-2.5 shrink-0 ${activeTab === 'grader' ? 'hidden' : ''}`}><div className="ml-card-wrap">
       <MediaScrubber
         isPlaying={isPlaying}
         onTogglePlay={() => audioEngine.togglePlay()}
@@ -1459,6 +1476,8 @@ export default function App() {
             setIsPaletteOpen(before.palette);
             setIsInspectorOpen(before.inspector);
             setIsTimelineOpen(before.timeline);
+            // The tour shows My 3 Songs; afterwards, go back to the tab it was opened from.
+            setActiveTab(before.tab);
             panelsBeforeTour.current = null;
           }
         }}

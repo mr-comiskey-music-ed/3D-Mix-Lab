@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { loadJSON, saveJSON } from '../utils/storage';
 import { MySong, StudentSubmission, RosterStudentRow, ThemeMode } from '../types';
 import { isSongDone, isSongStarted } from './MySongsBar';
 import { needsSongName } from '../utils/mySongs';
@@ -62,6 +63,9 @@ export const songAverage = (results?: Record<string, SongResult>) => {
   return list.length ? Math.round(list.reduce((s, r) => s + r.match, 0) / list.length) : null;
 };
 
+const NAME_KEY = 'turnInName:v1';
+const CODE_MADE_KEY = 'turnInCodeMade:v1';
+
 export const GradeReportView: React.FC<GradeReportViewProps> = ({
   theme = 'dark',
   challengeScores,
@@ -77,7 +81,9 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
   assignment = null,
   challengesTried = [],
 }) => {
-  const [studentName, setStudentName] = useState('');
+  // The name is kept (and the code rebuilt) when the student leaves Turn In and comes back.
+  const [studentName, setStudentName] = useState<string>(() => loadJSON(NAME_KEY, ''));
+  useEffect(() => saveJSON(NAME_KEY, studentName), [studentName]);
   const [nameMissing, setNameMissing] = useState(false);
   // Nothing started yet: the first "Get my code" warns, a second press makes the code anyway.
   const [warnedEmpty, setWarnedEmpty] = useState(false);
@@ -101,6 +107,25 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
   else if (gradePercentage >= 70) letterGrade = 'C';
   else if (gradePercentage >= 60) letterGrade = 'D';
 
+  const makeCode = async () => {
+    const code = await encodeStudentSubmission(studentName.trim(), challengeScores, mySongs, {
+      explanations,
+      songResults,
+      assignment,
+      challengesTried,
+    });
+    setGeneratedCode(code);
+    setHasCopied(false);
+  };
+  // Coming back to Turn In after making a code: show an up-to-date one right away.
+  const rebuilt = useRef(false);
+  useEffect(() => {
+    if (rebuilt.current) return;
+    rebuilt.current = true;
+    if (studentName.trim() && loadJSON(CODE_MADE_KEY, false)) void makeCode();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const handleGenerateSubmission = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!studentName.trim()) {
@@ -113,14 +138,8 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
       return;
     }
 
-    const code = await encodeStudentSubmission(studentName.trim(), challengeScores, mySongs, {
-      explanations,
-      songResults,
-      assignment,
-      challengesTried,
-    });
-    setGeneratedCode(code);
-    setHasCopied(false);
+    await makeCode();
+    saveJSON(CODE_MADE_KEY, true);
     // Bring the code (and the last step) into view.
     requestAnimationFrame(() => document.getElementById('turnin-code')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' }));
   };
@@ -199,7 +218,7 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
                           >
                             {done ? <Check className="w-3.5 h-3.5" strokeWidth={3} /> : p.attempted ? <PenLine className="w-3 h-3" strokeWidth={2.5} /> : <Minus className="w-3 h-3" strokeWidth={2.5} />}
                           </span>
-                          <span className="truncate font-semibold">{p.label}</span>
+                          <span className="font-semibold min-w-0 break-words">{p.label}</span>
                         </span>
                         <span className="shrink-0 ml-muted">
                           {!p.attempted ? 'Not started' : done ? 'Done' : `${p.raw}%`}
@@ -315,7 +334,19 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
         {(
           <div className="flex justify-center">
             <button
-              onClick={() => setTeacherOpen((v) => !v)}
+              onClick={() => {
+                const opening = !teacherOpen;
+                setTeacherOpen(opening);
+                // The tools open below the fold on a 768px screen: bring them into view.
+                if (opening)
+                  requestAnimationFrame(() =>
+                    document.getElementById('teacher-tools')?.scrollIntoView({
+                      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+                      block: 'start',
+                    })
+                  );
+              }}
+              aria-expanded={teacherOpen}
               className={`ml-pill ${teacherOpen ? 'on' : ''}`}
             >
               <Wrench className="w-4 h-4" />
@@ -324,7 +355,7 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
           </div>
         )}
         {teacherOpen && (
-          <div className="max-w-5xl mx-auto grid gap-3 w-full">
+          <div id="teacher-tools" className="max-w-5xl mx-auto grid gap-3 w-full scroll-mt-3">
 
             {/* Class roster: paste every student's code */}
             <div className="ml-card grid gap-3" style={{ padding: '18px 20px' }}>
@@ -412,8 +443,8 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
                         <th className="px-3 py-2">Student</th>
                         <th className="px-3 py-2" title="Graded only on what the student's assignment link asked for. Anything started counts at least 50%.">Grade</th>
                         <th className="px-3 py-2">Status</th>
-                        <th className="px-3 py-2" title="My 3 Songs: songs with a link or MP3, a title, an artist and at least one sound">My songs</th>
-                        <th className="px-3 py-2" title="Average final score on Diagram a Song">Diagram a Song</th>
+                        <th className="px-3 py-2" title="Done: a link or MP3, a title, an artist and at least one sound. Started: some of that.">My songs</th>
+                        <th className="px-3 py-2" title="Average final match on Diagram a Song, before the grade's 50% floor for started work">Diagram a Song</th>
                         <th className="px-3 py-2">Turned in</th>
                         <th className="px-3 py-2 text-right"></th>
                       </tr>
@@ -462,7 +493,10 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
                                   .join('\n')}
                                 className={done === songs.length && done > 0 ? 'font-bold' : done ? '' : 'ml-muted'}
                               >
-                                {done} / {songs.length || 3}
+                                {done} done
+                                {songs.filter(isSongStarted).length > done && (
+                                  <span className="ml-muted"> · {songs.filter(isSongStarted).length - done} started</span>
+                                )}
                               </span>
                             </td>
                             <td className="px-3 py-2 tabular-nums">

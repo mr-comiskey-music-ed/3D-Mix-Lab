@@ -330,7 +330,9 @@ const InspectorInner: React.FC<InspectorProps> = ({
           aria-label="Sound name"
           onChange={(e) => set('name', e.target.value)}
           className="ml-display flex-1 min-w-0 bg-transparent border-b-2 border-transparent hover:border-hair focus:border-brand focus:outline-none"
-          style={{ fontSize: 17 }}
+          // Long names (e.g. "E Guit (Rhythm)") shrink to fit instead of getting cut off.
+          style={{ fontSize: b.name.length > 15 ? 13 : b.name.length > 12 ? 15 : 17 }}
+          title={b.name}
         />
         <button onClick={() => onDuplicateBubble(b.id)} className="ml-icon-btn" title="Duplicate (Ctrl+D or Alt-drag)" aria-label="Duplicate">
           <Copy className="w-3.5 h-3.5" />
@@ -479,6 +481,8 @@ const InspectorInner: React.FC<InspectorProps> = ({
             </h3>
             <textarea
               autoFocus={notesOpen && !b.notes}
+              // The note opens at the bottom of the editor: bring it into view.
+              onFocus={(e) => e.currentTarget.scrollIntoView({ block: 'nearest' })}
               value={b.notes}
               onChange={(e) => set('notes', e.target.value)}
               rows={3}

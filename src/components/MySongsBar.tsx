@@ -9,6 +9,8 @@ export { isSongDone, isSongStarted };
 interface MySongsBarProps {
   songs: MySong[];
   active: number;
+  /** With an assignment link: how many songs it asks for. Song tabs past that look unassigned. */
+  assignedSongs?: number | null;
   onSelect: (index: number) => void;
   /** Leave out for a read-only bar (teacher reviewing a student's songs). */
   onChangeInfo?: (patch: Partial<Pick<MySong, 'youtubeId' | 'title' | 'artist' | 'audioFile'>>) => void;
@@ -34,6 +36,7 @@ interface MySongsBarProps {
 export const MySongsBar: React.FC<MySongsBarProps> = ({
   songs,
   active,
+  assignedSongs,
   onSelect,
   onChangeInfo,
   onLoadVideo,
@@ -124,7 +127,7 @@ className="@container bg-white px-3 py-2 flex flex-wrap items-center gap-x-2.5 g
             key={i}
             onClick={() => onSelect(i)}
             title={s.title ? `${s.title}${s.artist ? ` — ${s.artist}` : ''}` : `Song ${i + 1}`}
-            className={`ml-tab ml-tab-sun h-8 max-w-[170px] min-w-0 ${i === active ? 'on' : ''}`}
+            className={`ml-tab ml-tab-sun h-8 max-w-[170px] min-w-0 ${i === active ? 'on' : ''} ${assignedSongs && i >= assignedSongs ? 'ml-unassigned' : ''}`}
           >
             {isSongDone(s) ? (
               <CheckCircle2 className="w-3.5 h-3.5 shrink-0" style={{ color: i === active ? 'var(--ink)' : 'var(--brand)' }} />
@@ -197,9 +200,11 @@ className="@container bg-white px-3 py-2 flex flex-wrap items-center gap-x-2.5 g
           </span>
         )}
         {inPlayer && !file && (ytLoading || ytFailed) && (
+          // Status text, not a button: when it failed, "Use an MP3" next to it lights up instead.
           <span
-            className="ml-chip h-8 shrink-0"
-            style={{ paddingRight: 10, ...(ytFailed ? { color: 'var(--danger)' } : {}) }}
+            className="inline-flex items-center gap-1.5 h-8 shrink-0 font-semibold"
+            style={{ fontSize: 13, ...(ytFailed ? { color: 'var(--danger)' } : {}) }}
+            role="status"
             title={ytFailed ? "YouTube didn't load this video here" : 'Waiting for YouTube'}
           >
             {ytFailed ? <AlertTriangle className="w-4 h-4" /> : <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" />}
@@ -236,6 +241,7 @@ className="@container bg-white px-3 py-2 flex flex-wrap items-center gap-x-2.5 g
               <button
                 onClick={() => fileInputRef.current?.click()}
                 className={button}
+                style={!file && inPlayer && ytFailed ? { background: 'var(--sun)' } : undefined}
                 title={file ? 'Pick a different audio file' : 'YouTube video blocked? Use an MP3 from your computer instead'}
               >
                 <FileAudio className="w-4 h-4" style={{ color: 'var(--brand)' }} />

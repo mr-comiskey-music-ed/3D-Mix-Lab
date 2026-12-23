@@ -12,6 +12,10 @@ interface AssignmentWelcomeProps {
   onClose: () => void;
 }
 
+/** "A", "A and B", "A, B and C". */
+const joinNames = (names: string[]) =>
+  names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+
 /** Shown once when a student opens an assignment link: what's assigned, in order, and where to start. */
 export const AssignmentWelcome: React.FC<AssignmentWelcomeProps> = ({ assignment: a, onStart, onClose }) => {
   const startRef = useRef<HTMLButtonElement>(null);
@@ -29,18 +33,21 @@ export const AssignmentWelcome: React.FC<AssignmentWelcomeProps> = ({ assignment
     steps.push({
       tab: 'sandbox',
       label: 'My 3 Songs',
-      detail: `Diagram ${a.mySongs === 1 ? 'one song' : `${a.mySongs} songs`} you pick, with at least ${a.minSounds} sounds each.`,
+      detail:
+        a.mySongs === 1
+          ? `Diagram one song you pick, with at least ${a.minSounds} sounds.`
+          : `Diagram ${a.mySongs} songs you pick, with at least ${a.minSounds} sounds in each.`,
     });
-  if (songNames.length) steps.push({ tab: 'songs', label: 'Diagram a Song', detail: songNames.join(', ') });
+  if (songNames.length) steps.push({ tab: 'songs', label: 'Diagram a Song', detail: joinNames(songNames) });
   if (challengeNames.length)
     steps.push({
       tab: 'challenges',
       label: 'Challenges',
       detail: (() => {
-        const list = challengeNames.join(', ');
+        const list = joinNames(challengeNames);
         if (!a.explain) return list;
         // Challenge names often end in "!": don't add a period after one.
-        return `${list}${/[.!?]$/.test(list) ? '' : '.'} Explain one fix in each.`;
+        return `${list}${/[.!?]$/.test(list) ? '' : '.'} Explain one fix in ${challengeNames.length === 1 ? 'it' : 'each'}.`;
       })(),
     });
 

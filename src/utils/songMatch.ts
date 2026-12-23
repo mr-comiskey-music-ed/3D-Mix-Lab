@@ -124,6 +124,9 @@ export function answerForOverlay(mine: SoundBubble[], answer: SoundBubble[]): So
  */
 export const KEEP_WORKING_SHARE = 0.75;
 
+/** Shown to students right after their check (Diagram a Song and Challenges). */
+export const KEEP_WORKING_LINE = 'Changes you make now count for ¾ of what they gain.';
+
 /** The score that counts when finalizing, given the first Submit's score (if any). */
 export function finalScore(now: number, firstCheck?: number): number {
   if (firstCheck === undefined) return now;
@@ -256,7 +259,7 @@ export function broadFeedback(result: { instruments: InstrumentMatch[] }, answer
       const they = one ? 'it' : 'they';
       switch (`${issue.dim}:${issue.dir}`) {
         case 'pan:any':
-          return `${who} ${one ? "isn't" : "aren't"} panned correctly. Listen again for where ${they} sit${one ? 's' : ''} left to right.`;
+          return `Listen again for where ${who.charAt(0).toLowerCase() + who.slice(1)} ${one ? 'sits' : 'sit'} left to right.`;
         case 'freq:low':
           return `${who} ${are} too low. Listen for how bright ${they} sound${one ? 's' : ''}.`;
         case 'freq:high':

@@ -604,12 +604,15 @@ export function reverbTrail(cam: Camera, C: Vec3, rx: number, ry: number, reverb
 export const StickerSound = React.memo(function StickerSound({
   d,
   dimmed,
+  softDim = false,
   selected,
   uid,
   maskId,
 }: {
   d: StickerShape;
   dimmed: boolean;
+  /** Song stopped: a not-playing sound is half faded (its color shows), not nearly gone. */
+  softDim?: boolean;
   selected: boolean;
   uid: string;
   maskId?: string;
@@ -628,6 +631,14 @@ export const StickerSound = React.memo(function StickerSound({
       filter={`url(#${uid}-b4)`}
     />
   );
+  if (dimmed && softDim) {
+    return (
+      <g pointerEvents="none">
+        {shadow}
+        <path d={vol.path} fill={b.color} fillOpacity={0.3} stroke={INK} strokeOpacity={0.5} strokeWidth={1.8} strokeDasharray="6 4" strokeLinejoin="round" />
+      </g>
+    );
+  }
   if (dimmed) {
     return (
       <g pointerEvents="none">
@@ -819,9 +830,12 @@ export function placeLabels(order: StickerShape[], isDim: (b: SoundBubble) => bo
   return out;
 }
 
-export function StickerLabel({ name, spot }: { name: string; spot: LabelSpot }) {
-  const { x, y, w, h, fs, behind, dim } = spot;
-  const fill = dim ? '#eef0f5' : behind ? `color-mix(in srgb, ${behind} 32%, white)` : '#fff';
+export function StickerLabel({ name, spot, softDim = false }: { name: string; spot: LabelSpot; softDim?: boolean }) {
+  const { x, y, w, h, fs, behind } = spot;
+  // Stopped: a not-playing name keeps readable text (dashed, lighter pill) instead of fading out.
+  const soft = spot.dim && softDim;
+  const dim = spot.dim && !softDim;
+  const fill = dim ? '#eef0f5' : soft ? '#f6f7fa' : behind ? `color-mix(in srgb, ${behind} 32%, white)` : '#fff';
   return (
     <g opacity={dim ? 0.45 : 1} pointerEvents="none">
       <rect
@@ -832,11 +846,11 @@ export function StickerLabel({ name, spot }: { name: string; spot: LabelSpot }) 
         rx={h / 2}
         fill={fill}
         stroke={dim ? '#9aa0b4' : INK}
-        strokeOpacity={dim ? 0.35 : 1}
+        strokeOpacity={dim ? 0.35 : soft ? 0.5 : 1}
         strokeWidth={behind ? 1.4 : 1.8}
-        strokeDasharray={behind || dim ? '3 2' : undefined}
+        strokeDasharray={behind || dim || soft ? '3 2' : undefined}
       />
-      <text x={x} y={y + fs * 0.35} textAnchor="middle" fontWeight={700} fontSize={fs} fill={dim ? '#7c8197' : INK}>
+      <text x={x} y={y + fs * 0.35} textAnchor="middle" fontWeight={700} fontSize={fs} fill={dim ? '#7c8197' : soft ? '#4a4f68' : INK}>
         {spot.text ?? name}
       </text>
     </g>

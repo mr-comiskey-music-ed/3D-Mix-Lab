@@ -558,3 +558,16 @@
 .ml-sm:hover {
   background: var(--tint);
 }
+
+/* Not part of the assignment (tabs, challenge and song pills): quieter, still readable on jade (≈4.6:1)
+   and still clickable. Dashed outline on pills says "optional". */
+.ml-unassigned {
+  opacity: 0.9;
+  font-weight: 500;
+}
+.ml-pill.ml-unassigned:not(.on) {
+  border-style: dashed;
+}
+.ml-tab.ml-unassigned:not(.on) {
+  border-style: dashed;
+}

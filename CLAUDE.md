@@ -7,6 +7,8 @@ Product and users: `PRODUCT.md`. Vite + React + TypeScript + Tailwind 4, deploye
 - Work on a branch. Push or merge to `main` only when asked.
 
 ## Look
+- Sounds that aren't playing: half faded with readable names while the song is stopped, faded further during
+  playback (`softDim` in `sticker.tsx`). Unassigned tabs and pills use `.ml-unassigned`, never a low-contrast fade.
 - Sticker style: jade `#127a52` (`--brand`) and sunflower `#ffd23f` (`--sun`), ink `#0f1533` outlines, white cards.
   Shared classes (`.ml-*`) and tokens live in `src/index.css`; use them, not one-off colors.
 - Text on jade is white or sunflower, never ink. Selected tabs and pills are sunflower with ink text.
@@ -25,7 +27,8 @@ Product and users: `PRODUCT.md`. Vite + React + TypeScript + Tailwind 4, deploye
   but take off at most half (factor 0.5–1), so a mix whose problems read "Solved" never shows 0%.
 - Two rounds: one "Check my mix" (score + tips in the sidebar), then "Final submission" (confirm) locks the score
   and the stage. Diagram a Song uses the same words ("Check my diagram", "Final submission").
-  Changes after the check count at 75% (`KEEP_WORKING_SHARE`, same as Diagram a Song).
+  Changes after the check count at 75% (`KEEP_WORKING_SHARE`, same as Diagram a Song), and students are told so
+  (`KEEP_WORKING_LINE`). Check my mix stays off until a sound has changed; there's no "Keep working" step.
 - Explanation box: the challenge's `explainPrompt`, else "Explain one of your fixes."
 
 ## Grading (`gradeAgainst` in `assignment.ts`)

@@ -20,6 +20,7 @@ import {
   worldOf,
 } from '../stage/roomMath';
 import { RotateCcw } from 'lucide-react';
+import { audioEngine } from '../utils/audioEngine';
 import { useOrbit, setOrbit, resetOrbit, isDefaultOrbit } from '../stage/orbitStore';
 import { StickerDefs, StickerLabel, StickerRoom, StickerSound, TrailStep, Volume, Shine, hashId, placeLabels, shineOf, reverbTrail, volumeOf, INK, BRAND } from '../stage/sticker';
 
@@ -220,6 +221,12 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
       }),
     [ghostBubbles, cam, HR]
   );
+
+  // While the song is stopped, sounds that aren't playing are only half faded, so every name can be read.
+  // During playback they fade much further, so what's playing right now stands out.
+  const [playing, setPlaying] = useState(false);
+  useEffect(() => audioEngine.subscribe((_t, p) => setPlaying(p)), []);
+  const softDim = !playing;
 
   const anySolo = bubbles.some((b) => b.solo);
   // A selected sound always shows fully, even when it isn't playing right now.
@@ -685,6 +692,7 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
             key={d.b.id}
             d={d}
             dimmed={isDimmed(d.b)}
+            softDim={softDim}
             selected={currentSelectedIds.includes(d.b.id)}
             uid={uid}
             maskId={carveMaskId(d.b.id)}
@@ -713,7 +721,10 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
         {ghosts.length > 0 && (
           <g pointerEvents="none">
             {ghosts.map((g) => {
-              const mine = drawn.find((d) => d.b.id === g.b.id);
+              // One arrow at a time (the selected sound's), so 13 arrows don't tangle.
+              const focus = currentSelectedIds.includes(g.b.id);
+              const quiet = currentSelectedIds.length > 0 && !focus;
+              const mine = focus ? drawn.find((d) => d.b.id === g.b.id) : undefined;
               const dx = mine ? g.cx - mine.cx : 0;
               const dy = mine ? g.cy - mine.cy : 0;
               const len = Math.hypot(dx, dy);
@@ -726,9 +737,10 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
                   <path
                     d={g.vol.path}
                     fill={g.b.color}
-                    fillOpacity={0.1}
+                    fillOpacity={focus ? 0.18 : 0.08}
                     stroke={INK}
-                    strokeWidth={2.2}
+                    strokeOpacity={quiet ? 0.35 : 1}
+                    strokeWidth={focus ? 2.8 : 1.8}
                     strokeDasharray="7 5"
                   />
                   {mine && len > 24 && (
@@ -750,7 +762,7 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
             .filter((d) => labelSpots[d.b.id])
             .sort((a, b) => Number(!isDimmed(a.b)) - Number(!isDimmed(b.b)))
             .map((d) => (
-              <StickerLabel key={`lbl-${d.b.id}`} name={d.b.name} spot={labelSpots[d.b.id]} />
+              <StickerLabel key={`lbl-${d.b.id}`} name={d.b.name} spot={labelSpots[d.b.id]} softDim={softDim} />
             ))}
         </g>
 
@@ -847,9 +859,19 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
         {singleSelected &&
           (['left', 'right', 'top', 'bottom'] as const).map((h) => {
             const d = singleSelected;
-            const x = h === 'left' ? d.vol.cx - d.vol.bw : h === 'right' ? d.vol.cx + d.vol.bw : d.vol.cx;
-            const y = h === 'top' ? d.vol.cy - d.vol.bh : h === 'bottom' ? d.vol.cy + d.vol.bh : d.vol.cy;
+            let x = h === 'left' ? d.vol.cx - d.vol.bw : h === 'right' ? d.vol.cx + d.vol.bw : d.vol.cx;
+            let y = h === 'top' ? d.vol.cy - d.vol.bh : h === 'bottom' ? d.vol.cy + d.vol.bh : d.vol.cy;
             const horiz = h === 'left' || h === 'right';
+            // Never sit on the name: on a small bubble, step the handle just outside the label pill.
+            const spot = labelSpots[d.b.id];
+            if (spot) {
+              const gap = 9;
+              if (horiz && Math.abs(y - spot.y) < spot.h / 2 + 6) {
+                x = h === 'left' ? Math.min(x, spot.x - spot.w / 2 - gap) : Math.max(x, spot.x + spot.w / 2 + gap);
+              } else if (!horiz && Math.abs(x - spot.x) < spot.w / 2 + 6) {
+                y = h === 'top' ? Math.min(y, spot.y - spot.h / 2 - gap) : Math.max(y, spot.y + spot.h / 2 + gap);
+              }
+            }
             return (
               <rect
                 key={h}
