@@ -186,7 +186,7 @@ const ZONES: Record<string, Omit<Zone, 'label'>> = {
   },
 };
 
-function zoneFor(name: string, category?: string): Zone | null {
+function rawZone(name: string, category?: string): Zone | null {
   if (isBassInstrument(name, category)) return { label: guidelineLabel(name, category, 'Bass / Low Drums'), ...ZONES.bass };
   // Every synth except Synth Bass (caught just above) uses the same guide as piano and keys,
   // even Synth Bells, Synth Strings and Synth Brass.
@@ -194,7 +194,11 @@ function zoneFor(name: string, category?: string): Zone | null {
   const synthy =
     category === 'keys_synth' || category === 'keys' || category === 'synths' ||
     ['synth', 'pad', 'arp', 'pluck', 'keys', 'keyboard'].some((w) => lower.includes(w));
-  if (synthy && !lower.includes('glock') && !lower.includes('celesta')) return { label: 'Keys/Synth', ...ZONES.mid };
+  if (synthy && !lower.includes('glock') && !lower.includes('celesta'))
+    // Synth Bells are the exception: bell tones ring on up into the Highs.
+    return lower.includes('bell')
+      ? { label: 'Keys/Synth', ...ZONES.mid, max: 100, bands: 'Low-Mids – Highs' }
+      : { label: 'Keys/Synth', ...ZONES.mid };
   if (isHighTrebleInstrument(name, category)) return { label: guidelineLabel(name, category, 'Cymbals & High Percussion'), ...ZONES.high };
   if (isStringsHornsSection(name, category)) return { label: guidelineLabel(name, category, 'Strings/Horns'), ...ZONES.orchestral };
   const n = name.toLowerCase();
@@ -203,6 +207,58 @@ function zoneFor(name: string, category?: string): Zone | null {
   if (isMidHarmonicInstrument(name, category)) return { label: guidelineLabel(name, category, 'Mids'), ...ZONES.mid };
   if (n.includes('glock') || n.includes('celesta')) return { label: 'Keys/Synth', ...ZONES.high };
   return null;
+}
+
+/**
+ * Why a sound can't really sit outside its range. Mostly it's physics: the instrument doesn't make
+ * sound at those frequencies (a tambourine has nothing down in the Lows; a kick has nothing up in the
+ * Highs), so there's nothing there to mix. Keys and synths are the exception: they can play low, but
+ * a part down there muddies the kick and bass.
+ */
+function explain(z: Zone, name: string, category?: string): Zone {
+  const n = name.toLowerCase();
+  const say = (tooHigh: string, tooLow: string): Zone => ({ ...z, tooHigh, tooLow });
+  if (n.includes('glock') || n.includes('celesta'))
+    return say('', "It doesn't make sound this low. It's all bright, high notes.");
+  if (z.label === 'Keys/Synth' || n.includes('piano') || n.includes('organ') || n.includes('rhodes'))
+    return say(
+      "Its notes rarely reach the Highs, just shimmer and air.",
+      'It can play this low, but here it muddies the kick and bass.'
+    );
+  switch (z.bands) {
+    case 'Sub – Lows':
+      return n.includes('kick') || n.includes('808') || category === 'drums'
+        ? say("A kick doesn't make sound up here, just a little beater click.", '')
+        : say("Its notes don't reach this high, just a little string noise.", '');
+    case 'Hi-Mids – Highs':
+      return say('', "It doesn't make sound this low. It's all sizzle up high.");
+    case 'Lows – Hi-Mids':
+      return say(
+        "Its notes don't reach the Highs, just bow and breath noise.",
+        "It doesn't make sound this low. (Tuba and double bass count as bass.)"
+      );
+    case '120 Hz – Hi-Mids':
+      return say(
+        "Its notes don't reach the Highs, just pick and string noise.",
+        "A guitar's lowest note is about 80 Hz. Down here it's just boom."
+      );
+  }
+  if (category === 'vocals' || n.includes('vocal') || n.includes('vox') || n.includes('voice'))
+    return say(
+      "A voice's notes don't reach the Highs, just breath and 's' sounds.",
+      "A voice doesn't make sound this low."
+    );
+  if (n.includes('snare') || n.includes('tom'))
+    return say(
+      "Up here is just stick crack and rattle, not its body.",
+      "Its body sits higher. It doesn't make sound this low."
+    );
+  return say("It doesn't really make sound up in the Highs.", "It doesn't really make sound this low.");
+}
+
+function zoneFor(name: string, category?: string): Zone | null {
+  const z = rawZone(name, category);
+  return z ? explain(z, name, category) : null;
 }
 
 export function getInstrumentTargetRange(bubble: { name: string; category?: string }): InstrumentFrequencyTarget | null {
