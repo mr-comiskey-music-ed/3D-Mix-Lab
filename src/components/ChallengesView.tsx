@@ -310,7 +310,6 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
           <div className="px-4 pt-3 pb-2.5 shrink-0" style={{ borderBottom: '2px solid var(--ink)' }}>
             <div className="flex items-center gap-2 flex-wrap">
               <h2 className="ml-display" style={{ fontSize: 16 }}>{currentChallenge.title.replace(/^Challenge #\d+:\s*/, '')}</h2>
-              <span className="ml-chip" style={{ padding: '0 8px', fontSize: 11 }}>{currentChallenge.difficulty}</span>
               {bestPercent > 0 && (
                 <span className="ml-chip" style={{ padding: '0 8px', fontSize: 11, background: 'var(--sun)' }}>Best: {bestPercent}%</span>
               )}
@@ -340,16 +339,22 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
 
           {/* Explain your fix: reasoning, not just a score. Included in the submission code. */}
           <div className="shrink-0 px-4 py-2.5" style={{ borderTop: '2px solid var(--ink)' }}>
-            <label className="flex items-baseline justify-between mb-1" style={{ fontSize: 12.5 }}>
-              <span className="font-bold">Explain your fix</span>
+            <label htmlFor="explain-fix" className="flex items-baseline justify-between gap-3 mb-1" style={{ fontSize: 12.5 }}>
+              <span className="font-bold shrink-0">Explain your fix</span>
               <span className="ml-muted">What did you hear, what did you change, and why?</span>
             </label>
+            {currentChallenge.explainPrompt && (
+              <p className="mb-1 font-semibold" style={{ fontSize: 12.5 }}>
+                Also answer: {currentChallenge.explainPrompt}
+              </p>
+            )}
             <textarea
+              id="explain-fix"
               value={explanations[currentChallenge.id] || ''}
               onChange={(e) => onExplanationChange(currentChallenge.id, e.target.value.slice(0, 600))}
               rows={2}
               maxLength={600}
-              placeholder="e.g. The guitars and synth were piled on the kick and 808 in the low-mids, so it sounded muddy. I moved them up and panned the guitars wide so the bass has its own space."
+              placeholder={currentChallenge.explainPrompt ? 'What you heard, what you changed and why, and your answer to the question.' : 'What you heard, what you changed, and why.'}
               className="ml-input w-full resize-none"
               style={{ fontSize: 12.5 }}
             />

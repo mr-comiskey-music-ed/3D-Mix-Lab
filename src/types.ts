@@ -63,11 +63,12 @@ export interface ChallengeRequirement {
 export interface Challenge {
   id: string;
   title: string;
-  subtitle: string;
-  difficulty: 'Beginner' | 'Intermediate' | 'Advanced';
+  /** What's wrong (for teachers; not shown to students). */
   flawedDescription: string;
+  /** Shown under the title: helpful, without giving the answer away. */
   taskGoal: string;
-  targetStars: number;
+  /** An extra question in the "Explain your fix" box. */
+  explainPrompt?: string;
   initialBubbles: SoundBubble[];
   requirements: ChallengeRequirement[];
 }

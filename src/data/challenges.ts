@@ -1,28 +1,43 @@
 import { withTrackColor } from '../utils/trackColors';
 import { Challenge, SoundBubble } from '../types';
-import { hzOfY } from '../stage/roomMath';
+import { depthOf } from '../stage/roomMath';
 import { getFrequencyAssessment } from '../utils/frequencyAssessment';
 
-const isGuitar = (b: SoundBubble) => /electric guitar/i.test(b.name);
+// ---- Partial credit: every check measures how much of the problem is left, so any fix that ----
+// ---- solves it counts, and a half-fixed mix gets about half the credit. No exact answers.  ----
 
-// ---- Partial-credit helpers: checks measure the problem, so any fix that solves it counts. ----
 /** 0 at `from`, 1 at `to` (either direction), clamped. */
 const ramp = (v: number, from: number, to: number) => Math.max(0, Math.min(1, (v - from) / (to - from)));
 /** How much a problem shrank from where it started: full credit once it's down by `goal` (0–1). */
 const solvedBy = (now: number, start: number, goal: number) => (start <= 0 ? 1 : ramp((start - now) / start, 0, goal));
-/** Bubble height as 0–100 frequency units (matches the stage's drawing scale). */
-const halfSpan = (b: SoundBubble) => b.height * 0.0868;
-const loudness = (b: SoundBubble) => Math.max(0, 100 - b.z) / 100;
-/** How far harmonic parts (not Kick/808/bass) reach down below 250 Hz, weighted by how loud they are. */
-const lowMidMud = (bubbles: SoundBubble[]) => {
-  const floor = yOfHz(250);
-  return bubbles
-    .filter((b) => b.name !== 'Kick' && b.name !== '808' && b.category !== 'bass' && !b.mute)
-    .reduce((t, b) => t + Math.max(0, floor - (b.y - halfSpan(b))) * loudness(b), 0);
-};
 const yOfHz = (hz: number) => (Math.log10(hz / 20) / 3) * 100;
+const Y200 = yOfHz(200);
+const Y500 = yOfHz(500);
 
-/** Shared check: the fix shouldn't push sounds somewhere they don't belong. */
+// A sound's footprint on the Front view: pan across, frequency up (both in the sliders' units).
+const halfW = (b: SoundBubble) => b.width * 0.0685;
+const halfH = (b: SoundBubble) => b.height * 0.0868;
+const area = (b: SoundBubble) => 4 * halfW(b) * halfH(b);
+/** How much two sounds cover each other on the Front view (optionally only below frequency `yMax`). */
+const overlap = (a: SoundBubble, b: SoundBubble, yMax = 100) =>
+  Math.max(0, Math.min(a.x + halfW(a), b.x + halfW(b)) - Math.max(a.x - halfW(a), b.x - halfW(b))) *
+  Math.max(0, Math.min(a.y + halfH(a), b.y + halfH(b), yMax) - Math.max(a.y - halfH(a), b.y - halfH(b)));
+/** 1 = right at the front (loud), 0 = at the back wall (quiet). */
+const loud = (b: SoundBubble) => (100 - depthOf(b)) / 100;
+const live = (bubbles: SoundBubble[]) => bubbles.filter((b) => !b.mute);
+
+const is = {
+  kick: (b: SoundBubble) => /kick/i.test(b.name),
+  sub: (b: SoundBubble) => /808/.test(b.name),
+  bass: (b: SoundBubble) => b.category === 'bass' && !/808/.test(b.name),
+  low: (b: SoundBubble) => /kick|808/i.test(b.name) || b.category === 'bass',
+  leadVocal: (b: SoundBubble) => /lead vocal/i.test(b.name),
+};
+const find = (bubbles: SoundBubble[], test: (b: SoundBubble) => boolean) => bubbles.find(test);
+/** Centered: full credit within 4 of the middle, none past 25. */
+const centered = (b?: SoundBubble) => (b ? 1 - ramp(Math.abs(b.x), 4, 25) : 0);
+
+/** Shared check: the fix shouldn't push sounds where they don't belong (the yellow arrow badges). */
 const naturalCheck = {
   description: 'Still sounds natural: every sound stays in its usual range.',
   guard: true,
@@ -30,57 +45,96 @@ const naturalCheck = {
     const odd = bubbles.filter((b) => getFrequencyAssessment(b)).length;
     return 1 - ramp(odd, 0, 3);
   },
-  hint: 'A sound with a yellow arrow badge has moved somewhere it usually doesn\'t live. Find another way to make room.',
+  hint: "A sound with a yellow arrow badge is somewhere it doesn't really make sound. Find another way to make room.",
 };
 // The starting ("flawed") diagram for each challenge lives in challengeDiagrams.json,
-// so the in-app "Save problem diagram" tool can rewrite the diagrams without touching
-// the pass/fail checks below.
+// so a diagram can be changed (with ?author → Copy diagram) without touching the checks below.
 import CHALLENGE_DIAGRAMS from './challengeDiagrams.json';
 
 const diagram = (id: string): SoundBubble[] =>
   ((CHALLENGE_DIAGRAMS as unknown as Record<string, SoundBubble[]>)[id] ?? []).map(withTrackColor);
 
-const START_1 = diagram('challenge-1');
+// ---- 1. Mud: harmonic parts reaching down into the Lows, and everything piled up below 500 Hz ----
+/** How far guitars, keys, synths, vocals… reach down below 200 Hz (the kick and bass's space), by loudness. */
+const reachIntoLows = (bubbles: SoundBubble[]) =>
+  live(bubbles)
+    .filter((b) => !is.low(b))
+    .reduce((t, b) => t + Math.max(0, Y200 - (b.y - halfH(b))) * loud(b), 0);
+/** How much the sounds cover each other in the Lows and Low-Mids (the kick and bass may share). */
+const lowPileUp = (bubbles: SoundBubble[]) => {
+  const l = live(bubbles);
+  let t = 0;
+  for (let i = 0; i < l.length; i++)
+    for (let j = i + 1; j < l.length; j++)
+      if (!(is.low(l[i]) && is.low(l[j]))) t += overlap(l[i], l[j], Y500) * Math.min(loud(l[i]), loud(l[j]));
+  return t;
+};
+
+// ---- 2. Vocals: how much of the lead vocal is covered by louder parts in front of it ----
+const vocalMasking = (bubbles: SoundBubble[]) => {
+  const v = find(bubbles, is.leadVocal);
+  if (!v) return 0;
+  return live(bubbles)
+    .filter((o) => o !== v)
+    // A part level with the vocal, or a little behind it, still covers it.
+    .reduce((t, o) => t + (overlap(o, v) / area(v)) * ramp(depthOf(v) - depthOf(o), -20, 8), 0);
+};
+
+// ---- 3. Dancing: the kick and bass centered, up front and big ----
+const punch = (b: SoundBubble | undefined, start: SoundBubble | undefined) => {
+  if (!b || !start) return 0;
+  const forward = ramp(depthOf(b), depthOf(start), 16);
+  const bigger = ramp(area(b) / area(start), 1, 1.6);
+  return (centered(b) + Math.min(1, forward + 0.3 * bigger)) / 2;
+};
+
+// ---- 4. Thin: how much sits in the Lows and Low-Mids (below 500 Hz), by loudness ----
+const lowFill = (bubbles: SoundBubble[]) =>
+  live(bubbles).reduce((t, b) => t + Math.max(0, Math.min(b.y + halfH(b), Y500) - Math.max(b.y - halfH(b), 0)) * loud(b), 0);
+
+// ---- 5. Balance: where the mix's weight sits left to right (lead vocal and bass aside) ----
+const sides = (bubbles: SoundBubble[]) => live(bubbles).filter((b) => !is.leadVocal(b) && !is.bass(b));
+const weight = (b: SoundBubble) => loud(b) * b.width;
+const lopsided = (bubbles: SoundBubble[]) => {
+  const s = sides(bubbles);
+  const w = s.reduce((t, b) => t + weight(b), 0) || 1;
+  return Math.abs(s.reduce((t, b) => t + b.x * weight(b), 0)) / w;
+};
+const stereoWidth = (bubbles: SoundBubble[]) => {
+  const s = sides(bubbles).filter((b) => !is.low(b) && !/snare/i.test(b.name));
+  return s.length ? s.reduce((t, b) => t + Math.abs(b.x), 0) / s.length : 0;
+};
+
+const START = Object.fromEntries(['challenge-1', 'challenge-2', 'challenge-3', 'challenge-4', 'challenge-5'].map((id) => [id, diagram(id)]));
 
 export const MIXING_CHALLENGES: Challenge[] = [
   {
     id: 'challenge-1',
-    title: "Challenge #1: It's Muddy!",
-    subtitle: 'Slide 2 • Low-Mid Mud & Center Congestion',
-    difficulty: 'Beginner',
-    flawedDescription:
-      "The low end is boomy and blurry. It's hard to tell the kick, 808, synth and guitars apart, and the whole mix feels thick and crowded.",
+    title: 'Challenge #1: Mud!',
+    flawedDescription: 'Too many instruments are piled up in the Lows and Low-Mids.',
     taskGoal:
-      'Clean up the mud: keep only the Kick and 808 down in the Sub and Lows, right in the center. Lift the Synth Chords and both Electric Guitars up into the Mids, and pan the guitars to opposite sides so the vocals and groove can breathe.',
-    targetStars: 3,
-    initialBubbles: diagram('challenge-1'),
+      'The bottom of this mix sounds thick and blurry: too many instruments are piled on top of each other down low. Give them room so each one can be heard.',
+    initialBubbles: START['challenge-1'],
     requirements: [
       {
-        description: 'Clear the mud: less low-end pile-up from the Synth Chords and Electric Guitars.',
-        // Any fix counts: lift them, thin their frequency range (like an EQ cut), or pull them back.
-        test: (bubbles) => solvedBy(lowMidMud(bubbles), lowMidMud(START_1), 0.65),
-        hint: 'The synth and guitars still pile into the low end. Lift them, thin their frequency range, or turn them down.',
+        description: 'Keep the Lows for the kick and bass: other parts stop reaching down there.',
+        test: (bubbles) => solvedBy(reachIntoLows(bubbles), reachIntoLows(START['challenge-1']), 0.8),
+        hint: 'Some parts still reach down into the Lows with the kick and bass. Move them up, or make them shorter.',
       },
       {
-        description: 'Open up the middle: spread the Electric Guitars out to the sides.',
-        test: (bubbles) => {
-          const g = bubbles.filter(isGuitar);
-          if (g.length < 2) return 0;
-          const spread = g.reduce((t, b) => t + ramp(Math.abs(b.x), 22, 32), 0) / g.length;
-          const opposite = g.some((b) => b.x < 0) && g.some((b) => b.x > 0);
-          return opposite ? spread : spread * 0.5;
-        },
-        hint: 'Pan the guitars further apart, one to each side, so the vocals have the center to themselves.',
+        description: 'Thin out the pile-up: less overlap in the Lows and Low-Mids.',
+        test: (bubbles) => solvedBy(lowPileUp(bubbles), lowPileUp(START['challenge-1']), 0.85),
+        hint: 'Sounds still sit right on top of each other down low. Spread them out: left and right, up, or smaller.',
       },
       {
-        description: 'Keep the foundation: Kick and 808 stay centered and low.',
+        description: 'Keep the foundation: the kick and 808 stay centered and low.',
         guard: true,
         test: (bubbles) => {
-          const low = bubbles.filter((b) => b.name === 'Kick' || b.name === '808');
+          const low = live(bubbles).filter((b) => is.kick(b) || is.sub(b));
           if (!low.length) return 0;
-          return Math.min(...low.map((b) => (1 - ramp(Math.abs(b.x), 6, 20)) * (1 - ramp(hzOfY(b.y), 250, 500))));
+          return Math.min(...low.map((b) => centered(b) * (1 - ramp(b.y, 30, 45))));
         },
-        hint: 'The Kick and 808 work best in the center and down in the Sub and Lows.',
+        hint: 'The kick and 808 work best in the center and down low.',
       },
       naturalCheck,
     ],
@@ -88,175 +142,100 @@ export const MIXING_CHALLENGES: Challenge[] = [
   {
     id: 'challenge-2',
     title: "Challenge #2: I Can't Hear the Vocals!",
-    subtitle: 'Slide 3 • Vocal Frequency Masking & Center Clutter',
-    difficulty: 'Beginner',
-    flawedDescription:
-      'The Vocals are completely smothered in the center by a massive Distorted Rhythm Guitar and Electric Piano occupying the exact same mid-frequency band, while Lead Guitar and Horns crowd the upper vocal harmonics. The vocal has no presence or intelligibility.',
-    taskGoal:
-      'Unmask the vocals: Pan Distorted Rhythm Guitar and Electric Piano away from center (|X| ≥ 25%), bring Vocals forward into the foreground (Z ≤ 15, Volume ≥ 85%, Reverb ≤ 25%), and spread Lead Guitar and Horns (|X| ≥ 20%) to carve a vocal pocket.',
-    targetStars: 3,
-    initialBubbles: diagram('challenge-2'),
+    flawedDescription: 'Too many things are right in front of the vocals.',
+    taskGoal: 'The lead vocal is buried. Other parts are sitting right where the voice needs to be. Make room so it comes through.',
+    initialBubbles: START['challenge-2'],
     requirements: [
       {
-        description: 'Vocal prominence: Vocals pulled into foreground (Z ≤ 16, Volume ≥ 85%, Reverb ≤ 26%).',
+        description: 'Bring the vocal forward.',
         test: (bubbles) => {
-          const v = bubbles.find((b) => b.name === 'Vocals');
-          if (!v) return false;
-          return v.z <= 16 && v.volume >= 82 && v.reverb <= 26 && Math.abs(v.x) <= 10;
+          const v = find(bubbles, is.leadVocal);
+          const v0 = find(START['challenge-2'], is.leadVocal);
+          if (!v || !v0) return 0;
+          return Math.min(1, ramp(depthOf(v), depthOf(v0), 12) + 0.3 * ramp(area(v) / area(v0), 1, 1.5));
         },
-        hint: 'Use the inspector to increase Vocals volume (≥85%), lower reverb (≤25%), and pull depth Z ≤ 16.',
+        hint: 'The vocal is still behind the parts around it. Bring it toward the front (louder), or make it bigger.',
       },
       {
-        description: 'Center masking cleared: Distorted Rhythm Guitar and Electric Piano panned away (|X| ≥ 25%).',
-        test: (bubbles) => {
-          const g = bubbles.find((b) => b.name === 'Distorted Rhythm Guitar');
-          const p = bubbles.find((b) => b.name === 'Electric Piano');
-          if (!g || !p) return false;
-          return Math.abs(g.x) >= 25 && Math.abs(p.x) >= 25;
-        },
-        hint: 'Pan the Distorted Rhythm Guitar to one side and Electric Piano to the other (|X| ≥ 25%) so the center vocal path is open.',
+        description: 'Clear the way: fewer parts covering the vocal from in front.',
+        test: (bubbles) => solvedBy(vocalMasking(bubbles), vocalMasking(START['challenge-2']), 0.75),
+        hint: "Parts in front of the vocal still cover it. Pan them out of its way, or move them up or down.",
       },
-      {
-        description: 'Melodic separation: Lead Guitar and Horns separated across channels (|X| ≥ 20%).',
-        test: (bubbles) => {
-          const g = bubbles.find((b) => b.name === 'Lead Guitar');
-          const h = bubbles.find((b) => b.name === 'Horns');
-          if (!g || !h) return false;
-          return Math.abs(g.x) >= 20 && Math.abs(h.x) >= 20 && g.x * h.x < 0;
-        },
-        hint: 'Pan Lead Guitar to the left and Horns to the right to stop them from crowding the vocal harmonics.',
-      },
+      naturalCheck,
     ],
   },
   {
     id: 'challenge-3',
-    title: "Challenge #3: People Aren't Dancing to My Song!!",
-    subtitle: 'Slide 4 • Missing Dancefloor Foundation',
-    difficulty: 'Intermediate',
-    flawedDescription:
-      'The song has a kick drum, piano, and Latin percussion, but the Bass is stranded and unanchored in the far bottom-right corner with weak volume and no punch. Without an anchored bass locked with the kick and without driving stereo percussion, listeners feel no physical dance impulse.',
-    taskGoal:
-      'Lock the dancefloor foundation: Bring the Bass dead center (|X| ≤ 8%, Y ≤ 25%) with punchy volume (≥80%) to lock with the Kick, and pan the Bongos and Congas wide (|X| ≥ 30%) to create syncopated rhythmic energy.',
-    targetStars: 3,
-    initialBubbles: diagram('challenge-3'),
+    title: "Challenge #3: Why Aren't They Dancing?",
+    flawedDescription: 'The kick and bass should be dead center, much further forward, and much louder/bigger.',
+    taskGoal: "This groove has no punch. The parts people dance to aren't where they need to be. Give the beat its power back.",
+    explainPrompt: 'What other instruments might you add to make a beat more danceable?',
+    initialBubbles: START['challenge-3'],
     requirements: [
       {
-        description: 'Dancefloor bass locked: Bass centered (|X| ≤ 8%, Y ≤ 25%) with Volume ≥ 80%.',
-        test: (bubbles) => {
-          const bass = bubbles.find((b) => b.name === 'Bass' || b.category === 'bass');
-          if (!bass) return false;
-          return (
-            Math.abs(bass.x) <= 8 &&
-            bass.y <= 25 &&
-            bass.volume >= 78
-          );
-        },
-        hint: 'Drag the stranded Bass from the bottom-right corner to center (|X| ≤ 8%, Y ≤ 25%), and raise its volume (≥80%).',
+        description: 'The kick drives the beat: centered, up front, and big.',
+        test: (bubbles) => punch(find(bubbles, is.kick), find(START['challenge-3'], is.kick)),
+        hint: 'The kick still feels weak. Think about where it sits left to right, and how loud and big it is.',
       },
       {
-        description: 'Kick anchor maintained: Kick centered (|X| ≤ 8%, Y ≤ 25%).',
-        test: (bubbles) => {
-          const kick = bubbles.find((b) => b.name === 'Kick');
-          return kick ? Math.abs(kick.x) <= 8 && kick.y <= 25 : false;
-        },
-        hint: 'Keep Kick centered (X = 0) and low to deliver driving dance pulses.',
+        description: 'The bass locks in with it: centered, up front, and big.',
+        test: (bubbles) => punch(find(bubbles, is.bass), find(START['challenge-3'], is.bass)),
+        hint: 'The bass still feels weak. Think about where it sits left to right, and how loud and big it is.',
       },
-      {
-        description: 'Stereo percussion groove: Bongos and Congas panned wide on opposite sides (|X| ≥ 30%).',
-        test: (bubbles) => {
-          const bongos = bubbles.find((b) => b.name === 'Bongos');
-          const congas = bubbles.find((b) => b.name === 'Congas');
-          if (!bongos || !congas) return false;
-          return Math.abs(bongos.x) >= 30 && Math.abs(congas.x) >= 30 && bongos.x * congas.x < 0;
-        },
-        hint: 'Spread Bongos to the left (X ≤ -30%) and Congas to the right (X ≥ +30%) for wide Latin rhythm interplay.',
-      },
+      naturalCheck,
     ],
   },
   {
     id: 'challenge-4',
-    title: "Challenge #4: It Sounds Thin!",
-    subtitle: 'Slide 5 • Top-Heavy Mix & Displaced Bass',
-    difficulty: 'Intermediate',
-    flawedDescription:
-      'The mix is packed with high-end Triangle, Tambourine, Acoustic Guitar, Electric Guitar, and Vocals, but the Electric Bass was accidentally dragged way up to 70% frequency—triggering an automatic Slide 1 placement error! Without a true low-end bass foundation, the mix sounds tinny and thin.',
-    taskGoal:
-      'Restore low foundation: Notice the Slide 1 "!" warning on the misplaced Bass (Y = 70%). Drag the Electric Bass down to the sub-bass floor (Y ≤ 24%, |X| ≤ 8%) and raise its volume (≥80%), and balance the Acoustic and Electric Guitars across the stereo field.',
-    targetStars: 3,
-    initialBubbles: diagram('challenge-4'),
+    title: 'Challenge #4: It Sounds Thin',
+    flawedDescription: "There's not enough in the Lows and Low-Mids.",
+    taskGoal: "This mix sounds thin and weak. There isn't enough going on down low to fill out the bottom.",
+    explainPrompt: 'What other instruments might you add to fill out this track?',
+    initialBubbles: START['challenge-4'],
     requirements: [
       {
-        description: 'Low-end foundation restored: Electric Bass lowered to Y ≤ 24% and centered (|X| ≤ 8%).',
+        description: 'Give the mix a foundation: the bass down low, centered, and up front.',
         test: (bubbles) => {
-          const bass = bubbles.find((b) => b.name === 'Electric Bass' || b.category === 'bass');
-          if (!bass) return false;
-          return bass.y <= 24 && Math.abs(bass.x) <= 8 && bass.volume >= 76;
+          const b = find(bubbles, is.bass);
+          if (!b) return 0;
+          const b0 = find(START['challenge-4'], is.bass)!;
+          return ((1 - ramp(b.y, 25, b0.y)) + centered(b) + ramp(depthOf(b), depthOf(b0), 20)) / 3;
         },
-        hint: 'Drag the Electric Bass down to the sub-bass floor (Y ≤ 24%), center it (|X| ≤ 8%), and raise volume to eliminate mix thinness.',
+        hint: "The bass isn't holding up the bottom yet. Think about how low it is, where it sits left to right, and how loud.",
       },
       {
-        description: 'Full frequency balance: Low (Y ≤ 26%), Mid (Y 35-65%), and High (Y ≥ 75%) all populated.',
-        test: (bubbles) => {
-          const hasLow = bubbles.some((b) => b.y <= 26);
-          const hasMid = bubbles.some((b) => b.y >= 35 && b.y <= 65);
-          const hasHigh = bubbles.some((b) => b.y >= 75);
-          return hasLow && hasMid && hasHigh;
-        },
-        hint: 'Ensure your mix forms a balanced frequency spectrum with solid low end, warm mids, and airy highs.',
+        description: 'Fill out the Lows and Low-Mids with the other parts.',
+        test: (bubbles) => ramp(lowFill(bubbles) / lowFill(START['challenge-4']), 1, 1.8),
+        hint: 'The bottom still sounds empty. Which other parts could sit lower, or come forward?',
       },
-      {
-        description: 'Balanced guitars: Acoustic Guitar left (X ≤ -25%) and Electric Guitar right (X ≥ 25%).',
-        test: (bubbles) => {
-          const ag = bubbles.find((b) => b.name === 'Acoustic Guitar');
-          const eg = bubbles.find((b) => b.name === 'Electric Guitar');
-          if (!ag || !eg) return false;
-          return ag.x <= -25 && eg.x >= 25;
-        },
-        hint: 'Pan Acoustic Guitar left and Electric Guitar right to balance stereo width.',
-      },
+      naturalCheck,
     ],
   },
   {
     id: 'challenge-5',
     title: "Challenge #5: It Sounds Bad and I Don't Know Why!",
-    subtitle: 'Slide 6 • Severe Stereo Asymmetry & Displaced Lead',
-    difficulty: 'Advanced',
-    flawedDescription:
-      'The entire left channel is overcrowded with Horns, Acoustic Guitar, and Electric Guitar, while the Lead Vocal is panned 38% right and the Bass is panned 48% right! The stereo field is wildly lopsided, the center has no vocal focus, and low-end power is completely destabilized.',
-    taskGoal:
-      'Fix the bad mix: Anchor the Vocals dead center (|X| ≤ 8%), anchor the Bass dead center in the low end (|X| ≤ 8%, Y ≤ 25%), and balance the overloaded left side by panning either Horns or Electric Guitar to the right side (X ≥ 25%).',
-    targetStars: 3,
-    initialBubbles: diagram('challenge-5'),
+    flawedDescription: 'The panning is making things way off balance.',
+    taskGoal: "Something about this mix feels off and lopsided. Listen to where everything sits and fix what's out of place.",
+    explainPrompt: 'What feature of a mixer or DAW would fix most of the problems here?',
+    initialBubbles: START['challenge-5'],
     requirements: [
       {
-        description: 'Center Lead Vocal: Vocals anchored in the center corridor (|X| ≤ 8%).',
-        test: (bubbles) => {
-          const v = bubbles.find((b) => b.name === 'Vocals');
-          return v ? Math.abs(v.x) <= 8 : false;
-        },
-        hint: 'Drag Vocals from the far right channel (X = +38%) back to dead center (X = 0).',
+        description: 'The lead vocal and bass sit in the center.',
+        test: (bubbles) => (centered(find(bubbles, is.leadVocal)) + centered(find(bubbles, is.bass))) / 2,
+        hint: 'Something that usually sits in the middle of a mix is still off to one side.',
       },
       {
-        description: 'Center Bass: Bass anchored in center low end (|X| ≤ 8%, Y ≤ 25%).',
-        test: (bubbles) => {
-          const b = bubbles.find((b) => b.name === 'Bass' || b.category === 'bass');
-          return b ? Math.abs(b.x) <= 8 && b.y <= 25 : false;
-        },
-        hint: 'Drag the Bass from X = +48% right to center (|X| ≤ 8%) in the low frequencies (Y ≤ 25%).',
+        description: 'Balance left and right: one side no longer outweighs the other.',
+        test: (bubbles) => solvedBy(lopsided(bubbles), lopsided(START['challenge-5']), 0.7),
+        hint: 'One side of the mix is still much heavier. Move some parts across so both sides carry the same weight.',
       },
       {
-        description: 'Stereo balance restored: Harmonic elements balanced across left and right.',
-        test: (bubbles) => {
-          const eg = bubbles.find((b) => b.name === 'Electric Guitar');
-          const ag = bubbles.find((b) => b.name === 'Acoustic Guitar');
-          const h = bubbles.find((b) => b.name === 'Horns');
-          const elements = [eg, ag, h].filter(Boolean) as { x: number }[];
-          const hasLeft = elements.some((el) => el.x <= -20);
-          const hasRight = elements.some((el) => el.x >= 20);
-          return hasLeft && hasRight;
-        },
-        hint: 'Balance the left-heavy channel: Pan either the Horns or Electric Guitar across to the right side (X ≥ 20%).',
+        description: 'Keep it wide: not everything piled into the middle.',
+        guard: true,
+        test: (bubbles) => ramp(stereoWidth(bubbles), 6, 15),
+        hint: "Don't fix it by putting everything in the center. Keep parts spread out to both sides.",
       },
+      naturalCheck,
     ],
   },
 ];

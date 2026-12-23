@@ -697,13 +697,11 @@ export interface LabelSpot {
  * below, then keeps its spot and takes on a tint of the sound in front.
  */
 /** Shorter names used when a label doesn't fit on its bubble (busy diagrams). */
+// Vocals are never shortened ("Vox"), so their names always match the instrument panel.
 const SHORT_NAMES: [RegExp, string][] = [
   [/electric guitar/i, 'E Guit'],
   [/acoustic guitar/i, 'A Guit'],
   [/stereo guitar/i, 'Guits'],
-  [/lead vocals?/i, 'Lead Vox'],
-  [/backing vocals?/i, 'BG Vox'],
-  [/^vocals?\b/i, 'Vox'],
   [/electric bass|bass guitar/i, 'Bass'],
   [/upright\/double bass/i, 'Upright'],
   [/808 \/ sub bass/i, '808'],

@@ -169,11 +169,11 @@ const ZONES: Record<string, Omit<Zone, 'label'>> = {
     tooLow: 'Down in the Sub it muddies the kick and bass.',
   },
   guitar: {
-    // Guitars carry real body down to ~120 Hz, so they aren't flagged until below that.
-    min: yOfHz(120),
+    // Guitars, piano and keys carry real body down to ~200 Hz, so they aren't flagged until below that.
+    min: yOfHz(200),
     max: EDGE.highs,
-    bands: '120 Hz – Hi-Mids',
-    span: 'between about 120 Hz and the Hi-Mids',
+    bands: '200 Hz – Hi-Mids',
+    span: 'between about 200 Hz and the Hi-Mids',
     tooHigh: 'Up in the Highs it clashes with the cymbals.',
     tooLow: 'Down here it gets boomy and masks the kick and bass.',
   },
@@ -195,15 +195,17 @@ function rawZone(name: string, category?: string): Zone | null {
     category === 'keys_synth' || category === 'keys' || category === 'synths' ||
     ['synth', 'pad', 'arp', 'pluck', 'keys', 'keyboard'].some((w) => lower.includes(w));
   if (synthy && !lower.includes('glock') && !lower.includes('celesta'))
-    // Synth Bells are the exception: bell tones ring on up into the Highs.
+    // Same range as guitars (down to 200 Hz). Synth Bells ring on up into the Highs.
     return lower.includes('bell')
-      ? { label: 'Keys/Synth', ...ZONES.mid, max: 100, bands: 'Low-Mids – Highs' }
-      : { label: 'Keys/Synth', ...ZONES.mid };
+      ? { label: 'Keys/Synth', ...ZONES.guitar, max: 100, bands: '200 Hz – Highs', span: 'between about 200 Hz and the Highs' }
+      : { label: 'Keys/Synth', ...ZONES.guitar };
   if (isHighTrebleInstrument(name, category)) return { label: guidelineLabel(name, category, 'Cymbals & High Percussion'), ...ZONES.high };
   if (isStringsHornsSection(name, category)) return { label: guidelineLabel(name, category, 'Strings/Horns'), ...ZONES.orchestral };
   const n = name.toLowerCase();
   if (isMidHarmonicInstrument(name, category) && (category === 'guitars' || n.includes('guitar') || n.includes('guit')))
     return { label: guidelineLabel(name, category, 'Guitars'), ...ZONES.guitar };
+  if (isMidHarmonicInstrument(name, category) && /piano|rhodes|wurlitzer|organ|b3|hammond|keys/.test(n))
+    return { label: 'Keys/Synth', ...ZONES.guitar };
   if (isMidHarmonicInstrument(name, category)) return { label: guidelineLabel(name, category, 'Mids'), ...ZONES.mid };
   if (n.includes('glock') || n.includes('celesta')) return { label: 'Keys/Synth', ...ZONES.high };
   return null;
@@ -237,7 +239,7 @@ function explain(z: Zone, name: string, category?: string): Zone {
         'The notes it plays sit lower, even though some of its harmonics ring up here.',
         "It doesn't make sound this low. (Tuba and double bass count as bass.)"
       );
-    case '120 Hz – Hi-Mids':
+    case '200 Hz – Hi-Mids':
       return say(
         'The notes it plays sit lower, even though some of its harmonics ring up here.',
         'Its lowest notes can reach this low, but here they muddy the kick and bass.'
