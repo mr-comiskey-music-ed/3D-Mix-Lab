@@ -121,6 +121,10 @@ export interface GradeInput {
 }
 
 const floor = (raw: number, attempted: boolean) => (attempted ? Math.max(ATTEMPT_FLOOR, Math.round(raw)) : 0);
+/** Challenges scale onto the floor instead: an attempt is worth 50%, and the work earns the other 50%
+ *  (half fixed → 75%, fully fixed → 100%). */
+const scaled = (raw: number, attempted: boolean) =>
+  attempted ? Math.round((ATTEMPT_FLOOR + ((100 - ATTEMPT_FLOOR) * Math.max(0, Math.min(100, raw))) / 100) * 10) / 10 : 0;
 
 /** A My Song diagram, judged on completeness (there's no answer key for a student's own song). */
 export function mySongRaw(s: MySong, minSounds: number) {
@@ -177,7 +181,7 @@ export function gradeAgainst(a: Assignment, g: GradeInput): { parts: PartResult[
       label: ch ? ch.title.replace(/^Challenge (#\d+):/, 'Challenge $1') : id,
       raw: Math.round(raw),
       attempted,
-      score: floor(raw, attempted),
+      score: scaled(raw, attempted),
       note: a.explain && attempted && !explained ? 'no explanation' : undefined,
     });
   }
