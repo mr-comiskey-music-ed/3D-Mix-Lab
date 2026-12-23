@@ -340,12 +340,6 @@ export const Timeline: React.FC<TimelineProps> = ({
     if (groupKeys.size === 1) setPicked(groupKeys);
     onSelectRegion?.({ bubbleId: bubble.id, regionId: region.id });
 
-    // Alt+click: a copy of this block at the playhead (like the + button, same length).
-    if (e.altKey && mode === 'move') {
-      handleAddRegion(bubble, region.end - region.start);
-      return;
-    }
-
     const group: { bubbleId: string; regionId: string; start: number; end: number }[] = [];
     const targets = [0, safeDuration, currentTime];
     bubbles.forEach((b) =>
@@ -522,7 +516,7 @@ export const Timeline: React.FC<TimelineProps> = ({
           <span className="ml-muted text-[11px] hidden md:inline truncate">
             {readOnly
               ? 'When each part plays in the song · click or drag the ruler to move the playhead'
-              : 'Drag or resize blocks (they snap) · Shift+click or drag a box to select several · Double-click to cut · Alt+click to copy to the playhead · + adds a block'}
+              : 'Drag or resize blocks (they snap) · Shift+click or drag a box to select several · Double-click to cut · + adds a block'}
           </span>
         </div>
         <div className="flex items-center gap-1 shrink-0">
@@ -675,7 +669,7 @@ export const Timeline: React.FC<TimelineProps> = ({
                         data-region={keyOf(bubble.id, region.id)}
                         onPointerDown={(e) => handlePointerDownRegion(e, bubble, region, 'move')}
                         onDoubleClick={(e) => handleCutRegion(e, bubble, region)}
-                        title={readOnly ? `${bubble.name}: ${formatSeconds(region.start)}–${formatSeconds(region.end)}` : 'Drag to move · Shift+click to select several · double-click to cut · Alt+click to copy to the playhead'}
+                        title={readOnly ? `${bubble.name}: ${formatSeconds(region.start)}–${formatSeconds(region.end)}` : 'Drag to move · Shift+click to select several · double-click to cut'}
                         style={{
                           left: `${leftPct}%`,
                           width: `${widthPct}%`,
