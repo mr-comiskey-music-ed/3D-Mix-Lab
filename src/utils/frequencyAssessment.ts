@@ -11,6 +11,8 @@ export interface FrequencyAssessment {
     | 'strings_horns_too_high';
   title: string;
   message: string;
+  /** Just why it matters (no "X usually sits…"), for where the range is already shown. */
+  reason: string;
   expectedRange: string;
   recommendation: string;
 }
@@ -175,6 +177,20 @@ const ZONES: Record<string, Omit<Zone, 'label'>> = {
     tooHigh: 'Up in the Highs it clashes with the cymbals.',
     tooLow: 'Down here it gets boomy and masks the kick and bass.',
   },
+  synthLead: {
+    min: yOfHz(500),
+    max: EDGE.highs,
+    bands: 'Mids – Hi-Mids',
+    tooHigh: 'Up in the Highs it gets piercing and clashes with the cymbals.',
+    tooLow: 'Down here it loses its edge and gets buried under the guitars and keys.',
+  },
+  synth: {
+    min: EDGE.lowMids,
+    max: EDGE.highs,
+    bands: 'Low-Mids – Hi-Mids',
+    tooHigh: 'Up in the Highs it clashes with the cymbals.',
+    tooLow: 'Down here it muddies the kick and bass.',
+  },
   mid: {
     min: EDGE.lowMids,
     max: EDGE.highs,
@@ -192,6 +208,12 @@ function zoneFor(name: string, category?: string): Zone | null {
   if (isMidHarmonicInstrument(name, category) && (category === 'guitars' || n.includes('guitar') || n.includes('guit')))
     return { label: guidelineLabel(name, category, 'Guitars'), ...ZONES.guitar };
   if (isMidHarmonicInstrument(name, category)) return { label: guidelineLabel(name, category, 'Mids'), ...ZONES.mid };
+  // Keys and synths not covered above: pads, leads, plucks, arps, glockenspiel…
+  if (n.includes('glock') || n.includes('celesta')) return { label: 'Keys/Synth', ...ZONES.high };
+  const synthy =
+    category === 'keys_synth' || category === 'keys' || category === 'synths' ||
+    ['synth', 'pad', 'arp', 'pluck', 'keys', 'keyboard'].some((w) => n.includes(w));
+  if (synthy) return { label: 'Keys/Synth', ...(n.includes('lead') ? ZONES.synthLead : ZONES.synth) };
   return null;
 }
 
@@ -227,6 +249,7 @@ export function getFrequencyAssessment(bubble: { name: string; category?: string
     type,
     title: high ? 'Higher than usual' : 'Lower than usual',
     message: `${name} usually sits ${spanOf(z)}. ${high ? z.tooHigh : z.tooLow}`.trim(),
+    reason: (high ? z.tooHigh : z.tooLow) || `It usually sits ${spanOf(z)}.`,
     expectedRange: z.bands,
     recommendation: `Try moving it ${high ? 'down' : 'up'} so it sits ${spanOf(z)}.`,
   };

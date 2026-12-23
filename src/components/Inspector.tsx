@@ -336,25 +336,6 @@ const InspectorInner: React.FC<InspectorProps> = ({
         Drag the bubble to move it{scoredOnly ? '' : ', or drag its edges to resize'}
       </p>
 
-      {target && (
-        // Always present with a fixed height, so the sliders below never jump while dragging.
-        <div
-          className={`ml-guide ${warning ? 'off' : ''}`}
-          style={{ display: 'block', padding: '6px 10px', fontSize: 12, height: 74, overflow: 'hidden', flex: 'none' }}
-          aria-live="polite"
-        >
-          {warning ? (
-            <>
-              <b>{warning.title}.</b> {warning.message}
-            </>
-          ) : (
-            <>
-              <b>Right where it usually sits.</b> {b.name} usually sits {target.description}.
-            </>
-          )}
-        </div>
-      )}
-
       <div className="ml-grp">
         <h3>
           Where it sits <span className="ml-xyz">X / Y / Z</span>
@@ -384,9 +365,25 @@ const InspectorInner: React.FC<InspectorProps> = ({
           onChange={(v) => set('y', v)}
         >
           {target && (
-            <div className={`ml-guide ${inTarget ? '' : 'off'}`}>
-              <span>Guide: {target.categoryLabel}</span>
-              <b>{target.formattedRange}</b>
+            // Fixed height (room for a two-line note), so the Depth slider below never jumps while dragging.
+            <div
+              className={`ml-guide ${inTarget ? '' : 'off'}`}
+              style={{ display: 'block', height: 55, padding: '4px 8px', overflow: 'hidden' }}
+              aria-live="polite"
+            >
+              <div className="flex justify-between gap-2">
+                <span>Guide: {target.categoryLabel}</span>
+                <b>{target.formattedRange}</b>
+              </div>
+              <div style={{ marginTop: 2, lineHeight: 1.3 }}>
+                {warning ? (
+                  <>
+                    <b>{warning.title}.</b> {warning.reason}
+                  </>
+                ) : (
+                  <>✓ In its usual range.</>
+                )}
+              </div>
             </div>
           )}
         </Slider>
