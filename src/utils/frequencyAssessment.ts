@@ -234,7 +234,7 @@ function explain(z: Zone, name: string, category?: string): Zone {
       return say('', "It doesn't make sound this low. It's all sizzle up high.");
     case 'Lows – Hi-Mids':
       return say(
-        "Its notes don't reach the Highs, just bow and breath noise.",
+        'The notes it plays sit lower, even though some of its harmonics ring up here.',
         "It doesn't make sound this low. (Tuba and double bass count as bass.)"
       );
     case '120 Hz – Hi-Mids':
