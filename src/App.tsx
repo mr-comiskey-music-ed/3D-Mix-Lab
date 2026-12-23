@@ -1327,6 +1327,7 @@ export default function App() {
             explanations={explanations}
             onExplanationChange={(id, text) => setExplanations((prev) => ({ ...prev, [id]: text }))}
             assigned={assignment ? assignment.challenges : null}
+            explainRequired={assignment ? assignment.explain : true}
           />
         )}
 

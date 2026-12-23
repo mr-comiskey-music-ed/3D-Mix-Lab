@@ -479,13 +479,20 @@ export const Timeline: React.FC<TimelineProps> = ({
           {!readOnly && <span className="ml-tl-opt" title="Editing the timeline is optional and doesn't count toward your grade">Optional · not graded</span>}
           <span className="ml-muted text-[11.5px] hidden sm:inline">when each part plays · {bubbles.length} {bubbles.length === 1 ? 'part' : 'parts'}</span>
         </div>
-        <span
+        {/* Mouse and touch open it through the bar; this button is the keyboard way in (Tab, then Enter or Space). */}
+        <button
+          type="button"
           className="ml-btn pointer-events-none"
           style={{ padding: '1px 10px' }}
+          aria-expanded={false}
+          aria-label="Open the Timeline"
+          onClick={(e) => {
+            if (e.detail === 0) onToggleOpen();
+          }}
         >
           <span>Open</span>
           <ChevronUp className="w-4 h-4" />
-        </span>
+        </button>
       </div>
     );
   }
@@ -521,7 +528,17 @@ export const Timeline: React.FC<TimelineProps> = ({
         </div>
         <div className="flex items-center gap-1 shrink-0">
           <GripHorizontal className="w-4 h-4" />
-          <ChevronDown className="w-4 h-4" />
+          <button
+            type="button"
+            className="pointer-events-none rounded"
+            aria-expanded={true}
+            aria-label="Close the Timeline"
+            onClick={(e) => {
+              if (e.detail === 0) onToggleOpen();
+            }}
+          >
+            <ChevronDown className="w-4 h-4" />
+          </button>
         </div>
       </div>
 

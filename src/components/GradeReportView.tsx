@@ -79,6 +79,10 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
 }) => {
   const [studentName, setStudentName] = useState('');
   const [nameMissing, setNameMissing] = useState(false);
+  // Nothing started yet: the first "Get my code" warns, a second press makes the code anyway.
+  const [warnedEmpty, setWarnedEmpty] = useState(false);
+  const nothingStarted = !gradeAgainst(assignment || FULL_ASSIGNMENT, { mySongs, songResults, challengeScores, challengesTried, explanations })
+    .parts.some((p) => p.attempted);
   const [generatedCode, setGeneratedCode] = useState<string | null>(null);
   const [hasCopied, setHasCopied] = useState(false);
   const [teacherOpen, setTeacherOpen] = useState(false);
@@ -100,6 +104,10 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
     if (!studentName.trim()) {
       setNameMissing(true);
       document.getElementById('turnin-name')?.focus();
+      return;
+    }
+    if (nothingStarted && !warnedEmpty) {
+      setWarnedEmpty(true);
       return;
     }
 
@@ -254,6 +262,13 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
               </p>
             )}
 
+            {nothingStarted && warnedEmpty && (
+              <p role="alert" className="flex items-start gap-1.5 font-semibold" style={{ fontSize: 12.5, color: 'var(--danger)' }}>
+                <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                You haven't started any part yet, so this code would score 0. Start a part first, or press Get my code again to
+                make it anyway.
+              </p>
+            )}
             <button type="submit" className="ml-primary">
               {generatedCode ? 'Update my code' : 'Get my code'}
             </button>

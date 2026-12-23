@@ -38,6 +38,7 @@ import { Stage3D } from './Stage3D';
 import { Inspector } from './Inspector';
 import {
   CheckCircle2,
+  AlertCircle,
   AlertTriangle,
   RefreshCw,
   Eye,
@@ -67,6 +68,8 @@ interface ChallengesViewProps {
   onExplanationChange: (challengeId: string, text: string) => void;
   /** Challenge ids an assignment link asked for (null = no link): it opens on the first, the rest are faded. */
   assigned?: string[] | null;
+  /** The explanation is part of the grade (20%), so Final submission warns when it's empty. */
+  explainRequired?: boolean;
 }
 
 export const ChallengesView: React.FC<ChallengesViewProps> = ({
@@ -79,6 +82,7 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
   explanations,
   onExplanationChange,
   assigned = null,
+  explainRequired = true,
 }) => {
   const [activeChallengeIdx, setActiveChallengeIdx] = useState(() => {
     const first = assigned?.length ? MIXING_CHALLENGES.findIndex((c) => assigned.includes(c.id)) : -1;
@@ -293,8 +297,8 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
           </>
         )}
       </p>
-      {feedbackList(locked ? check.finalDetails || check.details : check.details, !locked)}
-      {!locked && <p className="ml-muted" style={{ fontSize: 11.5 }}>Click a bubble to edit it. Click empty space to see this again.</p>}
+      {feedbackList(locked ? check.finalDetails || check.details : check.details, false)}
+      {!locked && <p className="ml-muted" style={{ fontSize: 11.5 }}>Your tips stay above the room while you work. Click a bubble to edit it; click empty space to see this again.</p>}
     </div>
   );
 
@@ -323,6 +327,17 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
             </button>
           ) : (
             <div className="ml-nudge grid gap-2">
+              {explainRequired && !(explanations[currentChallenge.id] || '').trim() && (
+                <p className="flex items-start gap-1.5 font-semibold" style={{ fontSize: 12.5, color: 'var(--danger)' }}>
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                  <span>
+                    You haven't explained a fix yet. It's part of your score.{' '}
+                    <button type="button" className="underline" onClick={() => document.getElementById('explain-fix')?.focus()}>
+                      Write it now
+                    </button>
+                  </span>
+                </p>
+              )}
               <p style={{ fontSize: 12.5 }}>This is your final submission. It locks in your score. Ready?</p>
               <div className="flex gap-2">
                 <button onClick={handleSubmit} className="ml-btn flex-1" style={{ background: 'var(--sun)' }}>Yes, submit</button>
@@ -429,6 +444,21 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
               )}
             </div>
             <p className="mt-1" style={{ fontSize: 13 }}>{currentChallenge.taskGoal}</p>
+            {/* Tips from the check stay pinned here, so they're still visible while a sound is being edited. */}
+            {check && !locked && (() => {
+              const tips = ordered(check.details).filter((d) => d.score < 0.9);
+              return (
+                <div className="ml-nudge mt-2 grid gap-0.5" style={{ fontSize: 12.5, padding: '6px 10px' }}>
+                  <b>{tips.length ? 'Tips from your check' : 'Your check found nothing left to fix. Make your final submission when ready.'}</b>
+                  {tips.map((d, i) => (
+                    <span key={i} className="flex gap-1.5">
+                      <ArrowRight className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: d.guard ? 'var(--danger)' : 'var(--brand)' }} aria-hidden="true" />
+                      <span>{d.hint}</span>
+                    </span>
+                  ))}
+                </div>
+              );
+            })()}
           </div>
 
           {/* Stage */}
