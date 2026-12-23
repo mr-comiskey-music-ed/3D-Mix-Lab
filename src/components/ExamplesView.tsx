@@ -140,18 +140,18 @@ export const ExamplesView: React.FC<ExamplesViewProps> = ({
 
   const [deleteConfirmState, setDeleteConfirmState] = useState<ConfirmDeleteState | null>(null);
 
-  const handleDuplicateBubble = (id: string) => {
+  const handleDuplicateBubble = (id: string, inPlace = false) => {
     const target = bubbles.find((b) => b.id === id);
     if (!target) return;
     const duplicated: SoundBubble = {
       ...JSON.parse(JSON.stringify(target)),
       id: `stem-${Date.now()}`,
       name: target.name,
-      x: Math.min(100, Math.max(-100, target.x + 12)),
-      z: Math.min(100, target.z + 5),
+      ...(inPlace ? {} : { x: Math.min(100, Math.max(-100, target.x + 12)), z: Math.min(100, target.z + 5) }),
     };
     updateCurrentBubbles([...bubbles, duplicated]);
     setSelectedBubbleId(duplicated.id);
+    return duplicated.id;
   };
 
   const requestDeleteBubble = (id: string) => {

@@ -403,7 +403,7 @@ export default function App() {
   const [deleteConfirmState, setDeleteConfirmState] = useState<ConfirmDeleteState | null>(null);
 
   const handleDuplicateBubble = useCallback(
-    (id: string) => {
+    (id: string, inPlace = false): string | undefined => {
       const target = bubbles.find((b) => b.id === id);
       if (!target) return;
       const dupId = 'bubble-' + Date.now().toString(36);
@@ -411,8 +411,8 @@ export default function App() {
         ...target,
         id: dupId,
         name: target.name,
-        x: clampPan(target.x + 8),
-        y: Math.min(100, target.y + 5),
+        x: inPlace ? target.x : clampPan(target.x + 8),
+        y: inPlace ? target.y : Math.min(100, target.y + 5),
         regions: target.regions.map((r) => ({
           ...r,
           id: 'r_' + Math.random().toString(36).slice(2, 8),
@@ -421,14 +421,16 @@ export default function App() {
       applyUpdate((prev) => [...prev, dup]);
       setSelectedBubbleIds([dupId]);
       setSelectedTimelineRegion(null);
+      return dupId;
     },
     [bubbles, applyUpdate]
   );
 
   const handleDuplicateMultipleBubbles = useCallback(
-    (ids: string[]) => {
-      const targets = bubbles.filter((b) => ids.includes(b.id));
-      if (targets.length === 0) return;
+    (ids: string[], inPlace = false): string[] => {
+      // In the order given, so each copy lines up with its original.
+      const targets = ids.map((id) => bubbles.find((b) => b.id === id)).filter((b): b is SoundBubble => !!b);
+      if (targets.length === 0) return [];
       const newDups: SoundBubble[] = [];
       const newIds: string[] = [];
 
@@ -438,8 +440,8 @@ export default function App() {
           ...target,
           id: dupId,
           name: target.name,
-          x: clampPan(target.x + 6),
-          y: Math.min(100, target.y + 4),
+          x: inPlace ? target.x : clampPan(target.x + 6),
+          y: inPlace ? target.y : Math.min(100, target.y + 4),
           regions: target.regions.map((r) => ({
             ...r,
             id: 'r_' + Math.random().toString(36).slice(2, 8),
@@ -451,6 +453,7 @@ export default function App() {
       applyUpdate((prev) => [...prev, ...newDups]);
       setSelectedBubbleIds(newIds);
       setSelectedTimelineRegion(null);
+      return newIds;
     },
     [bubbles, applyUpdate]
   );

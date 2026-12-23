@@ -35,8 +35,9 @@ interface Stage3DProps {
   onSelectMultiple?: (ids: string[]) => void;
   onUpdateBubble: (updated: SoundBubble) => void;
   onUpdateBubbles?: (updated: SoundBubble[]) => void;
-  onDuplicateBubble: (id: string) => void;
-  onDuplicateBubbles?: (ids: string[]) => void;
+  /** inPlace: the copy goes exactly where the original is (Alt-drag). Returns the copy's id. */
+  onDuplicateBubble: (id: string, inPlace?: boolean) => string | void;
+  onDuplicateBubbles?: (ids: string[], inPlace?: boolean) => string[] | void;
   onDeleteBubble: (id: string) => void;
   onDeleteBubbles?: (ids: string[]) => void;
   onAddBubble?: (template: any) => void;
@@ -257,7 +258,10 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
     startX: number;
     startY: number;
     init: Record<string, { x: number; y: number; depth: number; map: (dx: number, dy: number) => [number, number] }>;
+    /** Alt-drag: copy the sounds once the pointer moves, then drag the copies. */
+    copy?: boolean;
   } | null>(null);
+  const copiedRef = useRef(false);
   const [resizeState, setResizeState] = useState<{
     id: string;
     handle: 'left' | 'right' | 'top' | 'bottom';
@@ -326,15 +330,6 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
       onSelectBubble(b.id, e.shiftKey);
       return;
     }
-    if (e.altKey) {
-      if (currentSelectedIds.includes(b.id) && currentSelectedIds.length > 1) {
-        if (onDuplicateBubbles) onDuplicateBubbles(currentSelectedIds);
-        else currentSelectedIds.forEach((id) => onDuplicateBubble(id));
-      } else {
-        onDuplicateBubble(b.id);
-      }
-      return;
-    }
     let ids: string[];
     if (e.shiftKey) {
       ids = currentSelectedIds.includes(b.id) ? currentSelectedIds.filter((id) => id !== b.id) : [...currentSelectedIds, b.id];
@@ -358,7 +353,8 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
           map: screenToWorldDelta(cam, worldOf(x, HR), 0, viewMode === 'top' ? 2 : 1),
         };
       });
-    setDragState({ ids, startX: e.clientX, startY: e.clientY, init });
+    copiedRef.current = false;
+    setDragState({ ids, startX: e.clientX, startY: e.clientY, init, copy: e.altKey });
   };
 
   const handleResizePointerDown = (e: React.PointerEvent, d: Drawn, handle: 'left' | 'right' | 'top' | 'bottom') => {
@@ -381,6 +377,23 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
       if (dragState) {
         const dx = e.clientX - dragState.startX;
         const dy = e.clientY - dragState.startY;
+        if (dragState.copy) {
+          // Alt-drag (like Slides): once the pointer moves, copy in place and carry the copies away.
+          if (copiedRef.current || Math.hypot(dx, dy) < 4) return;
+          copiedRef.current = true;
+          const made =
+            dragState.ids.length > 1 && onDuplicateBubbles
+              ? onDuplicateBubbles(dragState.ids, true) || []
+              : dragState.ids.map((id) => onDuplicateBubble(id, true)).filter((x): x is string => typeof x === 'string');
+          if (made.length !== dragState.ids.length) {
+            setDragState({ ...dragState, copy: false }); // couldn't copy: just move them
+            return;
+          }
+          const init: typeof dragState.init = {};
+          made.forEach((id, i) => (init[id] = dragState.init[dragState.ids[i]]));
+          setDragState({ ...dragState, ids: made, init, copy: false });
+          return;
+        }
         let snapped: number | null = null;
         const updated: SoundBubble[] = [];
         dragState.ids.forEach((id) => {
@@ -460,7 +473,7 @@ const Stage3DInner: React.FC<Stage3DProps> = ({
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
     };
-  }, [dragState, resizeState, marquee, bubbles, drawn, viewMode, HR, onUpdateBubble, onUpdateBubbles, onSelectMultiple, onSelectBubble]);
+  }, [dragState, resizeState, marquee, bubbles, drawn, viewMode, HR, onUpdateBubble, onUpdateBubbles, onSelectMultiple, onSelectBubble, onDuplicateBubble, onDuplicateBubbles]);
 
   // ---- 3D: drag anywhere to look around the room (a plain click still selects) ----
   const startOrbit = (e: React.PointerEvent, onClick?: () => void) => {
