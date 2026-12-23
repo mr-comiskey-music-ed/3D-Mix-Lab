@@ -51,6 +51,10 @@ class VisualMixAudioEngine {
   private ytPollingIntervalId: number | null = null;
   // Play was pressed before the YouTube player finished loading; start as soon as it's ready.
   private ytPlayWhenReady = false;
+  /** A jump made before the video has started: YouTube would start playing on seekTo, so it waits for Play. */
+  private ytPendingSeek: number | null = null;
+  /** Until this time, a video that starts playing by itself (after a jump made while paused) is paused again. */
+  private ytHoldPausedUntil = 0;
   private videoTitle: string | null = null;
   private videoAuthor: string | null = null;
   // While the playhead is being dragged, the position comes from the drag, not the video.
@@ -129,11 +133,13 @@ class VisualMixAudioEngine {
         this.setSongDuration(dur);
       }
       this.readVideoData();
-      if (this.currentTime > 0) player.seekTo?.(this.currentTime, true);
       if (this.ytPlayWhenReady) {
         this.ytPlayWhenReady = false;
+        if (this.currentTime > 0) player.seekTo?.(this.currentTime, true);
         player.playVideo?.();
         this.startYouTubePolling();
+      } else if (this.currentTime > 0) {
+        this.ytPendingSeek = this.currentTime; // go there when Play is pressed
       }
     } catch {
       // Ignore if not yet available
@@ -144,7 +150,14 @@ class VisualMixAudioEngine {
   public handleYouTubeStateChange(state: number) {
     // window.YT.PlayerState: -1 (unstarted), 0 (ended), 1 (playing), 2 (paused), 3 (buffering), 5 (cued)
     this.readVideoData();
-    if (state === 1) {
+    if ((state === 1 || state === 3) && Date.now() < this.ytHoldPausedUntil) {
+      // YouTube started on its own after a jump made while paused: stay paused.
+      try {
+        this.ytPlayer?.pauseVideo?.();
+      } catch {}
+      this.isPlaying = false;
+      this.stopYouTubePolling();
+    } else if (state === 1) {
       // Playing
       this.isPlaying = true;
       this.startYouTubePolling();
@@ -226,7 +239,10 @@ class VisualMixAudioEngine {
         this.notify();
         return;
       }
+      this.ytHoldPausedUntil = 0;
       try {
+        if (this.ytPendingSeek !== null) this.ytPlayer.seekTo(this.ytPendingSeek, true);
+        this.ytPendingSeek = null;
         this.ytPlayer.playVideo();
       } catch (err) {
         console.warn('Could not play YouTube video:', err);
@@ -302,8 +318,16 @@ class VisualMixAudioEngine {
 
     if (this.sourceType === 'youtube' && this.ytPlayer) {
       try {
-        // While dragging, don't fetch ahead on every move (keeps scrubbing smooth).
-        this.ytPlayer.seekTo(target, !this.scrubbing);
+        const state = this.ytPlayer.getPlayerState?.();
+        if (!this.isPlaying && (state === -1 || state === 5)) {
+          // Not started yet: seekTo would start the video. Remember the spot for Play instead.
+          this.ytPendingSeek = target;
+        } else {
+          if (!this.isPlaying) this.ytHoldPausedUntil = Date.now() + 1500;
+          this.ytPendingSeek = null;
+          // While dragging, don't fetch ahead on every move (keeps scrubbing smooth).
+          this.ytPlayer.seekTo(target, !this.scrubbing);
+        }
       } catch {}
     }
 
@@ -434,6 +458,8 @@ class VisualMixAudioEngine {
 
   public unloadCurrentMedia() {
     this.pause();
+    this.ytPendingSeek = null;
+    this.ytHoldPausedUntil = 0;
 
     if (this.audioEl) {
       this.audioEl.pause();
