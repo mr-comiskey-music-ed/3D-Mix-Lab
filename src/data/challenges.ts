@@ -81,27 +81,34 @@ const vocalMasking = (bubbles: SoundBubble[]) => {
 };
 
 // ---- 3. Dancing: the kick and bass centered, up front and big ----
+// Centering is the easy part (30%); the rest is how far forward (and how big) it comes. Moving
+// partway forward earns less than its share, so it takes a real move to the front.
 const punch = (b: SoundBubble | undefined, start: SoundBubble | undefined) => {
   if (!b || !start) return 0;
-  const forward = ramp(depthOf(b), depthOf(start), 16);
-  const bigger = ramp(area(b) / area(start), 1, 1.6);
-  return (centered(b) + Math.min(1, forward + 0.3 * bigger)) / 2;
+  const forward = ramp(depthOf(b), depthOf(start), 12) ** 1.5;
+  const bigger = ramp(area(b) / area(start), 1, 1.5);
+  return 0.3 * centered(b) + 0.7 * Math.min(1, forward + 0.4 * bigger);
 };
 
-// ---- 4. Thin: how much sits in the Lows and Low-Mids (below 500 Hz), by loudness ----
+// ---- 4. Thin: how much the other parts (not the bass) fill the Lows and Low-Mids, by loudness ----
 const lowFill = (bubbles: SoundBubble[]) =>
-  live(bubbles).reduce((t, b) => t + Math.max(0, Math.min(b.y + halfH(b), Y500) - Math.max(b.y - halfH(b), 0)) * loud(b), 0);
+  live(bubbles)
+    .filter((b) => !is.bass(b))
+    .reduce((t, b) => t + Math.max(0, Math.min(b.y + halfH(b), Y500) - Math.max(b.y - halfH(b), 0)) * loud(b), 0);
 
-// ---- 5. Balance: where the mix's weight sits left to right (lead vocal and bass aside) ----
-const sides = (bubbles: SoundBubble[]) => live(bubbles).filter((b) => !is.leadVocal(b) && !is.bass(b));
-const weight = (b: SoundBubble) => loud(b) * b.width;
+// ---- 5. Balance: where the guitars and piano sit left to right, weighted by size and loudness ----
+// The guitars and piano carry the mix's weight; horns count a little (moving them is another way
+// to balance, but leaving them is fine). Split guitars, or guitars on one side and piano on the
+// other, both balance out.
+const balanceWeight = (b: SoundBubble) =>
+  (/guit|piano|keys|organ/i.test(b.name) ? 1 : /horn|brass|sax|trumpet/i.test(b.name) ? 0.3 : 0) * loud(b) * b.width;
 const lopsided = (bubbles: SoundBubble[]) => {
-  const s = sides(bubbles);
-  const w = s.reduce((t, b) => t + weight(b), 0) || 1;
-  return Math.abs(s.reduce((t, b) => t + b.x * weight(b), 0)) / w;
+  const s = live(bubbles).filter((b) => !is.low(b) && balanceWeight(b) > 0);
+  const w = s.reduce((t, b) => t + balanceWeight(b), 0) || 1;
+  return Math.abs(s.reduce((t, b) => t + b.x * balanceWeight(b), 0)) / w;
 };
 const stereoWidth = (bubbles: SoundBubble[]) => {
-  const s = sides(bubbles).filter((b) => !is.low(b) && !/snare/i.test(b.name));
+  const s = live(bubbles).filter((b) => !is.low(b) && !is.leadVocal(b) && !/snare/i.test(b.name));
   return s.length ? s.reduce((t, b) => t + Math.abs(b.x), 0) / s.length : 0;
 };
 
