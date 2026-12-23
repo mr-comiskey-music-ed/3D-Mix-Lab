@@ -60,10 +60,10 @@ function workFor(song: DiagramSong, saved: SoundBubble[] | undefined): SoundBubb
   const start = startingDiagram(song.bubbles);
   if (!saved) return start;
   const byId = new Map(saved.map((b) => [b.id, b]));
-  // Colors always come from the answer key (so they follow the current color scheme).
+  // Colors and the (view-only) arrangement always come from the answer key, so saved work follows its updates.
   return start.map((b) => {
     const s = byId.get(b.id);
-    return s ? { ...s, color: b.color } : b;
+    return s ? { ...s, color: b.color, regions: b.regions } : b;
   });
 }
 

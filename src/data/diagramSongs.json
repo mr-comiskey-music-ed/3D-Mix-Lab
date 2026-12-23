@@ -431,6 +431,11 @@
           {
             "id": "key-3-e-guit-rhythm--r0",
             "start": 0,
+            "end": 5.4
+          },
+          {
+            "id": "key-3-e-guit-rhythm--r3",
+            "start": 19,
             "end": 68.8
           },
           {
@@ -681,7 +686,7 @@
         "regions": [
           {
             "id": "key-11-backing-vocals-r0",
-            "start": 20.4,
+            "start": 19,
             "end": 32.6
           },
           {
