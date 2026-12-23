@@ -428,22 +428,17 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
 
           {/* Explain your fix: reasoning, not just a score. Included in the submission code. */}
           <div className="shrink-0 px-4 py-2.5" style={{ borderTop: '2px solid var(--ink)' }}>
-            <label htmlFor="explain-fix" className="flex items-baseline justify-between gap-3 mb-1" style={{ fontSize: 12.5 }}>
-              <span className="font-bold shrink-0">Explain your fix</span>
-              <span className="ml-muted">What did you hear, what did you change, and why?</span>
+            {/* Challenges with their own question ask just that; the rest ask about one fix. */}
+            <label htmlFor="explain-fix" className="flex items-baseline gap-3 mb-1" style={{ fontSize: 12.5 }}>
+              <span className="font-bold">{currentChallenge.explainPrompt || 'Explain one of your fixes.'}</span>
             </label>
-            {currentChallenge.explainPrompt && (
-              <p className="mb-1 font-semibold" style={{ fontSize: 12.5 }}>
-                Also answer: {currentChallenge.explainPrompt}
-              </p>
-            )}
             <textarea
               id="explain-fix"
               value={explanations[currentChallenge.id] || ''}
               onChange={(e) => onExplanationChange(currentChallenge.id, e.target.value.slice(0, 600))}
               rows={2}
               maxLength={600}
-              placeholder={currentChallenge.explainPrompt ? 'What you heard, what you changed and why, and your answer to the question.' : 'What you heard, what you changed, and why.'}
+              placeholder={currentChallenge.explainPrompt ? 'Your answer' : 'What you changed, and why it helps the mix.'}
               className="ml-input w-full resize-none"
               style={{ fontSize: 12.5 }}
             />
