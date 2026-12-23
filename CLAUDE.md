@@ -17,6 +17,20 @@ Product and users: `PRODUCT.md`. Vite + React + TypeScript + Tailwind 4, deploye
 - Challenge, song and assignment ids are stored in codes and links: never rename or remove one.
 - Compression is retired, but its slot in each packed sound stays (written as 0) so codes line up.
 
+## Challenges (`src/data/challenges.ts`, starting mixes in `challengeDiagrams.json`)
+- Bar shows `shortTitle`; the open challenge shows the full `title`. Descriptions hint at the problem, never the fix.
+- Sound names match the instrument panel (e.g. "Lead Vocal", never "Vox").
+- Grading is a continuum, never one right answer: each check returns 0–1 for how much of the problem is gone
+  (`solvedBy`, `ramp`); main checks are averaged, `guard` checks (e.g. "still sounds natural") multiply.
+- Two rounds: one Check Mix (score + tips in the sidebar), then Submit (confirm) locks the score and the stage.
+  Changes after the check count at 75% (`KEEP_WORKING_SHARE`, same as Diagram a Song).
+- Explanation box: the challenge's `explainPrompt`, else "Explain one of your fixes."
+
+## Grading (`gradeAgainst` in `assignment.ts`)
+- No letter grades. Unstarted parts score 0; attempted parts get at least 50%.
+- Challenges scale onto that floor (50 + half the score); with explanations required, the fix is 80% and the
+  explanation 20%. A challenge step is done once submitted.
+
 ## Turn In and teacher tools (same pattern across all the labs)
 - Turn In: "Turn in your work", the assignment's parts, Your Name ("First name and last initial"), Get my code.
 - Teacher tools (closed by default), in order: Class roster, Make an assignment link, Bring in a code (loads a
