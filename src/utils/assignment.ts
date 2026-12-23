@@ -165,7 +165,7 @@ export function gradeAgainst(a: Assignment, g: GradeInput): { parts: PartResult[
       raw: res ? res.match : 0,
       attempted: !!res,
       score: floor(res ? res.match : 0, !!res),
-      note: res ? undefined : 'not finalized',
+      note: res ? undefined : 'no final submission yet',
     });
   }
 

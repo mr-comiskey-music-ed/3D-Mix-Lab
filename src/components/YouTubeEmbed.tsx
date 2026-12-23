@@ -36,6 +36,8 @@ export const YouTubeEmbed: React.FC<YouTubeEmbedProps> = ({
   onToggleExpand,
 }) => {
   const [isApiReady, setIsApiReady] = React.useState(false);
+  // The YouTube script itself didn't load (school networks often block it).
+  const [apiFailed, setApiFailed] = React.useState(false);
   const playerRef = useRef<any>(null);
   const hostRef = useRef<HTMLDivElement>(null);
   // YouTube's error code for the current video, if it refused to play.
@@ -56,10 +58,15 @@ export const YouTubeEmbed: React.FC<YouTubeEmbedProps> = ({
     }, 100);
 
     const existingScript = document.getElementById('youtube-iframe-script');
+    if (existingScript?.dataset.failed) setApiFailed(true);
     if (!existingScript) {
       const tag = document.createElement('script');
       tag.id = 'youtube-iframe-script';
       tag.src = 'https://www.youtube.com/iframe_api';
+      tag.onerror = () => {
+        tag.dataset.failed = '1';
+        setApiFailed(true);
+      };
       const firstScriptTag = document.getElementsByTagName('script')[0];
       firstScriptTag?.parentNode?.insertBefore(tag, firstScriptTag);
     }
@@ -80,7 +87,15 @@ export const YouTubeEmbed: React.FC<YouTubeEmbedProps> = ({
   useEffect(() => {
     const host = hostRef.current;
     setErrorCode(null);
-    if (!isApiReady || !youtubeId || !host) return;
+    if (!youtubeId) return;
+    // No answer from YouTube in 12 seconds (or its script was blocked): say so instead of
+    // letting the app claim the song loaded.
+    if (apiFailed) {
+      audioEngine.reportYouTubeError(youtubeId);
+      return;
+    }
+    const giveUp = window.setTimeout(() => audioEngine.reportYouTubeError(youtubeId), 12000);
+    if (!isApiReady || !host) return () => window.clearTimeout(giveUp);
 
     const mount = document.createElement('div');
     mount.style.width = '100%';
@@ -104,6 +119,7 @@ export const YouTubeEmbed: React.FC<YouTubeEmbedProps> = ({
         },
         events: {
           onReady: (event: any) => {
+            window.clearTimeout(giveUp);
             playerRef.current = event.target;
             audioEngine.attachYouTubePlayer(event.target);
           },
@@ -113,6 +129,8 @@ export const YouTubeEmbed: React.FC<YouTubeEmbedProps> = ({
           onError: (err: any) => {
             console.warn('YouTube Player Event Error:', err);
             setErrorCode(typeof err?.data === 'number' ? err.data : -1);
+            window.clearTimeout(giveUp);
+            audioEngine.reportYouTubeError(youtubeId);
           },
         },
       });
@@ -121,13 +139,14 @@ export const YouTubeEmbed: React.FC<YouTubeEmbedProps> = ({
     }
 
     return () => {
+      window.clearTimeout(giveUp);
       try {
         player?.destroy?.();
       } catch {}
       playerRef.current = null;
       host.innerHTML = '';
     };
-  }, [isApiReady, youtubeId]);
+  }, [isApiReady, apiFailed, youtubeId]);
 
   // If the video is blocked while the player is collapsed, open it so the student sees why.
   useEffect(() => {

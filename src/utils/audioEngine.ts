@@ -10,7 +10,11 @@ export interface AudioSourceInfo {
   videoAuthor: string | null;
   /** An audio file the student loaded from their computer (duration once the browser has read it). */
   file: { name: string; duration: number | null } | null;
+  /** For a YouTube song: still loading, ready to play, or failed (blocked at school, removed, or not embeddable). */
+  youtubeStatus: YouTubeStatus | null;
 }
+
+export type YouTubeStatus = 'loading' | 'ready' | 'error';
 
 export type AudioSubscriber = (
   time: number,
@@ -56,6 +60,7 @@ class VisualMixAudioEngine {
   /** Until this time, a video that starts playing by itself (after a jump made while paused) is paused again. */
   private ytHoldPausedUntil = 0;
   private videoTitle: string | null = null;
+  private youtubeStatus: YouTubeStatus = 'loading';
   private videoAuthor: string | null = null;
   // While the playhead is being dragged, the position comes from the drag, not the video.
   private scrubbing = false;
@@ -84,6 +89,7 @@ class VisualMixAudioEngine {
       videoTitle: this.videoTitle,
       videoAuthor: this.videoAuthor,
       file: this.localFile ? { ...this.localFile } : null,
+      youtubeStatus: this.sourceType === 'youtube' ? this.youtubeStatus : null,
     };
   }
 
@@ -124,8 +130,16 @@ class VisualMixAudioEngine {
   }
 
   // --- YouTube Player Attachment & Handlers ---
+  /** The YouTube player couldn't load or play this video (the embed reports it). */
+  public reportYouTubeError(youtubeId: string) {
+    if (this.youtubeId !== youtubeId || this.youtubeStatus === 'error') return;
+    this.youtubeStatus = 'error';
+    this.notify();
+  }
+
   public attachYouTubePlayer(player: any) {
     this.ytPlayer = player;
+    this.youtubeStatus = 'ready';
 
     try {
       const dur = player.getDuration?.();
@@ -448,6 +462,7 @@ class VisualMixAudioEngine {
 
     this.sourceType = 'youtube';
     this.youtubeId = id;
+    this.youtubeStatus = 'loading';
     this.sourceName = `YouTube: ${id}`;
     this.currentTime = 0;
     this.isPlaying = false;
@@ -478,6 +493,7 @@ class VisualMixAudioEngine {
     this.sourceType = 'none';
     this.sourceName = null;
     this.youtubeId = null;
+    this.youtubeStatus = 'loading';
     this.videoTitle = null;
     this.videoAuthor = null;
     this.localFile = null;

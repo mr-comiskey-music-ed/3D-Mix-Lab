@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Copy, Check } from 'lucide-react';
+import { Copy, Check, Send } from 'lucide-react';
 
 /** Narrower than this, the stage is too small to place sounds. */
 const QUERY = '(max-width: 699px)';
@@ -7,8 +7,11 @@ const SKIP_KEY = 'phone-gate-skipped';
 
 const isSmall = () => typeof window !== 'undefined' && window.matchMedia(QUERY).matches;
 
-/** On a phone-sized screen, explain that the app is made for Chromebooks (students can still try it). */
-export const PhoneGate: React.FC = () => {
+/**
+ * Whether to show the phone screen. App renders the gate *instead of* the app while it is up:
+ * a phone browser widens its page to fit the app's wide layout, which pushed the gate off-screen.
+ */
+export const usePhoneGate = () => {
   const [small, setSmall] = useState(isSmall);
   const [skipped, setSkipped] = useState(() => {
     try {
@@ -17,7 +20,6 @@ export const PhoneGate: React.FC = () => {
       return false;
     }
   });
-  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     const mq = window.matchMedia(QUERY);
@@ -26,16 +28,6 @@ export const PhoneGate: React.FC = () => {
     return () => mq.removeEventListener('change', on);
   }, []);
 
-  if (!small || skipped) return null;
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      setCopied(true);
-    } catch {
-      /* Copy isn't allowed here: the link is still in the address bar. */
-    }
-  };
   const skip = () => {
     try {
       sessionStorage.setItem(SKIP_KEY, '1');
@@ -45,13 +37,35 @@ export const PhoneGate: React.FC = () => {
     setSkipped(true);
   };
 
+  return { small, gated: small && !skipped, skip };
+};
+
+interface PhoneGateProps {
+  /** Open Turn In on its own, sized for the phone. */
+  onTurnIn: () => void;
+  onSkip: () => void;
+}
+
+/** On a phone-sized screen, explain that the app is made for Chromebooks (students can still turn in or try it). */
+export const PhoneGate: React.FC<PhoneGateProps> = ({ onTurnIn, onSkip }) => {
+  const [copied, setCopied] = useState(false);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+    } catch {
+      /* Copy isn't allowed here: the link is still in the address bar. */
+    }
+  };
+
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="phone-gate-title"
-      className="fixed inset-0 z-[200] flex items-center justify-center p-4"
-      style={{ background: 'var(--brand)' }}
+      className="fixed inset-0 z-[200] flex items-center justify-center p-4 overflow-y-auto"
+      style={{ background: 'var(--brand)', width: '100dvw', height: '100dvh' }}
     >
       <div className="ml-card w-full max-w-[380px] p-6 flex flex-col gap-4 text-center items-center">
         <img src="/favicon.svg" alt="" width={64} height={64} />
@@ -66,8 +80,15 @@ export const PhoneGate: React.FC = () => {
           {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
           {copied ? 'Link copied' : 'Copy link'}
         </button>
-        <button type="button" className="ml-link" onClick={skip}>
-          Try it anyway
+        <button type="button" className="ml-secondary w-full flex items-center justify-center gap-2" onClick={onTurnIn}>
+          <Send className="w-4 h-4" />
+          Turn in my work
+        </button>
+        <p className="ml-muted" style={{ fontSize: 12.5, lineHeight: 1.45 }}>
+          Turning in from this phone only sends work you did on this phone's browser.
+        </p>
+        <button type="button" className="ml-link" onClick={onSkip}>
+          Try the full app anyway
         </button>
       </div>
     </div>

@@ -21,13 +21,17 @@ Product and users: `PRODUCT.md`. Vite + React + TypeScript + Tailwind 4, deploye
 - Bar shows `shortTitle`; the open challenge shows the full `title`. Descriptions hint at the problem, never the fix.
 - Sound names match the instrument panel (e.g. "Lead Vocal", never "Vox").
 - Grading is a continuum, never one right answer: each check returns 0–1 for how much of the problem is gone
-  (`solvedBy`, `ramp`); main checks are averaged, `guard` checks (e.g. "still sounds natural") multiply.
-- Two rounds: one Check Mix (score + tips in the sidebar), then Submit (confirm) locks the score and the stage.
+  (`solvedBy`, `ramp`); main checks are averaged, `guard` checks (e.g. "No yellow arrow badges") multiply,
+  but take off at most half (factor 0.5–1), so a mix whose problems read "Solved" never shows 0%.
+- Two rounds: one "Check my mix" (score + tips in the sidebar), then "Final submission" (confirm) locks the score
+  and the stage. Diagram a Song uses the same words ("Check my diagram", "Final submission").
   Changes after the check count at 75% (`KEEP_WORKING_SHARE`, same as Diagram a Song).
 - Explanation box: the challenge's `explainPrompt`, else "Explain one of your fixes."
 
 ## Grading (`gradeAgainst` in `assignment.ts`)
 - No letter grades. Unstarted parts score 0; attempted parts get at least 50%.
+- Diagram a Song: a sound still on its starting spot scores 0 (`matchPlaced` in `songMatch.ts`), so an untouched
+  layout earns nothing.
 - Challenges scale onto that floor (50 + half the score); with explanations required, the fix is 80% and the
   explanation 20%. A challenge step is done once submitted.
 

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, CheckCircle2, FileAudio, Music2, Search, X, Youtube } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, FileAudio, Loader2, Music2, Search, X, Youtube } from 'lucide-react';
 import { MySong, ThemeMode } from '../types';
-import { AudioSourceInfo, extractYouTubeId } from '../utils/audioEngine';
+import { AudioSourceInfo, YouTubeStatus, extractYouTubeId } from '../utils/audioEngine';
 import { formatLength, isSongDone, isSongStarted, needsSongName, sameAudioFile, songSearchUrl } from '../utils/mySongs';
 
 export { isSongDone, isSongStarted };
@@ -16,6 +16,8 @@ interface MySongsBarProps {
   onLoadVideo: (youtubeId?: string) => void;
   /** The YouTube video that is loaded in the player right now. */
   loadedYouTubeId: string | null;
+  /** Whether the YouTube song in the player is loading, ready, or failed to load. */
+  youtubeStatus?: YouTubeStatus | null;
   /** The audio file in the player right now, if any. */
   loadedFile?: AudioSourceInfo['file'];
   /** Play an MP3 from the student's computer (it becomes this song's file if it has none). */
@@ -36,6 +38,7 @@ export const MySongsBar: React.FC<MySongsBarProps> = ({
   onChangeInfo,
   onLoadVideo,
   loadedYouTubeId,
+  youtubeStatus = null,
   loadedFile = null,
   onLoadFile,
   onUseLoadedFile,
@@ -50,6 +53,8 @@ export const MySongsBar: React.FC<MySongsBarProps> = ({
   const savedLink = song?.youtubeId ? `https://youtu.be/${song.youtubeId}` : '';
   const [linkText, setLinkText] = useState(savedLink);
   const [linkError, setLinkError] = useState(false);
+  const linkTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(linkTimer.current), []);
   useEffect(() => {
     setLinkText(savedLink);
     setLinkError(false);
@@ -77,7 +82,11 @@ export const MySongsBar: React.FC<MySongsBarProps> = ({
   if (!song) return null;
 
   const input = `ml-input h-8 ${readOnly ? 'opacity-80' : ''}`;
-  const isLoaded = !!song.youtubeId && song.youtubeId === loadedYouTubeId;
+  const inPlayer = !!song.youtubeId && song.youtubeId === loadedYouTubeId;
+  // "Loaded" only once YouTube says the video is ready; a blocked video is reported, not hidden.
+  const ytFailed = inPlayer && youtubeStatus === 'error';
+  const ytLoading = inPlayer && youtubeStatus === 'loading';
+  const isLoaded = inPlayer && youtubeStatus !== 'error' && youtubeStatus !== 'loading';
   const file = song.audioFile || null;
   const fileLoaded = !!(file && loadedFile && sameAudioFile(loadedFile, file));
   // A different MP3 is playing than the one this song was diagrammed with.
@@ -91,6 +100,10 @@ export const MySongsBar: React.FC<MySongsBarProps> = ({
     ? null
     : !hasSong
       ? 'Start here: paste the YouTube link for your song. If YouTube is blocked at school, use an MP3 instead.'
+      : ytFailed && !file
+        ? null
+      : ytLoading && !file
+        ? null
       : song.youtubeId && !isLoaded && !file
         ? 'Press Load song to play it.'
         : song.bubbles.length === 0 && (isLoaded || fileLoaded)
@@ -137,6 +150,10 @@ className="@container bg-white px-3 py-2 flex flex-wrap items-center gap-x-2.5 g
             onChange={(e) => {
               setLinkText(e.target.value);
               setLinkError(false);
+              // Typed (not pasted) text that still isn't a link a moment after typing stops: say so.
+              window.clearTimeout(linkTimer.current);
+              const typed = e.target.value.trim();
+              if (typed && !extractYouTubeId(typed)) linkTimer.current = window.setTimeout(() => setLinkError(true), 1500);
             }}
             onBlur={() => commitLink()}
             onPaste={(e) => {
@@ -179,7 +196,17 @@ className="@container bg-white px-3 py-2 flex flex-wrap items-center gap-x-2.5 g
             <span className="@max-[640px]:hidden">Loaded</span>
           </span>
         )}
-        {!isLoaded && !file && (
+        {inPlayer && !file && (ytLoading || ytFailed) && (
+          <span
+            className="ml-chip h-8 shrink-0"
+            style={{ paddingRight: 10, ...(ytFailed ? { color: 'var(--danger)' } : {}) }}
+            title={ytFailed ? "YouTube didn't load this video here" : 'Waiting for YouTube'}
+          >
+            {ytFailed ? <AlertTriangle className="w-4 h-4" /> : <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" />}
+            <span className="@max-[640px]:hidden">{ytFailed ? "Didn't load" : 'Loading…'}</span>
+          </span>
+        )}
+        {!inPlayer && !file && (
           <button
             onClick={() => onLoadVideo()}
             disabled={!song.youtubeId}
@@ -264,7 +291,7 @@ className="@container bg-white px-3 py-2 flex flex-wrap items-center gap-x-2.5 g
       </div>
 
       {/* Nudges: the next step, what's still missing, or the wrong MP3 */}
-      {(linkError || (!readOnly && (wrongFile || missingName || nextStep))) && (
+      {(linkError || (!readOnly && (wrongFile || missingName || nextStep || (ytFailed && !file)))) && (
         <div className="basis-full flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] font-medium">
           {linkError && (
             <span className="font-semibold" style={{ color: '#c0264f' }}>
@@ -275,6 +302,12 @@ className="@container bg-white px-3 py-2 flex flex-wrap items-center gap-x-2.5 g
             <span className="flex items-center gap-1.5">
               <span className="ml-dot" style={{ background: 'var(--brand)' }} />
               {nextStep}
+            </span>
+          )}
+          {!readOnly && ytFailed && !file && (
+            <span className="flex items-center gap-1.5 font-semibold" style={{ color: 'var(--danger)' }}>
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+              YouTube didn't load this video here (it may be blocked at school). Use an MP3 of the song instead.
             </span>
           )}
           {!readOnly && wrongFile && file && (

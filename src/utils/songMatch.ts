@@ -144,6 +144,25 @@ export function matchSong(mine: SoundBubble[], answer: SoundBubble[]) {
   return { overall, instruments };
 }
 
+/** A sound counts as placed once it has been moved off its starting spot (pan, height or depth). */
+export function isMoved(b: SoundBubble, start?: SoundBubble): boolean {
+  return !start || Math.abs(b.x - start.x) > 1 || Math.abs(b.y - start.y) > 1 || Math.abs(b.volume - start.volume) > 1;
+}
+
+/**
+ * Score a student's diagram, giving no credit to sounds still on their starting spot: the
+ * neutral starting row lands partway to most answers, and an untouched sound shouldn't earn that.
+ */
+export function matchPlaced(mine: SoundBubble[], answer: SoundBubble[]) {
+  const start = new Map(startingDiagram(answer).map((b) => [b.id, b]));
+  const unmoved = new Set(mine.filter((b) => !isMoved(b, start.get(b.id))).map((b) => b.id));
+  const m = matchSong(mine, answer);
+  if (!unmoved.size) return m;
+  const instruments = m.instruments.map((i) => (unmoved.has(i.id) ? { ...i, overall: 0 } : i));
+  const overall = instruments.length ? Math.round(instruments.reduce((t, i) => t + i.overall, 0) / instruments.length) : 0;
+  return { overall, instruments };
+}
+
 /**
  * Starting point for a student: the song's instruments (names and colors only), lined up
  * across the middle of the room at a neutral height and depth, with no effects — nothing

@@ -15,6 +15,16 @@ interface Detail {
   hint: string;
   guard: boolean;
 }
+/** The main problems' average (0–1), and the safeguards' pull on it: 1 when they're fine, never below 0.5. */
+const breakdown = (details: Detail[]) => {
+  const main = details.filter((d) => !d.guard);
+  const guards = details.filter((d) => d.guard);
+  const worstGuard = Math.min(1, ...guards.map((d) => d.score));
+  return {
+    main: main.length ? main.reduce((t, d) => t + d.score, 0) / main.length : 1,
+    guardFactor: 0.5 + 0.5 * worstGuard,
+  };
+};
 interface ChallengeCheck {
   /** Percent solved at Check Mix, and what it said. */
   first: number;
@@ -208,11 +218,10 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
       return { description: req.description, score, hint: req.hint, guard: !!req.guard };
     });
     // Partial credit: the main problems count for how much of each is solved; safeguards
-    // ("don't break anything else") only pull that down.
-    const main = details.filter((d) => !d.guard);
-    const guardFactor = Math.min(1, ...details.filter((d) => d.guard).map((d) => d.score));
-    const solved = main.length ? (main.reduce((t, d) => t + d.score, 0) / main.length) * guardFactor : guardFactor;
-    return { pct: Math.round(solved * 100), details };
+    // ("don't break anything else") pull that down, by at most half, so a mix whose problems
+    // read "Solved" never shows 0%.
+    const { main, guardFactor } = breakdown(details);
+    return { pct: Math.round(main * guardFactor * 100), details };
   };
   /** Scores are stored as checks' worth of the total. */
   const record = (pct: number) =>
@@ -241,16 +250,30 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
   };
 
   const status = (d: Detail) =>
-    d.guard ? (d.score >= 0.9 ? 'OK' : 'Watch out') : d.score >= 0.9 ? 'Solved' : d.score > 0.15 ? 'Getting there' : 'Not yet';
+    d.guard ? (d.score >= 0.9 ? 'OK' : 'Costing points') : d.score >= 0.9 ? 'Solved' : d.score > 0.15 ? 'Getting there' : 'Not yet';
+  // A safeguard that is costing points goes first, so the student sees why the score is lower.
+  const ordered = (list: Detail[]) => [...list.filter((d) => d.guard && d.score < 0.9), ...list.filter((d) => !(d.guard && d.score < 0.9))];
+  /** One plain sentence on the score: how much of the problem is fixed, and what (if anything) cost points. */
+  const summary = (list: Detail[], pct: number, when: string) => {
+    const { main } = breakdown(list);
+    const costing = list.filter((d) => d.guard && d.score < 0.9);
+    if (!costing.length) return <>Your mix was <b>{pct}% solved</b> {when}.</>;
+    return (
+      <>
+        You fixed <b>{Math.round(main * 100)}%</b> of the problem, but the {costing.length === 1 ? 'rule' : 'rules'} marked{' '}
+        <b>Costing points</b> brought your mix down to <b>{pct}%</b> {when}.
+      </>
+    );
+  };
   const feedbackList = (list: Detail[], withHints: boolean) =>
-    list.map((d, i) => (
+    ordered(list).map((d, i) => (
       <div key={i} className="grid gap-1">
         <div className="flex justify-between gap-2" style={{ fontSize: 12 }}>
           <span style={{ fontWeight: 600 }}>{d.description}</span>
-          <span style={{ fontWeight: 700, color: d.score >= 0.9 ? 'var(--brand)' : 'var(--ink)', flex: 'none' }}>{status(d)}</span>
+          <span style={{ fontWeight: 700, color: d.score >= 0.9 ? 'var(--brand)' : d.guard ? 'var(--danger)' : 'var(--ink)', flex: 'none' }}>{status(d)}</span>
         </div>
         <div style={{ height: 8, borderRadius: 99, background: '#fff', border: '1.5px solid var(--ink)', overflow: 'hidden' }}>
-          <div style={{ width: `${Math.round(d.score * 100)}%`, height: '100%', background: d.score >= 0.9 ? 'var(--brand)' : 'var(--sun)' }} />
+          <div style={{ width: `${Math.round(d.score * 100)}%`, height: '100%', background: d.score >= 0.9 ? 'var(--brand)' : d.guard ? 'var(--danger)' : 'var(--sun)' }} />
         </div>
         {withHints && d.score < 0.9 && <p className="ml-muted" style={{ fontSize: 11.5 }}>→ {d.hint}</p>}
       </div>
@@ -261,10 +284,12 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
     <div className="grid gap-2.5 content-start">
       <p style={{ fontSize: 12 }}>
         {locked ? (
-          'Your score is locked in. Here is how your mix did.'
+          <>
+            {summary(check.finalDetails || check.details, check.finalRaw ?? check.final ?? check.first, 'at your final submission')} Here is how it did.
+          </>
         ) : (
           <>
-            Your mix was <b>{check.first}% solved</b> when you checked it. More than one fix can work. Use these tips, then submit.
+            {summary(check.details, check.first, 'when you checked it')} More than one fix can work. Use these tips, then make your final submission.
           </>
         )}
       </p>
@@ -278,10 +303,10 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
       {!check && (
         <>
           <button id="btn-check-mix" onClick={handleCheckMix} className="ml-primary">
-            Check Mix
+            Check my mix
           </button>
           <p className="ml-muted text-center" style={{ fontSize: 11.5 }}>
-            You get one check with tips. Then you fix what's left and submit.
+            You get one check with tips. Then you fix what's left and make your final submission.
           </p>
         </>
       )}
@@ -294,11 +319,11 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
           )}
           {!confirmSubmit ? (
             <button id="btn-submit-fix" onClick={() => setConfirmSubmit(true)} className="ml-primary">
-              Submit my fix
+              Final submission
             </button>
           ) : (
             <div className="ml-nudge grid gap-2">
-              <p style={{ fontSize: 12.5 }}>This locks in your score. Ready?</p>
+              <p style={{ fontSize: 12.5 }}>This is your final submission. It locks in your score. Ready?</p>
               <div className="flex gap-2">
                 <button onClick={handleSubmit} className="ml-btn flex-1" style={{ background: 'var(--sun)' }}>Yes, submit</button>
                 <button onClick={() => setConfirmSubmit(false)} className="ml-btn flex-1">Not yet</button>

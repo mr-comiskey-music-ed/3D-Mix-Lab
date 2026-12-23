@@ -39,7 +39,7 @@ const centered = (b?: SoundBubble) => (b ? 1 - ramp(Math.abs(b.x), 4, 25) : 0);
 
 /** Shared check: the fix shouldn't push sounds where they don't belong (the yellow arrow badges). */
 const naturalCheck = {
-  description: 'Still sounds natural: every sound stays in its usual range.',
+  description: 'No yellow arrow badges: every sound stays where it really makes sound.',
   guard: true,
   test: (bubbles: SoundBubble[]) => {
     const odd = bubbles.filter((b) => getFrequencyAssessment(b)).length;

@@ -12,8 +12,9 @@ import {
   FileAudio,
   Minimize2,
   Maximize2,
+  AlertTriangle,
 } from 'lucide-react';
-import { AudioSourceType, extractYouTubeId, audioEngine } from '../utils/audioEngine';
+import { AudioSourceType, YouTubeStatus, extractYouTubeId, audioEngine } from '../utils/audioEngine';
 import { ThemeMode } from '../types';
 
 interface MediaScrubberProps {
@@ -28,6 +29,8 @@ interface MediaScrubberProps {
   onUnloadMedia: () => void;
   sourceType: AudioSourceType;
   sourceName: string | null;
+  /** For a YouTube song: loading, ready or failed. */
+  youtubeStatus?: YouTubeStatus | null;
   /** Hide the audio-file / YouTube buttons (My 3 Songs loads songs from its own toolbar). */
   hideLoaders?: boolean;
   isYouTubeExpanded?: boolean;
@@ -47,6 +50,7 @@ export const MediaScrubber: React.FC<MediaScrubberProps> = ({
   onUnloadMedia,
   sourceType,
   sourceName,
+  youtubeStatus = null,
   hideLoaders,
   isYouTubeExpanded = false,
   onToggleExpandYouTube,
@@ -112,6 +116,13 @@ export const MediaScrubber: React.FC<MediaScrubberProps> = ({
     }
   };
 
+  // Until YouTube sends the video's title, the engine only knows its ID: show what's happening instead.
+  const ytLabel =
+    youtubeStatus === 'error'
+      ? "YouTube didn't load this video"
+      : !sourceName || /^YouTube: [\w-]{11}$/.test(sourceName)
+        ? youtubeStatus === 'loading' ? 'Loading YouTube song…' : 'YouTube song'
+        : sourceName.replace(/^YouTube:\s*/, '');
   const progressPct =
     songDuration > 0
       ? Math.max(0, Math.min(100, (currentTime / songDuration) * 100))
@@ -124,11 +135,19 @@ export const MediaScrubber: React.FC<MediaScrubberProps> = ({
         <div className="flex items-center gap-2 min-w-0">
           {sourceType === 'youtube' ? (
             <div className="ml-chip">
-              <Youtube className="w-3.5 h-3.5 shrink-0" style={{ color: '#e11d48' }} />
-              <span className="truncate max-w-[130px] sm:max-w-[200px]" title={sourceName || 'YouTube song'}>
-                {sourceName || 'YouTube song'}
+              {youtubeStatus === 'error' ? (
+                <AlertTriangle className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--danger)' }} />
+              ) : (
+                <Youtube className="w-3.5 h-3.5 shrink-0" style={{ color: '#e11d48' }} />
+              )}
+              <span
+                className="truncate max-w-[130px] sm:max-w-[200px]"
+                style={youtubeStatus === 'error' ? { color: 'var(--danger)' } : undefined}
+                title={youtubeStatus === 'error' ? "YouTube didn't load this video here. It may be blocked at school: use an audio file instead." : ytLabel}
+              >
+                {ytLabel}
               </span>
-              <span className="ml-muted hidden md:inline">{isPlaying ? 'Playing' : 'Paused'}</span>
+              {youtubeStatus === 'ready' && <span className="ml-muted hidden md:inline">{isPlaying ? 'Playing' : 'Paused'}</span>}
               <button onClick={onToggleExpandYouTube} className="ml-btn" style={{ padding: '1px 9px', fontSize: 11.5 }}
                 title={isYouTubeExpanded ? 'Hide the video' : 'Show the video'}>
                 {isYouTubeExpanded ? <Minimize2 className="w-3 h-3" /> : <Maximize2 className="w-3 h-3" />}
@@ -182,7 +201,7 @@ export const MediaScrubber: React.FC<MediaScrubberProps> = ({
             onClick={onTogglePlay}
             title={isPlaying ? 'Pause (Spacebar)' : 'Play (Spacebar)'}
             aria-label={isPlaying ? 'Pause' : 'Play'}
-            className="ml-play"
+            className={`ml-play ${sourceType === 'none' ? 'is-idle' : ''}`}
           >
             {isPlaying ? <Pause className="w-4 h-4" fill="currentColor" /> : <Play className="w-4 h-4 ml-0.5" fill="currentColor" />}
           </button>

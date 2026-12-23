@@ -25,8 +25,6 @@ import {
   Upload,
   Sliders,
   ExternalLink,
-  Play,
-  Pause,
   Radio,
   FileCode2,
   Sparkles
@@ -68,7 +66,6 @@ export const ExamplesView: React.FC<ExamplesViewProps> = ({
   const [copiedCode, setCopiedCode] = useState(false);
 
   // Audio Engine tracking
-  const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const activeTrack = tracks[activeTrackIdx] || tracks[0];
@@ -79,14 +76,6 @@ export const ExamplesView: React.FC<ExamplesViewProps> = ({
     if (activeTrack?.id) onViewAnswer?.(activeTrack.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTrack?.id]);
-
-  // Track audio engine state
-  useEffect(() => {
-    const unsub = audioEngine.subscribe((_time, playing) => {
-      setIsPlayingAudio(playing);
-    });
-    return () => unsub();
-  }, []);
 
   // When switching tracks
   const handleSelectTrack = (idx: number) => {
@@ -334,10 +323,6 @@ export const ExamplesView: React.FC<ExamplesViewProps> = ({
     setTimeout(() => setStatusMessage(null), 3500);
   };
 
-  const handleTogglePlayAudio = () => {
-    audioEngine.togglePlay();
-  };
-
   // --- SAVE DIRECTLY TO examples.ts ---
   const handleSaveToExamplesFile = async () => {
     setSaveStatus('saving');
@@ -437,10 +422,6 @@ export const ExamplesView: React.FC<ExamplesViewProps> = ({
             <button onClick={handleLoadTrackAudio} className="ml-pill" title={activeTrack.youtubeId || activeTrack.audioUrl ? 'Load this example\'s audio' : 'Pick an audio file from your computer'}>
               {activeTrack.youtubeId ? <Youtube className="w-3.5 h-3.5" /> : <Upload className="w-3.5 h-3.5" />}
               <span>Load audio</span>
-            </button>
-            <button onClick={handleTogglePlayAudio} className="ml-pill on" title={isPlayingAudio ? 'Pause' : 'Play'}>
-              {isPlayingAudio ? <Pause className="w-3.5 h-3.5" fill="currentColor" /> : <Play className="w-3.5 h-3.5" fill="currentColor" />}
-              <span>{isPlayingAudio ? 'Pause' : 'Play'}</span>
             </button>
           </div>
         </div>

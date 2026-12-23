@@ -4,9 +4,9 @@ import { DIAGRAM_SONGS } from '../data/diagramSongs';
 import { Stage3D } from './Stage3D';
 import { Slider, panWord, freqWord, depthWord } from './Inspector';
 import { Timeline } from './Timeline';
-import { audioEngine } from '../utils/audioEngine';
+import { audioEngine, YouTubeStatus } from '../utils/audioEngine';
 import { loadJSON, saveJSON } from '../utils/storage';
-import { matchSong, startingDiagram, broadFeedback, answerForOverlay, finalScore, SongResult } from '../utils/songMatch';
+import { matchPlaced, isMoved, startingDiagram, broadFeedback, answerForOverlay, finalScore, SongResult } from '../utils/songMatch';
 import {
   Headphones,
   Eye,
@@ -15,6 +15,8 @@ import {
   Music2,
   Youtube,
   CheckCircle2,
+  AlertTriangle,
+  Loader2,
 } from 'lucide-react';
 
 interface DiagramSongViewProps {
@@ -27,6 +29,8 @@ interface DiagramSongViewProps {
   onReveal: (songId: string, match: number, placements: SongResult['placements'], firstCheck?: number) => void;
   /** YouTube video loaded in the player right now. */
   loadedYouTubeId: string | null;
+  /** Whether the YouTube song in the player is loading, ready, or failed to load. */
+  youtubeStatus?: YouTubeStatus | null;
   /** Length of the loaded song, for the (view-only) arrangement timeline. */
   songDuration: number;
   /** Song ids an assignment link asked for (null = no link): it opens on the first, the rest are faded. */
@@ -60,8 +64,8 @@ function workFor(song: DiagramSong, saved: SoundBubble[] | undefined): SoundBubb
  * "Diagram a Song": the teacher picks songs (YouTube videos) and builds an answer-key
  * diagram for each. Students listen and place each instrument where they hear it —
  * left/right, low/high, front/back. Revealing overlays the answer key and scores how close
- * each placement is. "Submit" gives a score and two broad tips; students can keep working once,
- * then "Finalize" locks the score and shows the full breakdown and the answer.
+ * each placement is. "Check my diagram" gives a score and two broad tips; students can keep working once,
+ * then "Final submission" locks the score and shows the full breakdown and the answer.
  */
 export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
   viewMode,
@@ -70,6 +74,7 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
   results,
   onReveal,
   loadedYouTubeId,
+  youtubeStatus = null,
   songDuration,
   assigned = null,
 }) => {
@@ -118,24 +123,19 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
   const check = song ? checks[song.id] : undefined;
   const revealed = !!result;
   const answerView = revealed && showAnswer && answerOnly;
-  const live = useMemo(() => (song ? matchSong(mine, song.bubbles) : { overall: 0, instruments: [] }), [mine, song]);
+  const live = useMemo(() => (song ? matchPlaced(mine, song.bubbles) : { overall: 0, instruments: [] }), [mine, song]);
   const selected = mine.find((b) => b.id === selectedId) || null;
   // Submit guard: how many instruments the student has moved from where they start.
   const placed = useMemo(() => {
     if (!song) return 0;
     const start = new Map(startingDiagram(song.bubbles).map((b) => [b.id, b]));
-    return mine.filter((b) => {
-      const s = start.get(b.id);
-      return !s || Math.abs(b.x - s.x) > 1 || Math.abs(b.y - s.y) > 1 || Math.abs(b.volume - s.volume) > 1;
-    }).length;
+    return mine.filter((b) => isMoved(b, start.get(b.id))).length;
   }, [mine, song]);
   const needPlaced = Math.ceil(mine.length / 2);
   const canSubmit = placed >= needPlaced;
   const overlay = useMemo(() => (song ? answerForOverlay(mine, song.bubbles) : []), [mine, song]);
 
   const light = theme === 'light';
-  const panel = light ? 'bg-white border-slate-200 text-slate-700' : 'bg-slate-950/95 border-slate-800 text-slate-300';
-  const tone = (p: number) => (p >= 85 ? 'text-emerald-400' : p >= 60 ? 'text-amber-300' : 'text-rose-400');
   const label = (s: DiagramSong) => s.title.trim() || 'Untitled song';
 
   const pickSong = (i: number) => {
@@ -154,7 +154,7 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
   // Step 1 "Submit": a score and two broad tips. No answer, no per-instrument breakdown.
   const doCheck = () => {
     if (!song) return;
-    const m = matchSong(mine, song.bubbles);
+    const m = matchPlaced(mine, song.bubbles);
     setChecks((prev) => ({ ...prev, [song.id]: { score: m.overall, tips: broadFeedback(m, song.bubbles) } }));
   };
   const keepWorking = () => {
@@ -165,7 +165,7 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
   // Step 2 "Finalize": locks the score and shows the full breakdown and the answer.
   const doReveal = () => {
     if (!song) return;
-    const m = matchSong(mine, song.bubbles);
+    const m = matchPlaced(mine, song.bubbles);
     const first = checks[song.id]?.score;
     setChecks((prev) => ({ ...prev, [song.id]: { score: first ?? m.overall, tips: [], ...prev[song.id], finalRaw: m.overall } }));
     onReveal(
@@ -295,12 +295,30 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
         </div>
         {song.youtubeId &&
           (song.youtubeId === loadedYouTubeId ? (
-            <div className="flex items-center gap-2 ml-muted" style={{ fontSize: 12 }}>
-              <span className="ml-btn" style={{ padding: '2px 10px', fontSize: 12 }}>
-                <span className="w-2 h-2 rounded-full" style={{ background: '#2fc77a' }} /> Song loaded
-              </span>
-              from YouTube
-            </div>
+            youtubeStatus === 'error' ? (
+              <div className="grid gap-1.5" role="alert" style={{ fontSize: 12.5 }}>
+                <span className="flex items-center gap-1.5 font-semibold" style={{ color: 'var(--danger)' }}>
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" /> YouTube didn't load this song
+                </span>
+                <span className="ml-muted">
+                  It may be blocked at school. Ask your teacher for the audio file, then load it with <b>Audio file</b> at the bottom.
+                </span>
+                <button onClick={() => audioEngine.loadYouTubeVideo(song.youtubeId)} className="ml-btn self-start">
+                  <Youtube className="w-3.5 h-3.5" /> Try YouTube again
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 ml-muted" style={{ fontSize: 12 }}>
+                <span className="ml-btn" style={{ padding: '2px 10px', fontSize: 12 }}>
+                  {youtubeStatus === 'loading' ? (
+                    <><Loader2 className="w-3 h-3 animate-spin motion-reduce:animate-none" /> Loading the song…</>
+                  ) : (
+                    <><span className="w-2 h-2 rounded-full" style={{ background: 'var(--brand)' }} /> Song loaded</>
+                  )}
+                </span>
+                from YouTube
+              </div>
+            )
           ) : (
             <button onClick={() => audioEngine.loadYouTubeVideo(song.youtubeId)} className="ml-btn self-start">
               <Youtube className="w-3.5 h-3.5" /> Load the song
@@ -359,12 +377,12 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
                   <div className="h-full" style={{ width: `${mine.length ? (100 * placed) / mine.length : 0}%`, background: 'var(--brand)' }} />
                 </div>
                 <button onClick={doCheck} className="ml-primary disabled:opacity-50 disabled:cursor-not-allowed" disabled={!canSubmit}>
-                  Submit
+                  Check my diagram
                 </button>
                 <p className="ml-muted text-center" style={{ fontSize: 12 }}>
                   {canSubmit
-                    ? "You'll get a score and two tips. Then you can keep working once, or finalize."
-                    : `Listen and move at least ${needPlaced - placed} more ${needPlaced - placed === 1 ? 'instrument' : 'instruments'} to where you hear ${needPlaced - placed === 1 ? 'it' : 'them'}, then submit.`}
+                    ? "You'll get a score and two tips. Then you can keep working once before your final submission."
+                    : `Listen and move at least ${needPlaced - placed} more ${needPlaced - placed === 1 ? 'instrument' : 'instruments'} to where you hear ${needPlaced - placed === 1 ? 'it' : 'them'}, then check.`}
                 </p>
               </div>
             )}
@@ -373,7 +391,7 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
             {!revealed && check && (
               <>
                 <div className="ml-nudge flex items-baseline justify-between" style={{ padding: '8px 12px' }}>
-                  <span className="font-semibold" style={{ fontSize: 12.5 }}>{check.keepWorking ? 'Score when you submitted' : 'Your score'}</span>
+                  <span className="font-semibold" style={{ fontSize: 12.5 }}>{check.keepWorking ? 'Score at your check' : 'Your score'}</span>
                   <b className="ml-display" style={{ fontSize: 28 }}>{check.score}%</b>
                 </div>
                 {check.tips.length > 0 ? (
@@ -388,21 +406,21 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
                 <p className="ml-muted" style={{ fontSize: 12 }}>These are hints, not answers. Listen again, then move things.</p>
                 <div className="mt-auto grid gap-2">
                   {!check.keepWorking && <button onClick={keepWorking} className="ml-primary">Keep working</button>}
-                  {check.keepWorking && <p className="ml-muted text-center" style={{ fontSize: 12 }}>Adjust your diagram, then finalize when you're happy with it.</p>}
+                  {check.keepWorking && <p className="ml-muted text-center" style={{ fontSize: 12 }}>Adjust your diagram, then make your final submission when you're happy with it.</p>}
                   {!confirmReveal ? (
                     <button onClick={() => setConfirmReveal(true)} className={check.keepWorking ? 'ml-primary' : 'ml-secondary'}>
-                      Finalize submission
+                      Final submission
                     </button>
                   ) : (
                     <div className="ml-nudge grid gap-2">
-                      <p>This locks in your score and shows the answer. Ready?</p>
+                      <p>This is your final submission. It locks in your score and shows the answer. Ready?</p>
                       <div className="flex gap-2">
-                        <button onClick={doReveal} className="ml-btn flex-1" style={{ background: 'var(--sun)' }}>Yes, finalize</button>
+                        <button onClick={doReveal} className="ml-btn flex-1" style={{ background: 'var(--sun)' }}>Yes, submit</button>
                         <button onClick={() => setConfirmReveal(false)} className="ml-btn flex-1">Not yet</button>
                       </div>
                     </div>
                   )}
-                  {!check.keepWorking && <p className="ml-muted text-center" style={{ fontSize: 12 }}>You get one more try. Finalizing locks your score and shows the answer.</p>}
+                  {!check.keepWorking && <p className="ml-muted text-center" style={{ fontSize: 12 }}>You get one more try. Your final submission locks your score and shows the answer.</p>}
                 </div>
               </>
             )}
@@ -414,7 +432,7 @@ export const DiagramSongView: React.FC<DiagramSongViewProps> = ({
                   <span style={{ fontSize: 12.5 }}>
                     <b>Final score</b>
                     {result!.firstCheck !== undefined && result!.firstCheck !== result!.match && (
-                      <span className="block ml-muted" style={{ fontSize: 11 }}>First try: {result!.firstCheck}%</span>
+                      <span className="block ml-muted" style={{ fontSize: 11 }}>At your check: {result!.firstCheck}%</span>
                     )}
                     {live.overall !== (check?.finalRaw ?? result!.match) && (
                       <span className="block ml-muted" style={{ fontSize: 11 }}>Your diagram now: {live.overall}%</span>

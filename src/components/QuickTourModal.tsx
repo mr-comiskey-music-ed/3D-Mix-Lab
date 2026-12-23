@@ -1,15 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
-  GraduationCap,
   ChevronRight,
   ChevronLeft,
   X,
-  Compass,
-  Music,
-  Sliders,
-  Layers,
-  Award,
-  Sparkles,
 } from 'lucide-react';
 import { TourStep } from '../types';
 
@@ -58,7 +51,7 @@ const TOUR_STEPS: InteractiveTourStep[] = [
     title: 'Fine-tune the sound',
     subtitle: 'Size and character',
     content:
-      'Width is how spread out the sound is. Frequency range is how much of the low-to-high range it covers. Distortion gives the bubble a spiky edge, and reverb leaves a blurry trail toward the back wall. The yellow box tells you where that instrument usually sits.',
+      'Click a bubble on the stage and its sliders show up here. Width is how spread out the sound is. Frequency range is how much of the low-to-high range it covers. Distortion gives the bubble a spiky edge, and reverb leaves a blurry trail toward the back wall. A guide box tells you where that instrument usually sits.',
     preferredPosition: 'left',
   },
   {
@@ -135,14 +128,6 @@ export const QuickTourModal: React.FC<QuickTourModalProps> = ({
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
-
-  const icons = [
-    <Compass className="w-5 h-5 text-indigo-400" />,
-    <Music className="w-5 h-5 text-emerald-400" />,
-    <Sliders className="w-5 h-5 text-amber-400" />,
-    <Layers className="w-5 h-5 text-sky-400" />,
-    <Award className="w-5 h-5 text-purple-400" />,
-  ];
 
   // Calculate card positioning smartly relative to target rectangle
   const getCardStyle = (): React.CSSProperties => {
@@ -255,7 +240,7 @@ export const QuickTourModal: React.FC<QuickTourModalProps> = ({
           height="100%"
           fill="rgba(3, 7, 18, 0.82)"
           mask="url(#tour-spotlight-mask)"
-          className="backdrop-blur-[2.5px] transition-all duration-300 pointer-events-auto"
+          className="backdrop-blur-[2.5px] transition-all duration-300 motion-reduce:transition-none pointer-events-auto"
           onClick={onClose}
         />
       </svg>
@@ -263,7 +248,7 @@ export const QuickTourModal: React.FC<QuickTourModalProps> = ({
       {/* 2. Spotlight Cutout Animated Glow Border */}
       {targetRect && (
         <div
-          className="fixed pointer-events-none z-40 rounded-xl transition-all duration-300"
+          className="fixed pointer-events-none z-40 rounded-xl transition-all duration-300 motion-reduce:transition-none"
           style={{
             left: `${tX}px`,
             top: `${tY}px`,
@@ -283,7 +268,7 @@ export const QuickTourModal: React.FC<QuickTourModalProps> = ({
       <div
         ref={cardRef}
         style={getCardStyle()}
-        className="ml-card ml-modal z-[101] w-[440px] max-w-[calc(100vw-32px)] flex flex-col overflow-hidden transition-all duration-300"
+        className="ml-card ml-modal z-[101] w-[440px] max-w-[calc(100vw-32px)] flex flex-col overflow-hidden transition-all duration-300 motion-reduce:transition-none"
         // ml-modal adds padding; the sections below bring their own.
         data-tour-card
       >
@@ -316,7 +301,7 @@ export const QuickTourModal: React.FC<QuickTourModalProps> = ({
                   key={i}
                   onClick={() => setCurrentStep(i)}
                   title={`Go to step ${i + 1}`}
-                  className="h-2.5 rounded-full transition-all"
+                  className="h-2.5 rounded-full transition-all motion-reduce:transition-none"
                   style={{ width: i === currentStep ? 22 : 10, background: i === currentStep ? 'var(--sun)' : '#fff', border: '1.5px solid var(--ink)' }}
                 />
               ))}

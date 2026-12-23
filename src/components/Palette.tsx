@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 
 interface PaletteProps {
-  onAddBubble: (template: Omit<SoundBubble, 'id' | 'regions'>) => void;
+  onAddBubble: (template: Omit<SoundBubble, 'id' | 'regions'>, opts?: { spread?: boolean }) => void;
   isOpen: boolean;
   onToggleOpen: () => void;
   onLoadPresetTemplate: (presetName: string) => void;
@@ -93,7 +93,7 @@ const PaletteInner: React.FC<PaletteProps> = ({
       saturation: 0,
       reverb: 0,
       notes: '',
-    });
+    }, { spread: true });
   };
 
   const filteredItems = selectedCategory === 'all'
@@ -239,7 +239,12 @@ const PaletteInner: React.FC<PaletteProps> = ({
             </div>
             <button
               title={`Add ${item.name} to mix`}
+              aria-label={`Add ${item.name} to mix`}
               className="ml-add"
+              // Mouse and touch adds come from the row's pointer handler; Enter/Space click with detail 0.
+              onClick={(e) => {
+                if (e.detail === 0) handleAddItem(item);
+              }}
             >
               <Plus className="w-3.5 h-3.5" />
             </button>

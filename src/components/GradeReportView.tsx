@@ -30,6 +30,8 @@ import {
   ShieldCheck,
   ShieldAlert,
   Wrench,
+  PenLine,
+  Minus,
 } from 'lucide-react';
 
 interface GradeReportViewProps {
@@ -76,6 +78,7 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
   challengesTried = [],
 }) => {
   const [studentName, setStudentName] = useState('');
+  const [nameMissing, setNameMissing] = useState(false);
   const [generatedCode, setGeneratedCode] = useState<string | null>(null);
   const [hasCopied, setHasCopied] = useState(false);
   const [teacherOpen, setTeacherOpen] = useState(false);
@@ -94,7 +97,11 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
 
   const handleGenerateSubmission = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!studentName.trim()) return;
+    if (!studentName.trim()) {
+      setNameMissing(true);
+      document.getElementById('turnin-name')?.focus();
+      return;
+    }
 
     const code = await encodeStudentSubmission(studentName.trim(), challengeScores, mySongs, {
       explanations,
@@ -139,7 +146,7 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
 
   return (
     <div id="grade-report-view" className="w-full h-full px-3 pb-3 overflow-y-auto">
-      <div className="max-w-2xl mx-auto grid gap-3 pt-2">
+      <div className="max-w-2xl mx-auto grid grid-cols-[minmax(0,1fr)] gap-3 pt-2">
         <div className="ml-card" style={{ padding: '20px 22px' }}>
           <h2 className="ml-display" style={{ fontSize: 20 }}>Turn in your work</h2>
           <p className="ml-muted mt-1" style={{ fontSize: 13 }}>
@@ -157,22 +164,28 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
               .map((s, i) => ({ i, list: a.mySongs ? listeningPrompts(s, a.minSounds) : [] }))
               .filter((x) => x.list.length && counted.has(x.i));
             return (
-              <div className="grid gap-2 mt-4">
-                <div className="flex items-baseline justify-between gap-2">
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-2 mt-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
                   <h3 className="ml-display" style={{ fontSize: 15 }}>{assignment ? assignment.title : 'No assignment link opened'}</h3>
                   <span className="ml-muted" style={{ fontSize: 12 }}>{assignment ? assignmentSummary(assignment) : 'everything counts'}</span>
                 </div>
-                <ul className="grid gap-1.5">
+                <ul className="grid grid-cols-[minmax(0,1fr)] gap-1.5">
                   {g.parts.map((p, i) => {
                     const done = p.raw >= 90;
                     return (
-                      <li key={i} className="ml-inst flex items-center justify-between gap-2" style={{ fontSize: 12.5 }}>
-                        <span className="flex items-center gap-2 min-w-0">
+                      <li key={i} className="ml-inst flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5" style={{ fontSize: 12.5 }}>
+                        <span className="flex items-center gap-2 min-w-[11rem] flex-1">
+                          {/* A status mark, not a control: a check when done, a pencil while in progress, a dash when not started. */}
                           <span
-                            className="w-4 h-4 rounded-full shrink-0 grid place-items-center text-[10px] font-black"
-                            style={{ border: '2px solid var(--ink)', background: done ? 'var(--sun)' : p.attempted ? 'var(--tint)' : '#fff' }}
+                            aria-hidden="true"
+                            className="w-5 h-5 rounded-md shrink-0 grid place-items-center"
+                            style={{
+                              border: '1.5px solid var(--ink)',
+                              background: done ? 'var(--sun)' : p.attempted ? 'var(--tint)' : 'var(--hair)',
+                              color: 'var(--ink)',
+                            }}
                           >
-                            {done ? '✓' : ''}
+                            {done ? <Check className="w-3.5 h-3.5" strokeWidth={3} /> : p.attempted ? <PenLine className="w-3 h-3" strokeWidth={2.5} /> : <Minus className="w-3 h-3" strokeWidth={2.5} />}
                           </span>
                           <span className="truncate font-semibold">{p.label}</span>
                         </span>
@@ -204,18 +217,29 @@ export const GradeReportView: React.FC<GradeReportViewProps> = ({
             );
           })()}
 
-          <form onSubmit={handleGenerateSubmission} className="grid gap-3 mt-4">
+          <form onSubmit={handleGenerateSubmission} noValidate className="grid gap-3 mt-4">
             <label className="grid gap-1">
               <span className="font-bold" style={{ fontSize: 13 }}>Your Name</span>
               <input
+                id="turnin-name"
                 type="text"
-                required
                 placeholder="First name and last initial"
                 value={studentName}
-                onChange={(e) => setStudentName(e.target.value)}
+                onChange={(e) => {
+                  setStudentName(e.target.value);
+                  if (e.target.value.trim()) setNameMissing(false);
+                }}
+                aria-invalid={nameMissing || undefined}
+                aria-describedby={nameMissing ? 'turnin-name-error' : undefined}
                 className="ml-input w-full"
-                style={{ padding: '8px 11px' }}
+                style={{ padding: '8px 11px', ...(nameMissing ? { borderColor: 'var(--danger)' } : {}) }}
               />
+              {nameMissing && (
+                <span id="turnin-name-error" role="alert" className="flex items-center gap-1.5 font-semibold" style={{ fontSize: 12.5, color: 'var(--danger)' }}>
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  Add your first name and last initial so your teacher knows this work is yours.
+                </span>
+              )}
             </label>
 
             {mySongs.some(needsSongName) && (

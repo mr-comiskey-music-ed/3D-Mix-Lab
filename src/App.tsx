@@ -31,7 +31,8 @@ import { ExamplesView } from './components/ExamplesView';
 import { GradeReportView } from './components/GradeReportView';
 import { QuickTourModal } from './components/QuickTourModal';
 import { ConfirmDeleteModal, ConfirmDeleteState } from './components/ConfirmDeleteModal';
-import { PhoneGate } from './components/PhoneGate';
+import { PhoneGate, usePhoneGate } from './components/PhoneGate';
+import { ArrowLeft } from 'lucide-react';
 import { YouTubeEmbed } from './components/YouTubeEmbed';
 import { audioEngine, AudioSourceInfo } from './utils/audioEngine';
 import { guessSongInfo } from './utils/songInfo';
@@ -97,6 +98,9 @@ const DEFAULT_SCORES: Record<string, number> = {
 export default function App() {
   // Navigation & View State
   const [activeTab, setActiveTab] = useState<ActiveTab>('sandbox');
+  // Phones get a "use a Chromebook" screen, with Turn In still reachable on its own.
+  const phone = usePhoneGate();
+  const [phoneTurnIn, setPhoneTurnIn] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>('front');
   // Every tab opens in the Front view, even if you were looking around in 3D on the last one.
   useEffect(() => setViewMode('front'), [activeTab]);
@@ -105,6 +109,8 @@ export default function App() {
 
   // Modals
   const [isTourOpen, setIsTourOpen] = useState(false);
+  // The tour opens every panel to point at it; put them back the way the student had them afterwards.
+  const panelsBeforeTour = useRef<{ palette: boolean; inspector: boolean; timeline: boolean } | null>(null);
 
   // Panels Open/Close
   const [isPaletteOpen, setIsPaletteOpen] = useState(true);
@@ -124,6 +130,7 @@ export default function App() {
     videoTitle: null,
     videoAuthor: null,
     file: null,
+    youtubeStatus: null,
   });
 
   // Challenge Scores (stars earned per challenge)
@@ -377,7 +384,7 @@ export default function App() {
   );
 
   const handleAddBubble = useCallback(
-    (template: Omit<SoundBubble, 'id' | 'regions'>) => {
+    (template: Omit<SoundBubble, 'id' | 'regions'>, opts?: { spread?: boolean }) => {
       const newId = 'bubble-' + Date.now().toString(36);
       const bubbleName = getDiagramName(template.name) || template.name;
       const newBubble: SoundBubble = {
@@ -392,7 +399,19 @@ export default function App() {
         regions: [{ id: 'r_' + Date.now().toString(36), start: 0, end: songDuration }],
       };
       newBubble.x = clampPan(newBubble.x);
-      applyUpdate((prev) => [...prev, newBubble]);
+      applyUpdate((prev) => {
+        if (!opts?.spread) return [...prev, newBubble];
+        // Added with a click or the keyboard: step sideways (center, right, left, further…) until it
+        // doesn't land on top of a sound that is already there, so labels don't pile up.
+        // A name label is about 30 pan units wide and a bubble about 18 frequency units tall on the Front view.
+        const taken = (x: number) => prev.some((b) => Math.abs(b.x - x) < 30 && Math.abs(b.y - newBubble.y) < 18);
+        const start = newBubble.x;
+        for (let i = 0; i < 5; i++) {
+          const x = clampPan(start + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 32);
+          if (!taken(x)) return [...prev, { ...newBubble, x }];
+        }
+        return [...prev, newBubble];
+      });
       setSelectedBubbleIds([newId]);
     },
     [songDuration, applyUpdate]
@@ -887,6 +906,8 @@ export default function App() {
         activeEl instanceof HTMLSelectElement;
       // A control already handled this key (e.g. arrow keys on a stage sound).
       if (e.defaultPrevented) return;
+      // The tour owns the keyboard while it's open (arrows step through it, Esc closes it).
+      if (isTourOpen) return;
       // Space on a button reached with the keyboard presses that button instead of playing the song.
       const onButton =
         (activeEl instanceof HTMLButtonElement || activeEl instanceof HTMLAnchorElement) && activeEl.matches(':focus-visible');
@@ -1038,6 +1059,7 @@ export default function App() {
     requestDeleteTimelineRegions,
     requestDeleteMultipleBubbles,
     review,
+    isTourOpen,
   ]);
 
   const challengePercent = overallPercent(challengeScores);
@@ -1071,12 +1093,45 @@ export default function App() {
     return { steps, next: next ? { tab: next.tab, label: next.label } : { tab: 'grader' as ActiveTab, label: 'Turn In' }, hereDone: here >= 0 && list[here].finished };
   })();
 
+  const turnInView = (
+    <GradeReportView
+      theme={theme}
+      challengeScores={challengeScores}
+      mySongs={mySongsLive}
+      onLoadIntoMySong={loadIntoMySong}
+      roster={roster}
+      onRosterChange={setRoster}
+      rosterInput={rosterInput}
+      onRosterInputChange={setRosterInput}
+      onReviewStudents={startReview}
+      explanations={explanations}
+      songResults={songResults}
+      assignment={assignment}
+      challengesTried={challengesTried}
+    />
+  );
+
+  // On a phone, render the gate (or Turn In alone) instead of the app, so the page stays phone-wide.
+  if (phone.gated) {
+    return phoneTurnIn ? (
+      <div className="ml-app font-sans" style={{ minHeight: '100dvh', width: '100dvw', overflowX: 'hidden' }}>
+        <div className="max-w-2xl mx-auto px-3 pt-3">
+          <button type="button" className="ml-btn" onClick={() => setPhoneTurnIn(false)}>
+            <ArrowLeft className="w-3.5 h-3.5" /> Back
+          </button>
+        </div>
+        <div className="pt-2">{turnInView}</div>
+      </div>
+    ) : (
+      <PhoneGate onTurnIn={() => setPhoneTurnIn(true)} onSkip={phone.skip} />
+    );
+  }
+
   return (
     <div
       id="visual-mix-lab-app"
       className="ml-app w-screen h-screen flex flex-col overflow-hidden select-none font-sans"
     >
-      <PhoneGate />
       {/* 1. Persistent Top Header */}
       <Header
         activeTab={activeTab}
@@ -1090,6 +1145,7 @@ export default function App() {
         onUndo={handleUndo}
         onRedo={handleRedo}
         onOpenTour={() => {
+          panelsBeforeTour.current = { palette: isPaletteOpen, inspector: isInspectorOpen, timeline: isTimelineOpen };
           setActiveTab('sandbox');
           setIsPaletteOpen(true);
           setIsInspectorOpen(true);
@@ -1146,6 +1202,7 @@ export default function App() {
                   if (id) audioEngine.loadYouTubeVideo(id);
                 }}
                 loadedYouTubeId={audioSource.youtubeId}
+                youtubeStatus={audioSource.youtubeStatus}
                 loadedFile={audioSource.file}
                 onLoadFile={(file) => audioEngine.loadAudioFile(file)}
                 onUseLoadedFile={adoptLoadedFile}
@@ -1291,29 +1348,14 @@ export default function App() {
             results={songResults}
             onReveal={handleSongReveal}
             loadedYouTubeId={audioSource.youtubeId}
+            youtubeStatus={audioSource.youtubeStatus}
             songDuration={songDuration}
             assigned={assignment ? assignment.diagramSongs : null}
           />
         )}
 
         {/* Tab 4: Grade Report & Batch Roster Grader */}
-        {activeTab === 'grader' && (
-          <GradeReportView
-            theme={theme}
-            challengeScores={challengeScores}
-            mySongs={mySongsLive}
-            onLoadIntoMySong={loadIntoMySong}
-            roster={roster}
-            onRosterChange={setRoster}
-            rosterInput={rosterInput}
-            onRosterInputChange={setRosterInput}
-            onReviewStudents={startReview}
-            explanations={explanations}
-            songResults={songResults}
-            assignment={assignment}
-            challengesTried={challengesTried}
-          />
-        )}
+        {activeTab === 'grader' && turnInView}
       </main>
 
       {/* Docked YouTube Embed Player */}
@@ -1346,6 +1388,7 @@ export default function App() {
         onUnloadMedia={() => audioEngine.unloadCurrentMedia()}
         sourceType={audioSource.type}
         sourceName={audioSource.name}
+        youtubeStatus={audioSource.youtubeStatus}
         hideLoaders={activeTab === 'sandbox'}
         isYouTubeExpanded={isYouTubeExpanded}
         onToggleExpandYouTube={() => setIsYouTubeExpanded((prev) => !prev)}
@@ -1395,7 +1438,16 @@ export default function App() {
       {/* Guided Walkthrough Tour Modal */}
       <QuickTourModal
         isOpen={isTourOpen}
-        onClose={() => setIsTourOpen(false)}
+        onClose={() => {
+          setIsTourOpen(false);
+          const before = panelsBeforeTour.current;
+          if (before) {
+            setIsPaletteOpen(before.palette);
+            setIsInspectorOpen(before.inspector);
+            setIsTimelineOpen(before.timeline);
+            panelsBeforeTour.current = null;
+          }
+        }}
       />
 
       {/* Confirmation Modal for Instrument & Arrangement Region Deletion */}

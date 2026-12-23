@@ -29,8 +29,8 @@ const SaveBadge: React.FC = () => {
       title="Your work saves automatically in this browser on this Chromebook."
     >
       <CloudCheck className="w-4 h-4" aria-hidden="true" />
-      <span className="hidden min-[1500px]:inline">Saved</span>
-      <span className="sr-only min-[1500px]:hidden">Saved</span>
+      <span className="hidden min-[1200px]:inline">Saved</span>
+      <span className="sr-only min-[1200px]:hidden">Saved</span>
     </span>
   );
 };
