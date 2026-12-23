@@ -31,6 +31,10 @@ interface InspectorProps {
   scoredOnly?: boolean;
   /** Extra content under the controls (e.g. a "Listen again" nudge). */
   footer?: React.ReactNode;
+  /** Shown in place of the "Click a bubble" message when nothing is selected (e.g. Check Mix feedback). */
+  idle?: React.ReactNode;
+  /** The panel's heading while `idle` shows. */
+  idleTitle?: string;
 }
 
 // ---------- Words for the numbers ----------
@@ -137,6 +141,8 @@ const InspectorInner: React.FC<InspectorProps> = ({
   showNotes = true,
   scoredOnly = false,
   footer,
+  idle,
+  idleTitle,
 }) => {
   // Track Notes stay a small "Add a note" link until used, to save room.
   const [notesOpen, setNotesOpen] = React.useState(false);
@@ -283,10 +289,11 @@ const InspectorInner: React.FC<InspectorProps> = ({
       <PanelShell>
         <div className="flex items-center gap-2">
           <h2 className="ml-display flex-1" style={{ fontSize: 17 }}>
-            Sound editor
+            {(idle && idleTitle) || 'Sound editor'}
           </h2>
           {closeBtn}
         </div>
+        {idle ?? (
         <div className="flex-1 flex flex-col items-center justify-center text-center gap-2 px-2">
           <div className="ml-icon-btn" style={{ width: 44, height: 44, borderRadius: 14 }}>
             <Sliders className="w-5 h-5" />
@@ -298,6 +305,7 @@ const InspectorInner: React.FC<InspectorProps> = ({
             Drag on empty space to select several at once.
           </p>
         </div>
+        )}
         {footer && <StickyFooter>{footer}</StickyFooter>}
       </PanelShell>
     );

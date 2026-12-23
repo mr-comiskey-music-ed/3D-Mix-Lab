@@ -43,6 +43,7 @@ export const MY_SONG_COUNT = 3;
 // v2 = checks passed per challenge (v1 stored stars and is no longer read)
 const SCORES_KEY = 'scores:v2';
 const TRIED_KEY = 'challenges-tried:v1';
+const SUBMITTED_KEY = 'challenges-submitted:v1';
 const ASSIGNMENT_KEY = 'assignment:v1';
 const EXPLAIN_KEY = 'explanations:v1';
 const SONG_RESULTS_KEY = 'songResults:v1';
@@ -186,6 +187,9 @@ export default function App() {
   // Challenges checked at least once (a 0% check still counts as an attempt for grading).
   const [challengesTried, setChallengesTried] = useState<string[]>(() => loadJSON(TRIED_KEY, []));
   useEffect(() => saveJSON(TRIED_KEY, challengesTried), [challengesTried]);
+  // Challenges the student submitted (their score is locked in).
+  const [challengesSubmitted, setChallengesSubmitted] = useState<string[]>(() => loadJSON(SUBMITTED_KEY, []));
+  useEffect(() => saveJSON(SUBMITTED_KEY, challengesSubmitted), [challengesSubmitted]);
 
   // The teacher's assignment, from an assignment link (?assignment=...). Kept until another link is opened.
   const [assignment, setAssignment] = useState<Assignment | null>(() => {
@@ -1053,7 +1057,11 @@ export default function App() {
     for (const o of order) {
       const parts = g.parts.filter((p) => p.kind === o.kind);
       if (!parts.length) continue;
-      const done = parts.filter((p) => p.raw >= 90).length;
+      // A challenge is done once submitted; songs and diagrams by their score.
+      const done =
+        o.kind === 'challenge'
+          ? assignment.challenges.filter((id) => challengesSubmitted.includes(id)).length
+          : parts.filter((p) => p.raw >= 90).length;
       steps[o.tab] = { n: list.length + 1, done, total: parts.length };
       list.push({ tab: o.tab, label: o.label, finished: done >= parts.length });
     }
@@ -1254,10 +1262,11 @@ export default function App() {
             onUpdateScore={(id, passed) => {
               setChallengeScores((prev) => ({
                 ...prev,
-                [id]: Math.max(prev[id] || 0, passed),
+                [id]: passed,
               }));
               setChallengesTried((prev) => (prev.includes(id) ? prev : [...prev, id]));
             }}
+            onSubmitted={(id) => setChallengesSubmitted((prev) => (prev.includes(id) ? prev : [...prev, id]))}
             explanations={explanations}
             onExplanationChange={(id, text) => setExplanations((prev) => ({ ...prev, [id]: text }))}
             assigned={assignment ? assignment.challenges : null}

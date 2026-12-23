@@ -3,9 +3,27 @@ import { Challenge, SoundBubble, ViewMode, ThemeMode } from '../types';
 import { MIXING_CHALLENGES } from '../data/challenges';
 import { loadJSON, saveJSON } from '../utils/storage';
 import { challengePercent } from '../utils/progress';
+import { finalScore } from '../utils/songMatch';
 
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
 const WORK_KEY = 'challengeWork:v1';
+/** Each challenge has two rounds: one Check Mix (feedback), then Submit (locks the score). */
+const CHECKS_KEY = 'challengeChecks:v1';
+interface Detail {
+  description: string;
+  score: number;
+  hint: string;
+  guard: boolean;
+}
+interface ChallengeCheck {
+  /** Percent solved at Check Mix, and what it said. */
+  first: number;
+  details: Detail[];
+  /** Set once submitted: the score that counts, the mix's own percent then, and its breakdown. */
+  final?: number;
+  finalRaw?: number;
+  finalDetails?: Detail[];
+}
 import { Stage3D } from './Stage3D';
 import { Inspector } from './Inspector';
 import {
@@ -30,8 +48,10 @@ interface ChallengesViewProps {
   theme: ThemeMode;
   currentTime: number;
   challengeScores: Record<string, number>;
-  /** Records how many checks passed (the best result is kept). */
+  /** Records the score in checks' worth (Check Mix sets it, Submit replaces it with the final score). */
   onUpdateScore: (challengeId: string, checksPassed: number) => void;
+  /** Called when a challenge is submitted (its score is locked in). */
+  onSubmitted?: (challengeId: string) => void;
   /** "Explain your fix" answers by challenge id (saved in the browser and sent in the code). */
   explanations: Record<string, string>;
   onExplanationChange: (challengeId: string, text: string) => void;
@@ -45,6 +65,7 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
   currentTime,
   challengeScores,
   onUpdateScore,
+  onSubmitted,
   explanations,
   onExplanationChange,
   assigned = null,
@@ -74,12 +95,11 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
   const [selectedBubbleId, setSelectedBubbleId] = useState<string | null>(null);
   const [isInspectorOpen, setIsInspectorOpen] = useState(true);
   const [isABComparing, setIsABComparing] = useState(false); // false = student mix; true = flawed initial mix
-  const [evaluationResult, setEvaluationResult] = useState<{
-    tested: boolean;
-    passed: number;
-    total: number;
-    details: { description: string; score: number; hint: string; guard: boolean }[];
-  } | null>(null);
+  const [checks, setChecks] = useState<Record<string, ChallengeCheck>>(() => loadJSON(CHECKS_KEY, {}));
+  useEffect(() => saveJSON(CHECKS_KEY, checks), [checks]);
+  const check = checks[currentChallenge.id];
+  const locked = check?.final !== undefined;
+  const [confirmSubmit, setConfirmSubmit] = useState(false);
 
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
@@ -92,15 +112,15 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
     setActiveChallengeIdx(idx);
     setSelectedBubbleId(null);
     setIsABComparing(false);
-    setEvaluationResult(null);
+    setConfirmSubmit(false);
     setHasUnsavedChanges(false);
   };
 
   const handleResetChallenge = () => {
+    if (locked) return;
     setChallengeBubbles(clone(currentChallenge.initialBubbles));
     setSelectedBubbleId(null);
     setIsABComparing(false);
-    setEvaluationResult(null);
     setHasUnsavedChanges(false);
   };
 
@@ -180,59 +200,122 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
     setTimeout(() => setStatusMessage(null), 3000);
   };
 
-  const handleCheckMix = () => {
-    const details = currentChallenge.requirements.map((req) => {
+  /** How solved the mix on screen is (0–100), and why. */
+  const evaluate = () => {
+    const details: Detail[] = currentChallenge.requirements.map((req) => {
       const r = req.test(challengeBubbles);
       const score = typeof r === 'number' ? Math.max(0, Math.min(1, r)) : r ? 1 : 0;
       return { description: req.description, score, hint: req.hint, guard: !!req.guard };
     });
-
     // Partial credit: the main problems count for how much of each is solved; safeguards
-    // ("don't break anything else") only pull that down. Stored as checks' worth of the total.
-    const total = currentChallenge.requirements.length;
+    // ("don't break anything else") only pull that down.
     const main = details.filter((d) => !d.guard);
     const guardFactor = Math.min(1, ...details.filter((d) => d.guard).map((d) => d.score));
     const solved = main.length ? (main.reduce((t, d) => t + d.score, 0) / main.length) * guardFactor : guardFactor;
-    const passedCount = Math.round(solved * total * 100) / 100;
+    return { pct: Math.round(solved * 100), details };
+  };
+  /** Scores are stored as checks' worth of the total. */
+  const record = (pct: number) =>
+    onUpdateScore(currentChallenge.id, Math.round((pct / 100) * currentChallenge.requirements.length * 100) / 100);
 
-    setEvaluationResult({
-      tested: true,
-      passed: passedCount,
-      total,
-      details,
-    });
-
-    onUpdateScore(currentChallenge.id, passedCount);
+  // Round 1: feedback on what's still wrong. It counts as the score until the student submits.
+  const handleCheckMix = () => {
+    const { pct, details } = evaluate();
+    setChecks((prev) => ({ ...prev, [currentChallenge.id]: { first: pct, details } }));
+    setSelectedBubbleId(null);
+    setIsABComparing(false);
+    record(pct);
   };
 
-  const pct = evaluationResult ? Math.round((evaluationResult.passed / (evaluationResult.total || 1)) * 100) : 0;
+  // Round 2: locks the score. Changes after the check count at the same share as Diagram a Song.
+  const handleSubmit = () => {
+    if (!check) return;
+    const { pct, details } = evaluate();
+    const final = Math.max(0, Math.min(100, finalScore(pct, check.first)));
+    setChecks((prev) => ({ ...prev, [currentChallenge.id]: { ...check, final, finalRaw: pct, finalDetails: details } }));
+    setSelectedBubbleId(null);
+    setIsABComparing(false);
+    setConfirmSubmit(false);
+    record(final);
+    onSubmitted?.(currentChallenge.id);
+  };
+
+  const status = (d: Detail) =>
+    d.guard ? (d.score >= 0.9 ? 'OK' : 'Watch out') : d.score >= 0.9 ? 'Solved' : d.score > 0.15 ? 'Getting there' : 'Not yet';
+  const feedbackList = (list: Detail[], withHints: boolean) =>
+    list.map((d, i) => (
+      <div key={i} className="grid gap-1">
+        <div className="flex justify-between gap-2" style={{ fontSize: 12 }}>
+          <span style={{ fontWeight: 600 }}>{d.description}</span>
+          <span style={{ fontWeight: 700, color: d.score >= 0.9 ? 'var(--brand)' : 'var(--ink)', flex: 'none' }}>{status(d)}</span>
+        </div>
+        <div style={{ height: 8, borderRadius: 99, background: '#fff', border: '1.5px solid var(--ink)', overflow: 'hidden' }}>
+          <div style={{ width: `${Math.round(d.score * 100)}%`, height: '100%', background: d.score >= 0.9 ? 'var(--brand)' : 'var(--sun)' }} />
+        </div>
+        {withHints && d.score < 0.9 && <p className="ml-muted" style={{ fontSize: 11.5 }}>→ {d.hint}</p>}
+      </div>
+    ));
+
+  // The sidebar when no sound is selected: the feedback, in the sidebar's one scroll area.
+  const feedbackPanel = !check ? undefined : (
+    <div className="grid gap-2.5 content-start">
+      <p style={{ fontSize: 12 }}>
+        {locked ? (
+          'Your score is locked in. Here is how your mix did.'
+        ) : (
+          <>
+            Your mix was <b>{check.first}% solved</b> when you checked it. More than one fix can work. Use these tips, then submit.
+          </>
+        )}
+      </p>
+      {feedbackList(locked ? check.finalDetails || check.details : check.details, !locked)}
+      {!locked && <p className="ml-muted" style={{ fontSize: 11.5 }}>Click a bubble to edit it. Click empty space to see this again.</p>}
+    </div>
+  );
+
   const checkPanel = (
     <div className="grid gap-2">
-      <button id="btn-check-mix" onClick={handleCheckMix} className="ml-primary">
-        Check Mix
-      </button>
-      {evaluationResult && (
-        <div className="ml-nudge grid gap-2">
-          <div className="flex items-baseline justify-between">
-            <b className="ml-display" style={{ fontSize: 15 }}>{pct}% solved</b>
-            <span className="ml-muted" style={{ fontSize: 11.5 }}>
-              {pct >= 90 ? 'Problem fixed!' : 'More than one fix can work'}
-            </span>
-          </div>
-          {evaluationResult.details.map((d, i) => (
-            <div key={i} className="grid gap-1">
-              <div className="flex justify-between gap-2" style={{ fontSize: 12 }}>
-                <span style={{ fontWeight: 600 }}>{d.description}</span>
-                <span style={{ fontWeight: 700, color: 'var(--brand)', flex: 'none' }}>
-                  {d.guard ? (d.score >= 0.9 ? 'OK' : 'Watch out') : d.score >= 0.9 ? 'Solved' : d.score > 0.15 ? 'Getting there' : 'Not yet'}
-                </span>
+      {!check && (
+        <>
+          <button id="btn-check-mix" onClick={handleCheckMix} className="ml-primary">
+            Check Mix
+          </button>
+          <p className="ml-muted text-center" style={{ fontSize: 11.5 }}>
+            You get one check with tips. Then you fix what's left and submit.
+          </p>
+        </>
+      )}
+      {check && !locked && (
+        <>
+          {selectedBubbleId && (
+            <button onClick={() => setSelectedBubbleId(null)} className="ml-link text-left" style={{ fontSize: 12 }}>
+              See your feedback ({check.first}% solved at your check)
+            </button>
+          )}
+          {!confirmSubmit ? (
+            <button id="btn-submit-fix" onClick={() => setConfirmSubmit(true)} className="ml-primary">
+              Submit my fix
+            </button>
+          ) : (
+            <div className="ml-nudge grid gap-2">
+              <p style={{ fontSize: 12.5 }}>This locks in your score. Ready?</p>
+              <div className="flex gap-2">
+                <button onClick={handleSubmit} className="ml-btn flex-1" style={{ background: 'var(--sun)' }}>Yes, submit</button>
+                <button onClick={() => setConfirmSubmit(false)} className="ml-btn flex-1">Not yet</button>
               </div>
-              <div style={{ height: 8, borderRadius: 99, background: '#fff', border: '1.5px solid var(--ink)', overflow: 'hidden' }}>
-                <div style={{ width: `${Math.round(d.score * 100)}%`, height: '100%', background: d.score >= 0.9 ? 'var(--brand)' : 'var(--sun)' }} />
-              </div>
-              {d.score < 0.9 && <p className="ml-muted" style={{ fontSize: 11.5 }}>→ {d.hint}</p>}
             </div>
-          ))}
+          )}
+        </>
+      )}
+      {locked && (
+        <div className="ml-nudge flex items-center justify-between" style={{ padding: '8px 12px' }}>
+          <span style={{ fontSize: 12.5 }}>
+            <b>Final score</b>
+            {check.first !== check.final && (
+              <span className="block ml-muted" style={{ fontSize: 11 }}>At your check: {check.first}%</span>
+            )}
+          </span>
+          <b className="ml-display" style={{ fontSize: 26 }}>{check.final}%</b>
         </div>
       )}
     </div>
@@ -241,12 +324,12 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
   const selectedBubble = challengeBubbles.find((b) => b.id === selectedBubbleId) || null;
 
   const handleUpdateBubble = (updated: SoundBubble) => {
+    if (locked) return;
     setChallengeBubbles((prev) => prev.map((b) => (b.id === updated.id ? updated : b)));
     setHasUnsavedChanges(true);
   };
 
   const displayedBubbles = isABComparing ? currentChallenge.initialBubbles : challengeBubbles;
-  const bestPercent = challengePercent(currentChallenge.id, challengeScores[currentChallenge.id] || 0);
 
   return (
     <div id="challenges-view" className="w-full h-full flex gap-2.5 px-3 pb-2.5 overflow-hidden">
@@ -256,7 +339,7 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar" role="group" aria-label="Challenges">
             {MIXING_CHALLENGES.map((ch, idx) => {
               const pct = challengePercent(ch.id, challengeScores[ch.id] || 0);
-              const tried = ch.id in challengeScores && (challengeScores[ch.id] || 0) > 0;
+              const tried = !!checks[ch.id];
               const isSelected = activeChallengeIdx === idx;
               return (
                 <button
@@ -268,7 +351,7 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
                 >
                   <span>#{idx + 1}</span>
                   <span className="truncate max-w-[130px]">{ch.title.split(': ')[1]}</span>
-                  {tried && <em>{pct}%</em>}
+                  {tried && <em>{checks[ch.id].final !== undefined ? <Check className="w-3 h-3 inline" aria-label="submitted" /> : null}{pct}%</em>}
                 </button>
               );
             })}
@@ -290,7 +373,13 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
                 <span>{copiedCode ? 'Copied!' : 'Copy diagram'}</span>
               </button>
             )}
-            <button onClick={handleResetChallenge} title="Start this challenge over" aria-label="Start this challenge over" className="ml-pill">
+            <button
+              onClick={handleResetChallenge}
+              disabled={locked}
+              title={locked ? 'Submitted: this challenge is locked' : 'Start this challenge over'}
+              aria-label="Start this challenge over"
+              className="ml-pill disabled:opacity-40"
+            >
               <RefreshCw className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -310,8 +399,8 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
           <div className="px-4 pt-3 pb-2.5 shrink-0" style={{ borderBottom: '2px solid var(--ink)' }}>
             <div className="flex items-center gap-2 flex-wrap">
               <h2 className="ml-display" style={{ fontSize: 16 }}>{currentChallenge.title.replace(/^Challenge #\d+:\s*/, '')}</h2>
-              {bestPercent > 0 && (
-                <span className="ml-chip" style={{ padding: '0 8px', fontSize: 11, background: 'var(--sun)' }}>Best: {bestPercent}%</span>
+              {locked && (
+                <span className="ml-chip" style={{ padding: '0 8px', fontSize: 11, background: 'var(--sun)' }}>Submitted: {check.final}%</span>
               )}
             </div>
             <p className="mt-1" style={{ fontSize: 13 }}>{currentChallenge.taskGoal}</p>
@@ -323,14 +412,14 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
               protectLowEnd={false}
               bubbles={displayedBubbles}
               selectedId={selectedBubbleId}
-              onSelectBubble={setSelectedBubbleId}
+              onSelectBubble={locked ? () => {} : setSelectedBubbleId}
               onUpdateBubble={handleUpdateBubble}
               onDuplicateBubble={() => {}}
               onDeleteBubble={() => {}}
               viewMode={viewMode}
               theme={theme}
               currentTime={currentTime}
-              readOnly={isABComparing}
+              readOnly={isABComparing || locked}
             />
             {isABComparing && (
               <div className="absolute top-3 left-1/2 -translate-x-1/2 ml-pill on pointer-events-none">The original problem mix</div>
@@ -372,6 +461,8 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
           onToggleOpen={() => setIsInspectorOpen(!isInspectorOpen)}
           theme={theme}
           footer={checkPanel}
+          idle={feedbackPanel}
+          idleTitle={locked ? 'Submitted' : 'Your feedback'}
         />
     </div>
   );
