@@ -350,7 +350,7 @@ export const ChallengesView: React.FC<ChallengesViewProps> = ({
                   title={assigned && !assigned.includes(ch.id) ? `${ch.title} (not part of this assignment)` : ch.title}
                 >
                   <span>#{idx + 1}</span>
-                  <span className="truncate max-w-[130px]">{ch.title.split(': ')[1]}</span>
+                  <span className="truncate max-w-[130px]">{ch.shortTitle || ch.title.split(': ')[1]}</span>
                   {tried && <em>{checks[ch.id].final !== undefined ? <Check className="w-3 h-3 inline" aria-label="submitted" /> : null}{pct}%</em>}
                 </button>
               );

@@ -63,6 +63,8 @@ export interface ChallengeRequirement {
 export interface Challenge {
   id: string;
   title: string;
+  /** Short name for the challenge bar (the full title shows when it's open). */
+  shortTitle?: string;
   /** What's wrong (for teachers; not shown to students). */
   flawedDescription: string;
   /** Shown under the title: helpful, without giving the answer away. */

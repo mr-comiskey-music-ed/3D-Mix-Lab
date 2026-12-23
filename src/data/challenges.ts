@@ -118,6 +118,7 @@ export const MIXING_CHALLENGES: Challenge[] = [
   {
     id: 'challenge-1',
     title: 'Challenge #1: Mud!',
+    shortTitle: 'Mud!',
     flawedDescription: 'Too many instruments are piled up in the Lows and Low-Mids.',
     taskGoal:
       'The bottom of this mix sounds thick and blurry: too many instruments are piled on top of each other down low. Give them room so each one can be heard.',
@@ -148,7 +149,8 @@ export const MIXING_CHALLENGES: Challenge[] = [
   },
   {
     id: 'challenge-2',
-    title: 'Challenge #2: No Vocals!',
+    title: "Challenge #2: I Can't Hear the Vocals!",
+    shortTitle: 'No Vocals!',
     flawedDescription: 'Too many things are right in front of the vocals.',
     taskGoal: 'The lead vocal is buried. Other parts are sitting right where the voice needs to be. Make room so it comes through.',
     initialBubbles: START['challenge-2'],
@@ -173,7 +175,8 @@ export const MIXING_CHALLENGES: Challenge[] = [
   },
   {
     id: 'challenge-3',
-    title: 'Challenge #3: No Dancing!',
+    title: "Challenge #3: Why Aren't They Dancing?",
+    shortTitle: 'No Dancing!',
     flawedDescription: 'The kick and bass should be dead center, much further forward, and much louder/bigger.',
     taskGoal: "This groove has no punch. The parts people dance to aren't where they need to be. Give the beat its power back.",
     explainPrompt: 'What other instruments might you add to make a beat more danceable?',
@@ -194,7 +197,8 @@ export const MIXING_CHALLENGES: Challenge[] = [
   },
   {
     id: 'challenge-4',
-    title: 'Challenge #4: It Sounds Thin!',
+    title: 'Challenge #4: It Sounds Thin',
+    shortTitle: 'It Sounds Thin!',
     flawedDescription: "There's not enough in the Lows and Low-Mids.",
     taskGoal: "This mix sounds thin and weak. There isn't enough going on down low to fill out the bottom.",
     explainPrompt: 'What other instruments might you add to fill out this track?',
@@ -220,7 +224,8 @@ export const MIXING_CHALLENGES: Challenge[] = [
   },
   {
     id: 'challenge-5',
-    title: 'Challenge #5: Yuck!',
+    title: "Challenge #5: It Sounds Bad and I Don't Know Why!",
+    shortTitle: 'Yuck!',
     flawedDescription: 'The panning is making things way off balance.',
     taskGoal: "Something about this mix feels off and lopsided. Listen to where everything sits and fix what's out of place.",
     explainPrompt: 'What feature of a mixer or DAW would fix most of the problems here?',
